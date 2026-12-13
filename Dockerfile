@@ -1,0 +1,25 @@
+# MCP somente leitura da Superlógica Imobiliárias, exposto em HTTP (Streamable HTTP)
+# O servidor do repositório fala stdio; o supergateway faz a ponte stdio -> HTTP
+# sem precisar mudar o código do MCP.
+
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+FROM node:22-alpine
+ENV NODE_ENV=production
+RUN npm install -g supergateway@4.4.0 && npm cache clean --force
+WORKDIR /app
+COPY --from=build /app/package*.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+# Caminho do ponto de entrada compilado (ajuste se o build gerar outro arquivo)
+ENV MCP_ENTRY=dist/index.js
+USER node
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+  CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+CMD ["sh", "-c", "exec supergateway --stdio \"node /app/$MCP_ENTRY\" --outputTransport streamableHttp --stateful --sessionTimeout 900000 --port 8080 --streamableHttpPath /mcp --healthEndpoint /healthz --logLevel info"]
