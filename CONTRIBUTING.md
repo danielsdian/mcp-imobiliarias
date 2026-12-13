@@ -83,7 +83,7 @@ Conectores em outra linguagem (como o do WhatsApp, em Go e Python) ficam em `con
 Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [GOVERNANCE.md](GOVERNANCE.md)). Um PR está pronto quando:
 
 - **O CI está verde** no último commit.
-- **É seguro:** continua somente leitura, não enfraquece a máscara, não registra dados das respostas e não introduz segredos (veja o [caso de segurança](ASSURANCE_CASE.md)).
+- **É seguro:** continua somente leitura (ou, na escrita do ERP, segue o fluxo de prévia, confirmação e auditoria), não enfraquece a máscara, não registra dados das respostas e não introduz segredos (veja o [caso de segurança](ASSURANCE_CASE.md)).
 - **Está completo:** testes e documentação acompanham a mudança, e o título do PR segue Conventional Commits.
 - **É focado:** um assunto por PR.
 

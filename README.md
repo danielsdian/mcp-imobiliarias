@@ -16,7 +16,7 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
-| [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais) | 36 | ✅ Disponível |
+| [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais) | 36 (+3 de escrita, desligadas por padrão) | ✅ Disponível |
 | [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê | 4 | ✅ Disponível (só servidor remoto; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
 
 ### 👥 Google Contatos (MCP oficial)
@@ -91,7 +91,7 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ## 🔒 Segurança e LGPD
 
-- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código.
+- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. A única exceção é a [escrita opcional do ERP](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão): desligada por padrão, limitada a três rotas fixas de baixo risco, sempre com prévia, confirmação e auditoria.
 - **Máscara antes de chegar ao Claude**, em todos os servidores:
   - **CPF e CNPJ** em campos próprios e no meio de textos livres. Ex.: `529.982.247-25` vira `***.982.247-**`.
   - **RG** e outros documentos.

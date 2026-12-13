@@ -68,7 +68,9 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 
 | Arquivo | Servidor | Variáveis |
 | :---- | :---- | :---- |
-| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` |
+| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` (e, só se for ligar a escrita, `SUPERLOGICA_ESCRITA`, `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, `SUPERLOGICA_AUDITORIA_ARQUIVO` e `SUPERLOGICA_ESCRITA_OPERADOR`) |
+
+**Escrita no ERP:** desligada por padrão. Para ligar, siga o [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão). Para guardar a auditoria, monte um volume gravável pelo usuário do container (ex.: `./auditoria:/auditoria`) e use `SUPERLOGICA_AUDITORIA_ARQUIVO=/auditoria/erp-escrita.jsonl`. O log de inicialização diz se a escrita está ligada e quais operações.
 
 Para o Google Contatos, use o [MCP oficial do Google](README.md#-google-contatos-mcp-oficial), que roda nos servidores do Google e não precisa de container.
 
@@ -108,7 +110,7 @@ Gere o segredo com `openssl rand -hex 32` e coloque `MCP_PATH_TOKEN=...` no `.en
 ```bash
 docker compose pull
 docker compose up -d
-docker compose logs -f    # cada servidor mostra "pronto (stdio, somente leitura)"
+docker compose logs -f    # o ERP mostra "pronto (stdio). Somente leitura." (ou as operações de escrita ligadas)
 ```
 
 URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conector personalizado**), um conector por servidor:
