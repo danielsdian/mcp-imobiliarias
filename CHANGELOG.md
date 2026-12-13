@@ -17,6 +17,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- `superlogica-erp`: cadastro de pessoas somente leitura: `listar_pessoas`, `listar_proprietarios`, `listar_inquilinos`, `listar_fiadores` e `listar_corretores` (busca por texto, ID e paginação), com CPF/CNPJ, RG e dados bancários mascarados.
+
 - Conector `whatsapp` importado com o histórico (sanitizado e convertido para SHA-256) em `connectors/whatsapp/`: ponte whatsmeow em Go que só grava as mensagens e MCP em Python somente leitura (`listar_conversas`, `ler_conversa`, `buscar_mensagens`, `mensagens_recentes`). Novidades na importação: máscara de CPF/CNPJ no texto das mensagens (`MCP_MASK_SENSITIVE`), testes em Go e Python no CI, imagens `whatsapp-bridge` e `whatsapp-mcp` no GHCR (amd64 e arm64), MCP com usuário sem privilégios e Dependabot para Go, pip e as imagens base.
 
 - Licença [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`), com cabeçalhos SPDX nos arquivos de código, sign-off (DCO) obrigatório e aviso de CLA para contribuições relevantes no `CONTRIBUTING.md`.

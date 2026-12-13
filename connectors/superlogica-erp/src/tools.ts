@@ -92,6 +92,33 @@ export type SuperlogicaToolSpec = {
 } & ({ api?: "imobiliaria"; path: ReadOnlyPath } | { api: "financeiro"; path: FinanceiroPath });
 
 
+/** Rotas de cadastro de pessoas: mesmos filtros (ID, busca textual e paginação). */
+type PessoaPath = "/pessoas" | "/proprietarios" | "/locatarios" | "/fiadores" | "/corretores";
+
+function pessoaTool(name: string, title: string, path: PessoaPath, quem: string, extra = ""): SuperlogicaToolSpec {
+  return {
+    name,
+    title,
+    description:
+      `Lista ${quem} cadastrados no ERP, com nome, contatos (telefone, celular, e-mail) e endereço. ` +
+      "Busque por nome com pesquisa, ou traga um cadastro pelo ID (id_pessoa_pes, que aparece nos contratos). " +
+      "CPF/CNPJ, RG e dados bancários vêm mascarados." +
+      extra,
+    path,
+    inputShape: {
+      id: id("ID da pessoa (id_pessoa_pes).").optional(),
+      pesquisa: z.string().min(1).max(200).optional().describe("Texto livre para busca (nome, e-mail, telefone)."),
+      ...pagination,
+    },
+    toQuery: (a) => ({
+      id: a.id as number | undefined,
+      pesquisa: a.pesquisa as string | undefined,
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+  };
+}
+
 export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   {
     name: "listar_contratos",
@@ -304,6 +331,17 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
       itensPorPagina: a.itensPorPagina as number | undefined,
     }),
   },
+  pessoaTool(
+    "listar_pessoas",
+    "Listar pessoas (todos os cadastros)",
+    "/pessoas",
+    "todas as pessoas (proprietários, inquilinos, fiadores e outros)",
+    " Para um papel específico, prefira listar_proprietarios, listar_inquilinos, listar_fiadores ou listar_corretores.",
+  ),
+  pessoaTool("listar_proprietarios", "Listar proprietários", "/proprietarios", "os proprietários (e beneficiários) de imóveis"),
+  pessoaTool("listar_inquilinos", "Listar inquilinos", "/locatarios", "os inquilinos (locatários)"),
+  pessoaTool("listar_fiadores", "Listar fiadores", "/fiadores", "os fiadores de contratos"),
+  pessoaTool("listar_corretores", "Listar corretores", "/corretores", "os corretores"),
   {
     name: "listar_inadimplencia",
     title: "Listar inadimplência",
