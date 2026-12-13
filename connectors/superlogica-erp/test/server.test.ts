@@ -186,6 +186,56 @@ describe("ferramentas financeiras", () => {
   });
 });
 
+describe("cadastro de pessoas", () => {
+  const PESSOA = {
+    id_pessoa_pes: "35",
+    st_nome_pes: "Maria Exemplo",
+    st_cnpj_pes: "529.982.247-25",
+    st_rg_pes: "12.345.678-9",
+    st_email_pes: "maria@exemplo.com.br",
+    st_celular_pes: "11900000000",
+    st_cpf_coj: "52998224725",
+    st_agencia_pes: "1234",
+    st_conta_pes: "98765-4",
+  };
+
+  it.each([
+    ["listar_pessoas", "/imobiliaria/api/pessoas"],
+    ["listar_proprietarios", "/imobiliaria/api/proprietarios"],
+    ["listar_inquilinos", "/imobiliaria/api/locatarios"],
+    ["listar_fiadores", "/imobiliaria/api/fiadores"],
+    ["listar_corretores", "/imobiliaria/api/corretores"],
+  ])("%s chama %s com busca e paginação e mascara documentos e banco", async (name, path) => {
+    const fetch = mockFetch([PESSOA]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name, arguments: { pesquisa: "Maria", pagina: 2, itensPorPagina: 20 } });
+
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe(path);
+    expect(url.searchParams.get("pesquisa")).toBe("Maria");
+    expect(url.searchParams.get("pagina")).toBe("2");
+    expect(url.searchParams.get("itensPorPagina")).toBe("20");
+
+    const body = text(r);
+    expect(body).toContain("Maria Exemplo");
+    expect(body).toContain("maria@exemplo.com.br");
+    for (const segredo of ["529.982.247-25", "52998224725", "12.345.678-9", "98765-4", '"1234"']) {
+      expect(body).not.toContain(segredo);
+    }
+  });
+
+  it("busca uma pessoa pelo ID e rejeita pesquisa vazia", async () => {
+    const fetch = mockFetch([PESSOA]);
+    const client = await connect(fetch);
+    await client.callTool({ name: "listar_proprietarios", arguments: { id: 35 } });
+    expect(new URL(fetch.mock.calls[0][0]).searchParams.get("id")).toBe("35");
+
+    const bad = await client.callTool({ name: "listar_inquilinos", arguments: { pesquisa: "" } });
+    expect(bad.isError).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("toSuperlogicaDate", () => {
   it("converte para MM/DD/AAAA", () => {
     expect(toSuperlogicaDate("2026-11-05")).toBe("11/05/2026");

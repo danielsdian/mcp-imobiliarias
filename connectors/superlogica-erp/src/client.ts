@@ -28,6 +28,12 @@ export const READ_ONLY_PATHS = [
   "/despesas",
   "/imoveisdespesa",
   "/cobrancas",
+  // Cadastro de pessoas (fora do SwaggerHub; rotas usadas por integrações públicas, mesmos tokens).
+  "/pessoas",
+  "/proprietarios",
+  "/locatarios",
+  "/fiadores",
+  "/corretores",
 ] as const;
 
 export type ReadOnlyPath = (typeof READ_ONLY_PATHS)[number];
