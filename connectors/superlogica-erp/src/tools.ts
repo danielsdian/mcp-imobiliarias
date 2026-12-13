@@ -14,7 +14,17 @@ const date = (desc: string) =>
   z
     .string()
     .regex(/^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/, "Use DD/MM/AAAA ou AAAA-MM-DD")
+    // Uma data em MM/DD (ex.: 11/30/2026) passaria pelo formato e viraria erro de SQL na API.
+    .refine(dataValida, "Data inválida: use DD/MM/AAAA (dia antes do mês) ou AAAA-MM-DD")
     .describe(`${desc} Formato DD/MM/AAAA ou AAAA-MM-DD.`);
+
+/** Confere dia (1 a 31) e mês (1 a 12) de uma data DD/MM/AAAA ou AAAA-MM-DD. */
+export function dataValida(value: string): boolean {
+  const br = /^(\d{2})\/(\d{2})\/\d{4}$/.exec(value);
+  const iso = /^\d{4}-(\d{2})-(\d{2})$/.exec(value);
+  const [dia, mes] = br ? [Number(br[1]), Number(br[2])] : iso ? [Number(iso[2]), Number(iso[1])] : [0, 0];
+  return dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12;
+}
 
 /**
  * A API da Superlógica espera datas em MM/DD/AAAA (padrão americano).
@@ -306,9 +316,13 @@ const paginacaoFinanceiro = {
   pagina: z.number().int().positive().optional().describe("Número da página (começa em 1)."),
   itensPorPagina: z.number().int().min(1).max(200).optional().describe("Itens por página (ex.: 50)."),
 };
+/**
+ * Sem "pagina", a API Financeiro ignora itensPorPagina e devolve a lista inteira (que passa do limite
+ * da resposta). Por isso a página vai sempre: padrão 1, com 50 itens.
+ */
 const paginaQuery = (a: Record<string, unknown>) => ({
-  pagina: a.pagina as number | undefined,
-  itensPorPagina: a.itensPorPagina as number | undefined,
+  pagina: (a.pagina as number | undefined) ?? 1,
+  itensPorPagina: (a.itensPorPagina as number | undefined) ?? 50,
 });
 
 /** Status aceitos como texto: a API só documenta exemplos (pendentes, liquidadas...). */
@@ -801,7 +815,10 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     api: "financeiro",
     path: "/cobranca",
     inputShape: {
-      status: statusTexto("Status das cobranças, por exemplo pendentes ou liquidadas."),
+      status: z
+        .enum(["pendentes", "liquidadas", "canceladas"])
+        .optional()
+        .describe("Status das cobranças (a API ignora outros valores). Para as creditadas, use porDataDeCredito."),
       dataInicio: date("Início do período.").optional(),
       dataFim: date("Fim do período.").optional(),
       porDataDeCredito: z.boolean().optional().describe("Filtrar o período pela data de crédito (padrão: vencimento)."),
@@ -832,14 +849,18 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     api: "financeiro",
     path: "/despesas",
     inputShape: {
-      status: statusTexto("Status das contas, por exemplo pendentes ou liquidadas."),
+      status: z
+        .enum(["pendentes", "liquidadas", "todas"])
+        .optional()
+        .describe("Pendentes, liquidadas ou todas (padrão da API: todas)."),
       dataInicio: date("Início do período.").optional(),
       dataFim: date("Fim do período.").optional(),
       ...completo,
       ...paginacaoFinanceiro,
     },
+    // A rota ignora "status" e filtra por flstatus (0 todas, 1 liquidadas, 2 pendentes).
     toQuery: (a) => ({
-      status: a.status as string | undefined,
+      flstatus: a.status === "liquidadas" ? 1 : a.status === "pendentes" ? 2 : a.status === "todas" ? 0 : undefined,
       dtInicio: toSuperlogicaDate(a.dataInicio),
       dtFim: toSuperlogicaDate(a.dataFim),
       ...paginaQuery(a),
