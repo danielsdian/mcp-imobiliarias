@@ -38,7 +38,7 @@ jobs:
       whatsapp_tag: ${{ steps.rp.outputs['connectors/whatsapp--tag_name'] }}
     steps:
       - id: rp
-        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
           # Um token próprio (secret RELEASE_PLEASE_TOKEN) faz o CI rodar no PR de release;
           # com o GITHUB_TOKEN o PR é criado, mas os checks obrigatórios não disparam.
