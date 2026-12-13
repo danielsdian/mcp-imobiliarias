@@ -42,6 +42,16 @@ describe("classificação de campos", () => {
     ["vl_aluguel_con", null],
     ["st_endereco_imo", null],
     ["st_telefone_pes", null],
+    // Campos reais de /v2/financeiro/contabancos.
+    ["st_agenciabanco_cb", "bank"],
+    ["st_numero_agb", "bank"],
+    ["st_conta_cb", "bank"],
+    ["id_conta_cb", null],
+    ["id_contabanco_cb", null],
+    ["fl_contacorrente_cb", null],
+    ["vl_saldo_conta", null],
+    ["st_descricao_cb", null],
+    ["st_contato_pes", null],
   ])("%s -> %s", (key, expected) => {
     expect(classifyField(key)).toBe(expected);
   });

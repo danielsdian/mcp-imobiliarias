@@ -164,13 +164,25 @@ describe("ferramentas financeiras", () => {
   });
 
   it("listar_contas_bancarias mascara agência e conta", async () => {
-    const fetch = mockFetch([{ id_contabanco_cb: 3, st_descricao_cb: "Banco X", st_agencia_cb: "1234", st_conta_cb: "987654-3" }]);
+    const fetch = mockFetch([
+      {
+        id_contabanco_cb: 3,
+        id_conta_cb: 12,
+        st_descricao_cb: "Banco X",
+        st_agenciabanco_cb: "7785-2",
+        st_numero_agb: "7785",
+        st_conta_cb: "987654-3",
+      },
+    ]);
     const client = await connect(fetch);
     const r = await client.callTool({ name: "listar_contas_bancarias", arguments: {} });
     expect(new URL(fetch.mock.calls[0][0]).pathname).toBe("/v2/financeiro/contabancos");
     const body = text(r);
     expect(body).toContain("Banco X");
     expect(body).not.toContain("987654-3");
+    expect(body).not.toContain("7785");
+    // IDs internos ficam visíveis: são o que consultar_saldo_caixa e o extrato recebem em idConta.
+    expect(JSON.parse(body)[0]).toMatchObject({ id_contabanco_cb: 3, id_conta_cb: 12 });
   });
 });
 
