@@ -11,6 +11,7 @@ import { superlogicaTools } from "./tools.js";
 export const ERP_SERVER_NAME = "superlogica-erp";
 
 export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike): McpServer {
+  const client = new SuperlogicaClient(config, fetchImpl);
   return createMcpServer(
     {
       name: ERP_SERVER_NAME,
@@ -18,15 +19,10 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike): McpSe
         "Acesso somente leitura ao ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, " +
         "manutenções, vistorias, despesas, cobranças, repasses e cadastro de pessoas (proprietários, inquilinos, fiadores, " +
         "corretores), e ao financeiro (inadimplência, extrato e saldo do caixa, " +
-        "contas bancárias, DRE e fluxo de caixa calculados). CPF/CNPJ e dados bancários são mascarados. O código do imóvel na imobiliária (ex.: " +
+        "contas bancárias). CPF/CNPJ e dados bancários são mascarados. O código do imóvel na imobiliária (ex.: " +
         "AP0038) é o campo st_identificador_imo. Respostas grandes são truncadas: filtre e pagine.",
-      tools: toolsDoErp(new SuperlogicaClient(config, fetchImpl)),
+      tools: [...superlogicaTools(client), ...relatorioTools(client)],
     },
     config,
   );
-}
-
-/** Ferramentas de consulta (uma rota cada) e relatórios calculados pelo conector (várias rotas). */
-function toolsDoErp(client: SuperlogicaClient) {
-  return [...superlogicaTools(client), ...relatorioTools(client)];
 }

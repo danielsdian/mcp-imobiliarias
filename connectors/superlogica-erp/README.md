@@ -71,7 +71,7 @@ Como as contas são feitas:
 
 - **Fluxo de caixa:** o saldo inicial é a linha "Saldo anterior" do extrato (`fl_status_mov = -1`). Só entram lançamentos liquidados (`fl_status_mov = 1`), pela data de liquidação. Transferências (`fl_transferencia_trans = 1`) ficam numa coluna própria: no consolidado elas se anulam, e por conta mostram o dinheiro que mudou de conta.
 - **DRE no regime de caixa:** lançamentos liquidados do extrato, sem transferências. Cada um vai para a conta do plano indicada nas apropriações (`comApropriacoes=1`); o que não tiver categoria vai para "Sem categoria" (entradas e saídas separadas). Uma conta é receita ou despesa pelo sinal do total.
-- **DRE no regime de competência:** receitas pelo valor emitido (`vl_emitido_recb`, sem multa e juros) das cobranças pendentes e liquidadas cuja `dt_competencia_recb` cai no período. A API filtra cobranças pelo vencimento, então a busca vai até dois meses depois do fim. Despesas pelas contas a pagar pendentes e liquidadas com vencimento no período.
+- **DRE no regime de competência:** receitas pelo valor emitido (`vl_emitido_recb`, sem multa e juros) das cobranças pendentes e liquidadas cuja `dt_competencia_recb` cai no período. A API filtra cobranças pelo vencimento, então a busca vai até dois meses depois do fim. Despesas por todas as contas a pagar (`flstatus=0`) com vencimento no período.
 - **Plano de contas:** sem `idPlano`, o conector lê todos os planos (até 5) e usa o que mais casa com os códigos encontrados nos lançamentos.
 - **Dinheiro de terceiros:** o caixa de uma imobiliária inclui o aluguel recebido e repassado aos proprietários. O resultado só reflete a receita própria se o plano de contas separar essas contas; confira as linhas de repasse.
 

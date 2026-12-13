@@ -320,12 +320,14 @@ describe("ferramentas pelo servidor MCP", () => {
         ];
       }
       expect(p).toBe("/v2/financeiro/despesas");
-      // /despesas ignora a paginação: a página 2 repete a 1 e a busca para.
+      expect(url.searchParams.get("flstatus")).toBe("0");
+      expect(url.searchParams.get("status")).toBeNull();
+      // Página cheia na 1 e repetida na 2 (API que ignorasse a paginação): a busca para sem duplicar.
       const despesas = [
         { id_contabanco_mov: "20", vl_valor_mov: "-200.00", dt_vencimento_mov: "11/10/2026", fl_status_mov: "1", apropriacoes: [{ st_conta_cont: "2.1.4", vl_valor_mova: "200.00" }] },
         { id_contabanco_mov: "21", vl_valor_mov: "-50.00", dt_vencimento_mov: "11/12/2026", fl_status_mov: "0" },
       ];
-      return despesas;
+      return [...despesas, ...Array.from({ length: 198 }, (_, i) => ({ id_contabanco_mov: String(100 + i), vl_valor_mov: "0" }))];
     });
     const { json } = await chamar(fetch, "calcular_dre", {
       dataInicio: "2026-11-01",
@@ -335,7 +337,6 @@ describe("ferramentas pelo servidor MCP", () => {
     });
 
     expect(json.receitas).toEqual({ total: 1000, contas: [{ descricao: "Sem categoria", valor: 1000, lancamentos: 1 }] });
-    // As duas buscas de /despesas (pendentes e liquidadas) trazem os mesmos itens: contados uma vez.
     expect(json.despesas).toEqual({
       total: 250,
       contas: [
@@ -346,7 +347,7 @@ describe("ferramentas pelo servidor MCP", () => {
     expect(json.resultado).toBe(750);
     expect(json.observacoes.join(" ")).toMatch(/Competência aproximada/);
     const despesasChamadas = fetch.mock.calls.map(([u]) => new URL(u)).filter((u) => u.pathname.endsWith("/despesas"));
-    expect(despesasChamadas.map((u) => u.searchParams.get("pagina"))).toEqual(["1", "1"]);
+    expect(despesasChamadas.map((u) => u.searchParams.get("pagina"))).toEqual(["1", "2"]);
   });
 
   it("calcular_dre avisa quando nenhum lançamento tem categoria", async () => {

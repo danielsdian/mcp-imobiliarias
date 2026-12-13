@@ -556,14 +556,14 @@ async function lancamentosPorCompetencia(client: SuperlogicaClient, inicio: Dia,
     }
   }
 
-  // Despesas: contas a pagar com vencimento no período. /despesas ignora a paginação; os dois status
-  // são buscados separadamente e os repetidos descartados pelo ID.
+  // Despesas: contas a pagar com vencimento no período. /despesas filtra por flstatus (0 = todas) e
+  // ignora "status"; só pagina quando "pagina" vai na consulta, o que buscarPaginas sempre faz.
   const vistasDespesa = new Set<string>();
-  for (const status of ["pendentes", "liquidadas"]) {
+  {
     const itens = await buscarPaginas(
       client,
       "/despesas",
-      { status, dtInicio: diaParaApi(inicio), dtFim: diaParaApi(fim), comApropriacoes: 1 },
+      { flstatus: 0, dtInicio: diaParaApi(inicio), dtFim: diaParaApi(fim), comApropriacoes: 1 },
       coleta,
       { ...PAGINAS, idCampo: "id_contabanco_mov" },
     );
