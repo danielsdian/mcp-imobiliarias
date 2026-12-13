@@ -91,7 +91,7 @@ Os nomes antigos `SUPERLOGICA_TIMEOUT_MS`, `SUPERLOGICA_MAX_RESPONSE_CHARS` e `S
 
 ## 🌐 Servidor remoto
 
-Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest`. Exemplo de `compose.yaml` e regras de exposição em [DOCKER.md](../../DOCKER.md).
+Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão>` (ou `latest`, a última release). Mudanças por versão no [CHANGELOG do conector](CHANGELOG.md). Exemplo de `compose.yaml` e regras de exposição em [DOCKER.md](../../DOCKER.md).
 
 ## 🔒 Segurança
 

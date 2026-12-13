@@ -24,4 +24,5 @@ Descreva a mudança e cite a issue relacionada (ex.: `Closes #12`).
 - [ ] Continua **somente leitura**: só GET, rotas fixas, sem URL vinda do modelo.
 - [ ] Campos sensíveis novos são mascarados e têm teste.
 - [ ] Nenhum token, dado pessoal real ou dado de um ambiente específico (domínio, caminho, nome) foi incluído.
-- [ ] README, `.env.example`, `DOCKER.md` e a seção `Não lançado` do CHANGELOG foram atualizados, quando aplicável.
+- [ ] O título do PR segue Conventional Commits (`feat(erp): ...`, `fix(whatsapp): ...`): ele gera a versão e o CHANGELOG.
+- [ ] README, `.env.example` e `DOCKER.md` foram atualizados, quando aplicável.

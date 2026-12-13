@@ -3,14 +3,13 @@ name: Imagens Docker
 # Publica uma imagem por conector no GitHub Container Registry (ghcr.io)
 # (ghcr.io/<dono>/mcp-imobiliarias/<conector>) para que o servidor só precise
 # de `docker compose pull`, sem build local.
-#   - push na main      → :latest, :main e :sha-<commit>
-#   - tag vX.Y.Z        → :X.Y.Z e :X.Y
-#   - pull request      → só build de verificação (amd64), sem publicar
+#   - push na main          → :nightly e :sha-<commit>
+#   - release (release.yml) → :X.Y.Z, :X.Y, :X e :latest (só as imagens do conector lançado)
+#   - pull request          → só build de verificação (amd64), sem publicar
 
 on:
   push:
     branches: [main]
-    tags: ["v*.*.*"]
   pull_request:
     paths:
       - "docker/**"
@@ -22,32 +21,59 @@ on:
       - "connectors/**"
       - .github/workflows/docker.yml
   workflow_dispatch:
+  # Chamado pelo release.yml quando um conector ganha versão nova.
+  workflow_call:
+    inputs:
+      alvo:
+        description: "Conector lançado: superlogica-erp ou whatsapp"
+        type: string
+        required: true
+      versao:
+        description: "Versão lançada (X.Y.Z)"
+        type: string
+        required: true
+      ref:
+        description: "Tag da release"
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: docker-${{ github.ref }}
-  cancel-in-progress: true
+  group: docker-${{ github.ref }}-${{ inputs.alvo || 'todos' }}
+  cancel-in-progress: ${{ inputs.versao == '' }}
 
 jobs:
+  matriz:
+    name: imagens a gerar
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.m.outputs.include }}
+    steps:
+      - id: m
+        env:
+          ALVO: ${{ inputs.alvo }}
+        run: |
+          erp='{"connector":"superlogica-erp","context":".","file":"docker/node.Dockerfile"}'
+          # WhatsApp: duas imagens (ponte Go e MCP Python), cada uma com o próprio Dockerfile.
+          bridge='{"connector":"whatsapp-bridge","context":"connectors/whatsapp/bridge","file":"connectors/whatsapp/bridge/Dockerfile"}'
+          mcp='{"connector":"whatsapp-mcp","context":"connectors/whatsapp/mcp","file":"connectors/whatsapp/mcp/Dockerfile"}'
+          case "$ALVO" in
+            superlogica-erp) echo "include=[$erp]" >> "$GITHUB_OUTPUT" ;;
+            whatsapp) echo "include=[$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
+            "") echo "include=[$erp,$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Alvo desconhecido: $ALVO" >&2; exit 1 ;;
+          esac
+
   image:
     name: imagem (${{ matrix.connector }})
+    needs: matriz
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - connector: superlogica-erp
-            context: .
-            file: docker/node.Dockerfile
-          # WhatsApp: duas imagens (ponte Go e MCP Python), cada uma com o próprio Dockerfile.
-          - connector: whatsapp-bridge
-            context: connectors/whatsapp/bridge
-            file: connectors/whatsapp/bridge/Dockerfile
-          - connector: whatsapp-mcp
-            context: connectors/whatsapp/mcp
-            file: connectors/whatsapp/mcp/Dockerfile
+        include: ${{ fromJSON(needs.matriz.outputs.include) }}
     env:
       IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.connector }}
     permissions:
@@ -56,6 +82,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       # arm64 cobre servidores ARM (ex.: Ampere/Graviton); amd64 cobre o resto.
@@ -75,12 +102,17 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
+          # latest só nas releases; o dia a dia da main sai como nightly.
+          flavor: |
+            latest=false
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=ref,event=branch
-            type=sha,format=short
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=nightly,enable=${{ inputs.versao == '' && github.ref == 'refs/heads/main' }}
+            type=sha,format=short,enable=${{ inputs.versao == '' }}
+            type=ref,event=pr
+            type=semver,pattern={{version}},value=${{ inputs.versao }},enable=${{ inputs.versao != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.versao }},enable=${{ inputs.versao != '' }}
+            type=semver,pattern={{major}},value=${{ inputs.versao }},enable=${{ inputs.versao != '' }}
+            type=raw,value=latest,enable=${{ inputs.versao != '' }}
           labels: |
             org.opencontainers.image.title=mcp-imobiliarias/${{ matrix.connector }}
             org.opencontainers.image.description=Conector MCP somente leitura ${{ matrix.connector }} (mcp-imobiliarias)

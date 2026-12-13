@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "5abc2021a23021e9686f77ab42a46e6db6ba0ccc7ec2ba95a6307cb0f6baab6a",
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "separate-pull-requests": false,
+  "bump-minor-pre-major": true,
+  "pull-request-title-pattern": "chore: release${component} ${version}",
+  "group-pull-request-title-pattern": "chore: release das versões dos conectores",
+  "changelog-sections": [
+    { "type": "feat", "section": "Adicionado" },
+    { "type": "fix", "section": "Corrigido" },
+    { "type": "perf", "section": "Desempenho" },
+    { "type": "revert", "section": "Revertido" },
+    { "type": "deps", "section": "Dependências" },
+    { "type": "docs", "section": "Documentação", "hidden": true },
+    { "type": "ci", "section": "CI", "hidden": true },
+    { "type": "chore", "section": "Manutenção", "hidden": true },
+    { "type": "test", "section": "Testes", "hidden": true },
+    { "type": "refactor", "section": "Refatoração", "hidden": true }
+  ],
+  "packages": {
+    "connectors/superlogica-erp": {
+      "release-type": "node",
+      "component": "superlogica-erp",
+      "package-name": "@mcp-imobiliarias/superlogica-erp",
+      "additional-paths": ["packages/core", "docker"],
+      "release-as": "0.5.0"
+    },
+    "connectors/whatsapp": {
+      "release-type": "simple",
+      "component": "whatsapp",
+      "release-as": "0.1.0"
+    }
+  }
+}

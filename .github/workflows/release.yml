@@ -1,0 +1,70 @@
+name: Releases
+
+# Versionamento por conector com o release-please (modo monorepo):
+#   1. A cada push na main, mantém aberto um PR de release com as próximas versões
+#      (calculadas pelos Conventional Commits) e os CHANGELOGs de cada conector.
+#   2. Ao fazer merge desse PR, cria as tags (ex.: superlogica-erp-v0.5.0) e as
+#      releases no GitHub, e publica as imagens com as tags de versão e `latest`.
+# Configuração: release-please-config.json e .release-please-manifest.json.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      erp: ${{ steps.rp.outputs['connectors/superlogica-erp--release_created'] }}
+      erp_versao: ${{ steps.rp.outputs['connectors/superlogica-erp--version'] }}
+      erp_tag: ${{ steps.rp.outputs['connectors/superlogica-erp--tag_name'] }}
+      whatsapp: ${{ steps.rp.outputs['connectors/whatsapp--release_created'] }}
+      whatsapp_versao: ${{ steps.rp.outputs['connectors/whatsapp--version'] }}
+      whatsapp_tag: ${{ steps.rp.outputs['connectors/whatsapp--tag_name'] }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+        with:
+          # Um token próprio (secret RELEASE_PLEASE_TOKEN) faz o CI rodar no PR de release;
+          # com o GITHUB_TOKEN o PR é criado, mas os checks obrigatórios não disparam.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  imagens-erp:
+    name: imagens superlogica-erp
+    needs: release-please
+    if: needs.release-please.outputs.erp == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      alvo: superlogica-erp
+      versao: ${{ needs.release-please.outputs.erp_versao }}
+      ref: ${{ needs.release-please.outputs.erp_tag }}
+
+  imagens-whatsapp:
+    name: imagens whatsapp
+    needs: release-please
+    if: needs.release-please.outputs.whatsapp == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      alvo: whatsapp
+      versao: ${{ needs.release-please.outputs.whatsapp_versao }}
+      ref: ${{ needs.release-please.outputs.whatsapp_tag }}

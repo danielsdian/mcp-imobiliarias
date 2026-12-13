@@ -21,7 +21,7 @@ Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, má
 
 - Cada ferramenta é uma entrada de `SUPERLOGICA_TOOLS` em `src/tools.ts`: nome em português (`verbo_objeto`), descrição que diz o que volta e quando usar, esquema zod com limites e `describe()`, e `toQuery` que traduz para os nomes da API.
 - Teste em `test/server.test.ts` com `mockFetch`: caminho, parâmetros enviados, máscara da resposta e rejeição de entrada inválida.
-- Atualize a tabela do [README](README.md), a contagem no [catálogo](../../README.md) e o [CHANGELOG](../../CHANGELOG.md).
+- Atualize a tabela do [README](README.md) e a contagem no [catálogo](../../README.md). O [CHANGELOG](CHANGELOG.md) é gerado pelo release-please a partir do título do PR (`feat(erp): ...`).
 
 ## Validação
 

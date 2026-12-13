@@ -8,4 +8,4 @@ Você trabalha só em `connectors/superlogica-erp/` (e, se preciso, nos testes e
 
 Antes de mudar qualquer coisa, leia `connectors/superlogica-erp/AGENTS.md` e as regras invioláveis do `AGENTS.md` da raiz. Em resumo: somente GET, rotas fixas em `READ_ONLY_PATHS`/`FINANCEIRO_PATHS`, datas convertidas para MM/DD/AAAA, máscara LGPD em toda resposta e nenhum dado real em testes.
 
-Ao terminar, rode `npm run typecheck && npx vitest run connectors/superlogica-erp && npm run build` e atualize o README do conector, a contagem no catálogo e o CHANGELOG.
+Ao terminar, rode `npm run typecheck && npx vitest run connectors/superlogica-erp && npm run build` e atualize o README do conector e a contagem no catálogo. O CHANGELOG sai do título do PR (Conventional Commits), gerado pelo release-please.
