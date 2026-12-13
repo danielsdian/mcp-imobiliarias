@@ -9,7 +9,8 @@ runStdio(GOOGLE_SERVER_NAME, () => {
   const config = loadGoogleConfig();
   return {
     server: createGoogleServer(config),
-    modo: config.escrita ? "leitura e escrita com confirmação" : undefined,
-    summary: config.escrita ? "Escrita no Google ligada por GOOGLE_CONTATOS_ESCRITA." : "",
+    summary: config.escrita
+      ? "Escrita no Google LIGADA (GOOGLE_CONTATOS_ESCRITA), com prévia e confirmação."
+      : "Somente leitura.",
   };
 });

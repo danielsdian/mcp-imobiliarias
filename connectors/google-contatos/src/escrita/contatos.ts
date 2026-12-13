@@ -5,22 +5,23 @@
  * de um contato existente. Desligada por padrão (GOOGLE_CONTATOS_ESCRITA=true liga) e
  * exige um refresh token com o escopo .../auth/contacts.
  *
- * Salvaguardas:
+ * Segue o modelo de escrita do repositório (regra 1 do AGENTS.md da raiz):
  * - Só duas rotas, fixas: people:createContact (POST) e people/{id}:updateContact
  *   (PATCH). Não há exclusão de contatos.
- * - Toda gravação acontece em duas chamadas. A primeira, sem `confirmacao`, só lê e
- *   devolve a prévia (antes e depois) e um código. A segunda grava só se o código
- *   bater, e o código muda se o contato mudou no Google (etag) ou se o pedido for
- *   diferente da prévia.
- * - Cada gravação deixa uma linha de auditoria no stderr com a ação, o id do contato
- *   e os nomes dos campos alterados, sem os valores.
+ * - Toda gravação acontece em duas chamadas. A primeira, sem `confirmar`, só lê e
+ *   devolve a prévia (antes e depois) e um idPrevia assinado (previa.ts). A segunda grava
+ *   só com confirmar=true e esse idPrevia, e ele deixa de valer se o contato mudou no
+ *   Google (etag), se o pedido for diferente, se expirou ou se já foi usado.
+ * - Cada prévia, tentativa e resultado vai para a auditoria (auditoria.ts) com o id do
+ *   contato, os nomes dos campos e um hash do corpo, sem os valores.
  */
 
-import { createHash } from "node:crypto";
 import { ApiError, type FetchLike, defaultFetch } from "@mcp-imobiliarias/core/http.js";
-import { type GoogleContactsClient, PEOPLE_BASE_URL, RESOURCE_NAME, simplificarContato } from "./client.js";
-import { normalizarEmail } from "./comparacao.js";
-import { mesmoTelefone, normalizarTelefone } from "./telefone.js";
+import { type GoogleContactsClient, PEOPLE_BASE_URL, RESOURCE_NAME, simplificarContato } from "../client.js";
+import { normalizarEmail } from "../comparacao.js";
+import { mesmoTelefone, normalizarTelefone } from "../telefone.js";
+import { Auditoria } from "./auditoria.js";
+import { hashConteudo, Previas } from "./previa.js";
 
 const SERVICE = "O Google Contatos";
 /** Campos que a escrita pode alterar (updatePersonFields). */
@@ -51,22 +52,21 @@ export interface PedidoAtualizacao {
   removerTelefones?: string[];
   adicionarEmails?: string[];
   removerEmails?: string[];
-  confirmacao?: string;
+  confirmar?: boolean;
+  idPrevia?: string;
 }
 
 export interface PedidoCriacao {
   nome: string;
   telefones?: string[];
   emails?: string[];
-  confirmacao?: string;
+  confirmar?: boolean;
+  idPrevia?: string;
 }
 
-export type Auditoria = (linha: string) => void;
-
-/** Código de confirmação: 12 caracteres hexadecimais derivados do que será gravado. */
-export function codigoConfirmacao(conteudo: unknown): string {
-  return createHash("sha256").update(JSON.stringify(conteudo)).digest("hex").slice(0, 12);
-}
+const PROXIMO_PASSO =
+  "Mostre a prévia ao usuário. Só se ele aprovar explicitamente, chame a mesma ferramenta com os mesmos argumentos, " +
+  "confirmar=true e o idPrevia acima. Se ele pedir mudanças, gere uma nova prévia.";
 
 function telefoneParaGravar(texto: string): string {
   const n = normalizarTelefone(texto);
@@ -91,8 +91,8 @@ export class GoogleContactsWriter {
     private readonly client: GoogleContactsClient,
     private readonly timeoutMs: number,
     private readonly fetchImpl: FetchLike = defaultFetch,
-    private readonly auditoria: Auditoria = (l) => console.error(l),
-    private readonly agora: () => Date = () => new Date(),
+    private readonly auditoria: Auditoria = new Auditoria(),
+    private readonly previas: Previas = new Previas(),
   ) {}
 
   private async enviar(method: "POST" | "PATCH", url: string, body: unknown): Promise<unknown> {
@@ -121,8 +121,34 @@ export class GoogleContactsWriter {
     return texto.trim() ? JSON.parse(texto) : {};
   }
 
-  private auditar(acao: string, id: string, campos: string[]) {
-    this.auditoria(`[google-contatos] auditoria ${this.agora().toISOString()} ${acao} ${id} campos=${campos.join(",")}`);
+  /** Confere a prévia, registra a tentativa, envia e registra o resultado. */
+  private async gravar(
+    ferramenta: string,
+    metodo: "POST" | "PATCH",
+    url: string,
+    rota: string,
+    contato: string | undefined,
+    campos: string[],
+    conteudo: unknown,
+    corpo: unknown,
+    idPrevia: string | undefined,
+  ): Promise<unknown> {
+    const base = { ferramenta, metodo, rota, contato, campos, previa: idPrevia?.slice(-8), hashCorpo: hashConteudo(corpo).slice(0, 16) };
+    try {
+      this.previas.consumir(ferramenta, conteudo, idPrevia);
+    } catch (err) {
+      this.auditoria.registrar({ ...base, evento: "recusada", motivo: (err as Error).message.slice(0, 120) });
+      throw err;
+    }
+    this.auditoria.registrar({ ...base, evento: "tentativa" });
+    try {
+      const r = await this.enviar(metodo, url, corpo);
+      this.auditoria.registrar({ ...base, evento: "sucesso", contato: contato ?? (r as PessoaEditavel).resourceName });
+      return r;
+    } catch (err) {
+      this.auditoria.registrar({ ...base, evento: "falha", statusHttp: (err as ApiError).status });
+      throw err;
+    }
   }
 
   async atualizar(p: PedidoAtualizacao): Promise<unknown> {
@@ -184,10 +210,14 @@ export class GoogleContactsWriter {
 
     if (campos.length === 0) return { acao: "nada_a_gravar", id: p.id, avisos };
 
-    const depois = { ...resumo(atual), ...resumo({ ...atual, ...corpo }) };
-    const codigo = codigoConfirmacao({ acao: "atualizar", id: p.id, etag: atual.etag, corpo });
+    const depois = resumo({ ...atual, ...corpo });
+    const ferramenta = "atualizar_contato_google";
+    const conteudo = { id: p.id, corpo };
+    const rota = "people/{id}:updateContact";
 
-    if (!p.confirmacao) {
+    if (p.confirmar !== true) {
+      const { idPrevia, expiraEm } = this.previas.emitir(ferramenta, conteudo);
+      this.auditoria.registrar({ evento: "previa", ferramenta, metodo: "PATCH", rota, contato: p.id, campos, previa: idPrevia.slice(-8) });
       return {
         acao: "previa",
         id: p.id,
@@ -195,22 +225,14 @@ export class GoogleContactsWriter {
         depois,
         campos_alterados: campos,
         avisos,
-        codigoConfirmacao: codigo,
-        proximo_passo:
-          "Mostre a prévia ao usuário. Só chame de novo, com os mesmos argumentos e confirmacao igual a este código, " +
-          "se o usuário aprovar explicitamente esta alteração.",
+        idPrevia,
+        expiraEm,
+        proximo_passo: PROXIMO_PASSO,
       };
-    }
-    if (p.confirmacao !== codigo) {
-      throw new ApiError(
-        "O código de confirmação não corresponde a esta alteração: o contato mudou no Google ou os argumentos são " +
-          "diferentes dos da prévia. Gere a prévia de novo (sem confirmacao) e peça nova aprovação.",
-      );
     }
 
     const url = `${PEOPLE_BASE_URL}/${p.id}:updateContact?updatePersonFields=${campos.join(",")}&personFields=names,phoneNumbers,emailAddresses`;
-    const gravado = await this.enviar("PATCH", url, corpo);
-    this.auditar("atualizar", p.id, campos);
+    const gravado = await this.gravar(ferramenta, "PATCH", url, rota, p.id, campos, conteudo, corpo, p.idPrevia);
     return { acao: "gravado", contato: simplificarContato(gravado), avisos };
   }
 
@@ -221,26 +243,22 @@ export class GoogleContactsWriter {
     if (telefones.length) corpo.phoneNumbers = telefones.map((value) => ({ value, type: "mobile" }));
     if (emails.length) corpo.emailAddresses = emails.map((value) => ({ value }));
 
-    const codigo = codigoConfirmacao({ acao: "criar", corpo });
-    if (!p.confirmacao) {
+    const ferramenta = "criar_contato_google";
+    const rota = "people:createContact";
+    const campos = Object.keys(corpo);
+    if (p.confirmar !== true) {
+      const { idPrevia, expiraEm } = this.previas.emitir(ferramenta, corpo);
+      this.auditoria.registrar({ evento: "previa", ferramenta, metodo: "POST", rota, campos, previa: idPrevia.slice(-8) });
       return {
         acao: "previa",
         novo_contato: { nome: p.nome.trim(), telefones, emails },
-        codigoConfirmacao: codigo,
-        proximo_passo:
-          "Confira antes com buscar_contatos_google se o contato já não existe. Mostre a prévia ao usuário e só chame " +
-          "de novo, com os mesmos argumentos e confirmacao igual a este código, se ele aprovar explicitamente.",
+        idPrevia,
+        expiraEm,
+        proximo_passo: "Confira antes com buscar_contatos_google se o contato já não existe. " + PROXIMO_PASSO,
       };
     }
-    if (p.confirmacao !== codigo) {
-      throw new ApiError(
-        "O código de confirmação não corresponde a este contato: os argumentos são diferentes dos da prévia. " +
-          "Gere a prévia de novo (sem confirmacao) e peça nova aprovação.",
-      );
-    }
     const url = `${PEOPLE_BASE_URL}/people:createContact?personFields=names,phoneNumbers,emailAddresses`;
-    const gravado = (await this.enviar("POST", url, corpo)) as PessoaEditavel;
-    this.auditar("criar", gravado.resourceName ?? "people/?", Object.keys(corpo));
+    const gravado = await this.gravar(ferramenta, "POST", url, rota, undefined, campos, corpo, corpo, p.idPrevia);
     return { acao: "gravado", contato: simplificarContato(gravado) };
   }
 }

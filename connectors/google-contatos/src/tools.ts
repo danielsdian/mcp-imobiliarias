@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { ToolDefinition } from "@mcp-imobiliarias/core/tool.js";
 import { type GoogleContactsClient, simplificarContato } from "./client.js";
 import { compararComErp, type PessoaErp } from "./comparacao.js";
-import type { GoogleContactsWriter, PedidoAtualizacao, PedidoCriacao } from "./escrita.js";
+import type { GoogleContactsWriter, PedidoAtualizacao, PedidoCriacao } from "./escrita/contatos.js";
 
 /** Limites da comparação: pessoas por chamada e páginas de 1000 contatos lidas do Google. */
 export const MAX_PESSOAS_COMPARACAO = 500;
@@ -105,20 +105,20 @@ export function googleContactsTools(client: GoogleContactsClient, escrita?: Goog
   return escrita ? [...leitura, ...ferramentasDeEscrita(escrita)] : leitura;
 }
 
-const confirmacao = z
-  .string()
-  .regex(/^[a-f0-9]{12}$/)
-  .optional()
-  .describe(
-    "Código devolvido pela prévia. Omita para ver a prévia; envie só depois que o usuário aprovar explicitamente a alteração.",
-  );
+const confirmacao = {
+  confirmar: z
+    .boolean()
+    .optional()
+    .describe("Omita (ou false) para só ver a prévia. true grava, e só depois que o usuário aprovar explicitamente a prévia."),
+  idPrevia: z.string().max(80).optional().describe("O idPrevia devolvido pela prévia. Obrigatório com confirmar=true."),
+};
 const telefones = (o: string) => z.array(z.string().min(8).max(40)).max(5).optional().describe(o);
 const emails = (o: string) => z.array(z.string().min(3).max(200)).max(5).optional().describe(o);
 
 const REGRA_CONFIRMACAO =
-  "Funciona em duas etapas: sem confirmacao, só mostra a prévia (antes e depois) e devolve codigoConfirmacao, sem " +
-  "gravar nada; mostre a prévia ao usuário e, só se ele aprovar explicitamente, chame de novo com os mesmos " +
-  "argumentos e confirmacao. Nunca confirme por conta própria nem em lote sem aprovação de cada contato.";
+  "Funciona em duas etapas: sem confirmar, só mostra a prévia (antes e depois) e devolve um idPrevia, sem gravar " +
+  "nada; mostre a prévia ao usuário e, só se ele aprovar explicitamente, chame de novo com os mesmos argumentos, " +
+  "confirmar=true e o idPrevia. Nunca confirme por conta própria nem em lote sem aprovação de cada contato.";
 
 /** Ferramentas de escrita, registradas só com GOOGLE_CONTATOS_ESCRITA=true. */
 function ferramentasDeEscrita(escrita: GoogleContactsWriter): ToolDefinition[] {
@@ -131,7 +131,7 @@ function ferramentasDeEscrita(escrita: GoogleContactsWriter): ToolDefinition[] {
         "dados do contato ficam como estão). Use para aplicar as divergências de comparar_contatos_erp_google, " +
         "trazendo para o Google os dados do ERP. Telefones são gravados em E.164 (+5519999990000). " +
         REGRA_CONFIRMACAO,
-      escrita: { destrutiva: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
       inputShape: {
         id: z.string().regex(/^people\/[A-Za-z0-9_-]{1,128}$/).describe('Id do contato ("people/c123...").'),
         nome: z.string().min(1).max(200).optional().describe("Novo nome completo do contato."),
@@ -139,7 +139,7 @@ function ferramentasDeEscrita(escrita: GoogleContactsWriter): ToolDefinition[] {
         removerTelefones: telefones("Telefones a tirar do contato (comparados sem formatação)."),
         adicionarEmails: emails("E-mails a acrescentar."),
         removerEmails: emails("E-mails a tirar do contato."),
-        confirmacao,
+        ...confirmacao,
       },
       run: async (a) => escrita.atualizar(a as unknown as PedidoAtualizacao),
     },
@@ -150,12 +150,12 @@ function ferramentasDeEscrita(escrita: GoogleContactsWriter): ToolDefinition[] {
         "Cria um contato novo no Google com nome, telefones e e-mails, por exemplo para uma pessoa do ERP que " +
         "comparar_contatos_erp_google apontou como ausente_no_google. " +
         REGRA_CONFIRMACAO,
-      escrita: { destrutiva: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
       inputShape: {
         nome: z.string().min(1).max(200).describe("Nome completo do contato."),
         telefones: telefones("Telefones do contato."),
         emails: emails("E-mails do contato."),
-        confirmacao,
+        ...confirmacao,
       },
       run: async (a) => escrita.criar(a as unknown as PedidoCriacao),
     },

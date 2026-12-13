@@ -44,9 +44,9 @@ Desligada por padrão. Para ligar:
 Como funciona:
 
 - **Só criar e atualizar.** Não há ferramenta para apagar contatos. A atualização mexe só em nome, telefones e e-mails; o resto do contato (endereço, aniversário, observações, foto) fica como está.
-- **Prévia e confirmação.** A primeira chamada só lê o contato e devolve o antes e o depois, com um código. O Claude mostra a prévia e só grava se você aprovar, chamando de novo com o código. Se o contato mudar no Google entre a prévia e a confirmação, ou se o pedido for diferente da prévia, o código não vale mais e nada é gravado.
+- **Prévia e confirmação.** A primeira chamada só lê o contato e devolve o antes e o depois, com um `idPrevia`. O Claude mostra a prévia e só grava se você aprovar, chamando de novo com `confirmar: true` e o `idPrevia`. Ele vale 15 minutos e uma vez só; se o contato mudar no Google entre a prévia e a confirmação, ou se o pedido for diferente da prévia, nada é gravado. É o mesmo modelo da escrita do ERP.
 - **Aprovação no Claude.** As duas ferramentas são marcadas como de escrita (`readOnlyHint: false`), então o Claude pede sua autorização antes de usá-las, além da confirmação da prévia.
-- **Auditoria.** Cada gravação deixa no log do conector (stderr) uma linha com data, ação, id do contato e os campos alterados, sem os valores.
+- **Auditoria.** Prévia, tentativa e resultado de cada gravação vão para o log do conector (stderr, linhas `[auditoria]` em JSON) com data, ferramenta, id do contato, nomes dos campos e um hash do corpo, sem os valores. Com `GOOGLE_CONTATOS_AUDITORIA_ARQUIVO`, também são acrescentados a esse arquivo (permissão 600); se ele não puder ser escrito, nada é gravado no Google.
 - **Telefones** novos são gravados em E.164 (`+5519999990000`); um número que já está no contato, mesmo em outro formato ou sem o nono dígito, não é duplicado.
 
 ## 🔑 Configuração (uma vez)
@@ -80,6 +80,7 @@ Para revogar o acesso a qualquer momento: [myaccount.google.com/permissions](htt
 | `GOOGLE_CLIENT_SECRET` | | Client secret OAuth |
 | `GOOGLE_REFRESH_TOKEN` | | Gerado com `npm run google:auth` (ou `npm run google:auth -- --escrita` para gravar) |
 | `GOOGLE_CONTATOS_ESCRITA` | `false` | `true` liga `criar_contato_google` e `atualizar_contato_google` (exige token com escopo de escrita) |
+| `GOOGLE_CONTATOS_AUDITORIA_ARQUIVO` | | Arquivo onde a auditoria das escritas é acrescentada (JSON Lines), além do stderr |
 | `MCP_TIMEOUT_MS` | `20000` | Tempo máximo de espera por resposta |
 | `MCP_MAX_RESPONSE_CHARS` | `60000` | Tamanho máximo da resposta; acima disso é truncada com aviso |
 | `MCP_MASK_SENSITIVE` | `true` | Mascara CPF/CNPJ e dados bancários |
@@ -108,6 +109,6 @@ Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/google-
 
 ## 🔒 Segurança
 
-Somente leitura por padrão (escopo `contacts.readonly`; o único POST é a troca do refresh token por um access token, que fica só em memória). A escrita opcional usa só duas rotas fixas (`people:createContact` e `people/{id}:updateContact`), com prévia, confirmação e auditoria. Toda resposta passa pela máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
+Somente leitura por padrão (escopo `contacts.readonly`; o único POST é a troca do refresh token por um access token, que fica só em memória). A escrita opcional usa só duas rotas fixas (`people:createContact` e `people/{id}:updateContact`), com prévia, `confirmar` + `idPrevia` e auditoria. Toda resposta passa pela máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
 
 [⬅️ Voltar ao catálogo de conectores](../../README.md)

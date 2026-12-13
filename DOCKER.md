@@ -123,7 +123,7 @@ Gere o segredo com `openssl rand -hex 32` e coloque `MCP_PATH_TOKEN=...` no `.en
 ```bash
 docker compose pull
 docker compose up -d
-docker compose logs -f    # cada servidor mostra "pronto (stdio, somente leitura)"
+docker compose logs -f    # cada servidor mostra "pronto (stdio)." e se a escrita está ligada
 ```
 
 URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conector personalizado**), um conector por servidor:

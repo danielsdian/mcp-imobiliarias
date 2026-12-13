@@ -83,7 +83,7 @@ Próximos passos:
 
 ## Fase 3 (planejada): acesso de escrita
 
-> **Google Contatos:** a escrita já existe no `google-contatos`, de forma opcional (`GOOGLE_CONTATOS_ESCRITA=true`), seguindo os itens 1 a 5 abaixo: ferramentas desligadas por padrão e token com escopo próprio, duas rotas fixas (criar e atualizar, sem exclusão), prévia com código de confirmação que expira se o contato mudar, `readOnlyHint: false`, esquemas zod com limites e uma linha de auditoria por gravação (no stderr, sem valores). Detalhes em [`connectors/google-contatos/README.md`](../connectors/google-contatos/README.md).
+> **Google Contatos:** a escrita já existe no `google-contatos`, de forma opcional (`GOOGLE_CONTATOS_ESCRITA=true`), seguindo os itens 1 a 5 abaixo: ferramentas desligadas por padrão e token com escopo próprio, duas rotas fixas (criar e atualizar, sem exclusão), prévia com `idPrevia` assinado (`confirmar: true`), que expira, vale uma vez e deixa de valer se o contato mudar, `readOnlyHint: false`, esquemas zod com limites e auditoria de prévia, tentativa e resultado (stderr e arquivo opcional, sem valores). Detalhes em [`connectors/google-contatos/README.md`](../connectors/google-contatos/README.md).
 
 O plano é, num futuro próximo, permitir que o Claude também **grave** no ERP (por exemplo, registrar uma manutenção ou atualizar um cadastro). Hoje nada disso existe: o cliente HTTP só tem `get()`. A escrita entra **só no servidor do ERP** (`superlogica-erp`), e só com estes cuidados:
 

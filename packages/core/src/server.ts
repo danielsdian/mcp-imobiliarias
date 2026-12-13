@@ -10,7 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { CommonConfig } from "./config.js";
 import { maskDocumentsInText, maskSensitive } from "./mask.js";
-import type { ToolDefinition } from "./tool.js";
+import { READ_ONLY_ANNOTATIONS, type ToolDefinition } from "./tool.js";
 
 export const VERSION = "0.4.0";
 
@@ -86,9 +86,7 @@ export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServ
         inputSchema: tool.inputShape,
         annotations: {
           title: tool.title,
-          readOnlyHint: !tool.escrita,
-          destructiveHint: tool.escrita?.destrutiva ?? false,
-          idempotentHint: !tool.escrita,
+          ...(tool.annotations ?? READ_ONLY_ANNOTATIONS),
           openWorldHint: true,
         },
       },

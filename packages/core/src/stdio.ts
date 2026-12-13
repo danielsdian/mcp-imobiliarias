@@ -10,14 +10,11 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { ConfigError } from "./config.js";
 import { VERSION } from "./server.js";
 
-export function runStdio(
-  name: string,
-  build: () => { server: McpServer; summary: string; modo?: string },
-): void {
+export function runStdio(name: string, build: () => { server: McpServer; summary: string }): void {
   (async () => {
-    const { server, summary, modo } = build();
+    const { server, summary } = build();
     await server.connect(new StdioServerTransport());
-    console.error(`${name} v${VERSION} pronto (stdio, ${modo ?? "somente leitura"}). ${summary}`);
+    console.error(`${name} v${VERSION} pronto (stdio). ${summary}`);
   })().catch((err) => {
     if (err instanceof ConfigError) {
       console.error(`[${name}] Erro de configuração: ${err.message}`);

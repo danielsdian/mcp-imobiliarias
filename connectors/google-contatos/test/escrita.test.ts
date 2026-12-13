@@ -4,7 +4,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 import { GoogleContactsClient } from "../src/client.js";
-import { GoogleContactsWriter } from "../src/escrita.js";
+import { Auditoria } from "../src/escrita/auditoria.js";
+import { GoogleContactsWriter } from "../src/escrita/contatos.js";
+import { Previas } from "../src/escrita/previa.js";
 import { createGoogleServer } from "../src/server.js";
 
 const CFG = { clientId: "i", clientSecret: "s", refreshToken: "r", timeoutMs: 1000 };
@@ -31,9 +33,13 @@ function googleFetch(contato: Record<string, unknown> = CONTATO) {
   });
 }
 
-function writer(fetch = googleFetch(), auditoria = vi.fn()) {
-  return { w: new GoogleContactsWriter(new GoogleContactsClient(CFG, fetch), 1000, fetch, auditoria), fetch, auditoria };
+function writer(fetch = googleFetch(), previas = new Previas()) {
+  const linhas: Array<Record<string, unknown>> = [];
+  const auditoria = new Auditoria(undefined, (l) => linhas.push(JSON.parse(l)));
+  const w = new GoogleContactsWriter(new GoogleContactsClient(CFG, fetch), 1000, fetch, auditoria, previas);
+  return { w, fetch, linhas, previas };
 }
+const eventos = (linhas: Array<Record<string, unknown>>) => linhas.map((l) => l.evento);
 
 const PEDIDO = {
   id: "people/c1",
@@ -45,7 +51,7 @@ const PEDIDO = {
 
 describe("atualizar contato", () => {
   it("sem confirmação só lê e devolve a prévia", async () => {
-    const { w, fetch, auditoria } = writer();
+    const { w, fetch, linhas } = writer();
     const r = (await w.atualizar(PEDIDO)) as Record<string, unknown>;
     expect(r).toMatchObject({
       acao: "previa",
@@ -59,16 +65,16 @@ describe("atualizar contato", () => {
     });
     // O celular sem o nono dígito já é o mesmo número: não duplica.
     expect((r.avisos as string[]).join(" ")).toContain("já está no contato");
-    expect(r.codigoConfirmacao).toMatch(/^[a-f0-9]{12}$/);
+    expect(r.idPrevia).toMatch(/^\d+\.[A-Za-z0-9_-]{43}$/);
     const metodos = fetch.mock.calls.filter(([u]) => !u.includes("oauth2")).map(([, i]) => i?.method);
     expect(metodos).toEqual(["GET"]);
-    expect(auditoria).not.toHaveBeenCalled();
+    expect(eventos(linhas)).toEqual(["previa"]);
   });
 
   it("com o código da prévia grava por PATCH na rota fixa, com etag, e audita sem valores", async () => {
-    const { w, fetch, auditoria } = writer();
-    const previa = (await w.atualizar(PEDIDO)) as { codigoConfirmacao: string };
-    const r = (await w.atualizar({ ...PEDIDO, confirmacao: previa.codigoConfirmacao })) as { acao: string };
+    const { w, fetch, linhas } = writer();
+    const previa = (await w.atualizar(PEDIDO)) as { idPrevia: string };
+    const r = (await w.atualizar({ ...PEDIDO, confirmar: true, idPrevia: previa.idPrevia })) as { acao: string };
     expect(r.acao).toBe("gravado");
 
     const patch = fetch.mock.calls.find(([, i]) => i?.method === "PATCH")!;
@@ -84,22 +90,28 @@ describe("atualizar contato", () => {
       { value: "+5519977770003", type: "mobile" },
     ]);
 
-    expect(auditoria).toHaveBeenCalledTimes(1);
-    const linha = auditoria.mock.calls[0][0] as string;
-    expect(linha).toContain("atualizar people/c1 campos=names,phoneNumbers,emailAddresses");
-    expect(linha).not.toContain("João");
-    expect(linha).not.toContain("97777");
+    expect(eventos(linhas)).toEqual(["previa", "tentativa", "sucesso"]);
+    expect(linhas[2]).toMatchObject({ contato: "people/c1", metodo: "PATCH", campos: ["names", "phoneNumbers", "emailAddresses"] });
+    const texto = JSON.stringify(linhas);
+    expect(texto).not.toContain("João");
+    expect(texto).not.toContain("97777");
+
+    // A mesma prévia não vale duas vezes.
+    await expect(w.atualizar({ ...PEDIDO, confirmar: true, idPrevia: previa.idPrevia })).rejects.toThrow("já foi usada");
   });
 
   it("recusa código errado ou contato alterado depois da prévia, sem gravar", async () => {
-    const { w, fetch } = writer();
-    const previa = (await w.atualizar(PEDIDO)) as { codigoConfirmacao: string };
-    await expect(w.atualizar({ ...PEDIDO, nome: "Outro Nome", confirmacao: previa.codigoConfirmacao })).rejects.toThrow(
+    const { w, fetch, linhas, previas } = writer();
+    const previa = (await w.atualizar(PEDIDO)) as { idPrevia: string };
+    await expect(w.atualizar({ ...PEDIDO, nome: "Outro Nome", confirmar: true, idPrevia: previa.idPrevia })).rejects.toThrow(
       "não corresponde",
     );
+    await expect(w.atualizar({ ...PEDIDO, confirmar: true })).rejects.toThrow("idPrevia");
+    expect(eventos(linhas)).toContain("recusada");
 
-    const mudou = writer(googleFetch({ ...CONTATO, etag: "etag-2" }));
-    await expect(mudou.w.atualizar({ ...PEDIDO, confirmacao: previa.codigoConfirmacao })).rejects.toThrow("não corresponde");
+    // Mesmo pedido, mas o contato mudou no Google (outro etag) desde a prévia.
+    const mudou = writer(googleFetch({ ...CONTATO, etag: "etag-2" }), previas);
+    await expect(mudou.w.atualizar({ ...PEDIDO, confirmar: true, idPrevia: previa.idPrevia })).rejects.toThrow("não corresponde");
     for (const f of [fetch, mudou.fetch]) {
       expect(f.mock.calls.some(([, i]) => i?.method === "PATCH")).toBe(false);
     }
@@ -114,13 +126,13 @@ describe("atualizar contato", () => {
 
 describe("criar contato", () => {
   it("prévia, depois POST em people:createContact com o código", async () => {
-    const { w, fetch, auditoria } = writer();
+    const { w, fetch, linhas } = writer();
     const pedido = { nome: "Zé Novo", telefones: ["(19) 94444-0006"], emails: ["ze@exemplo.com.br"] };
-    const previa = (await w.criar(pedido)) as { acao: string; codigoConfirmacao: string };
+    const previa = (await w.criar(pedido)) as { acao: string; idPrevia: string };
     expect(previa.acao).toBe("previa");
     expect(fetch).not.toHaveBeenCalled();
 
-    await w.criar({ ...pedido, confirmacao: previa.codigoConfirmacao });
+    await w.criar({ ...pedido, confirmar: true, idPrevia: previa.idPrevia });
     const post = fetch.mock.calls.find(([, i]) => i?.method === "POST" && !String(i?.body).includes("grant_type"))!;
     expect(new URL(post[0]).pathname).toBe("/v1/people:createContact");
     expect(JSON.parse(String(post[1]?.body))).toEqual({
@@ -128,7 +140,7 @@ describe("criar contato", () => {
       phoneNumbers: [{ value: "+5519944440006", type: "mobile" }],
       emailAddresses: [{ value: "ze@exemplo.com.br" }],
     });
-    expect(auditoria.mock.calls[0][0]).toContain("criar people/c9");
+    expect(linhas.at(-1)).toMatchObject({ evento: "sucesso", contato: "people/c9", ferramenta: "criar_contato_google" });
   });
 
   it("recusa telefone ou e-mail inválido", async () => {
@@ -140,7 +152,11 @@ describe("criar contato", () => {
 
 describe("servidor com e sem escrita", () => {
   async function ferramentas(escrita: boolean) {
-    const server = createGoogleServer({ ...CFG, maxResponseChars: 60_000, maskSensitive: true, escrita }, googleFetch(), vi.fn());
+    const server = createGoogleServer(
+      { ...CFG, maxResponseChars: 60_000, maskSensitive: true, escrita },
+      googleFetch(),
+      new Auditoria(undefined, () => {}),
+    );
     const client = new Client({ name: "teste", version: "0.0.0" });
     const [a, b] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(a), client.connect(b)]);
@@ -159,5 +175,27 @@ describe("servidor com e sem escrita", () => {
     expect(tools.atualizar_contato_google.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(tools.criar_contato_google.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
     expect(tools.listar_contatos_google.annotations?.readOnlyHint).toBe(true);
+  });
+});
+
+describe("prévia", () => {
+  it("expira", () => {
+    let agora = 1_700_000_000_000;
+    const previas = new Previas(Buffer.alloc(32, 1), 60_000, () => agora);
+    const { idPrevia } = previas.emitir("x", { a: 1 });
+    agora += 61_000;
+    expect(() => previas.consumir("x", { a: 1 }, idPrevia)).toThrow("expirou");
+  });
+
+  it("falha no arquivo de auditoria impede a gravação", async () => {
+    const fetch = googleFetch();
+    let chamadas = 0;
+    const auditoria = new Auditoria("/caminho/auditoria.jsonl", () => {}, () => {
+      if (chamadas++ > 0) throw new Error("disco cheio");
+    });
+    const w = new GoogleContactsWriter(new GoogleContactsClient(CFG, fetch), 1000, fetch, auditoria);
+    const { idPrevia } = (await w.criar({ nome: "Zé" })) as { idPrevia: string };
+    await expect(w.criar({ nome: "Zé", confirmar: true, idPrevia })).rejects.toThrow("disco cheio");
+    expect(fetch.mock.calls.some(([, i]) => i?.method === "POST" && !String(i?.body).includes("grant_type"))).toBe(false);
   });
 });

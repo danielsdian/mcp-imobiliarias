@@ -3,16 +3,23 @@
 import type { z } from "zod";
 
 /**
- * Ferramenta MCP pronta para registro. Por padrão, toda ferramenta é somente leitura.
- * Uma ferramenta de escrita (hoje só no google-contatos, ligada por variável explícita)
- * declara `escrita`, para que o cliente MCP peça aprovação antes de executá-la.
+ * Dicas MCP de comportamento. O padrão é somente leitura; só as ferramentas de escrita
+ * do ERP (desligadas por padrão) informam outras.
  */
+export interface ToolAnnotations {
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+}
+
+export const READ_ONLY_ANNOTATIONS: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true };
+
+/** Ferramenta MCP pronta para registro. Sem annotations, é somente leitura. */
 export interface ToolDefinition {
   name: string;
   title: string;
   description: string;
   inputShape: z.ZodRawShape;
+  annotations?: ToolAnnotations;
   run: (args: Record<string, unknown>) => Promise<unknown>;
-  /** Grava no sistema de origem. `destrutiva`: altera ou apaga dados que já existem. */
-  escrita?: { destrutiva: boolean };
 }

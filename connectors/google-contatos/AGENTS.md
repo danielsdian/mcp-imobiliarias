@@ -5,8 +5,8 @@ Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, má
 ## API
 
 - [People API](https://developers.google.com/people/api/rest), escopo `contacts.readonly` (ou `contacts` com a escrita ligada). Autenticação por refresh token OAuth (`GOOGLE_REFRESH_TOKEN`), trocado por um access token que fica só em memória.
-- Os dados são lidos com `getJson()` do núcleo, em `src/client.ts`. Fora isso, só há a troca do token em `https://oauth2.googleapis.com/token` e a escrita em `src/escrita.ts`.
-- **Escrita** (decisão do mantenedor, 13/12/2026): desligada por padrão (`GOOGLE_CONTATOS_ESCRITA=true`), só `people:createContact` (POST) e `people/{id}:updateContact` (PATCH), só nome, telefones e e-mails. Toda gravação exige a prévia e o `codigoConfirmacao` (hash do id, etag e corpo), e deixa uma linha de auditoria sem valores. Não acrescente exclusão, outros campos ou outra rota sem nova decisão; teste cada mudança em `test/escrita.test.ts`.
+- Os dados são lidos com `getJson()` do núcleo, em `src/client.ts`. Fora isso, só há a troca do token em `https://oauth2.googleapis.com/token` e a escrita em `src/escrita/`.
+- **Escrita** (decisão do mantenedor, 13/12/2026): desligada por padrão (`GOOGLE_CONTATOS_ESCRITA=true`), só `people:createContact` (POST) e `people/{id}:updateContact` (PATCH), só nome, telefones e e-mails. Toda gravação exige a prévia e `confirmar: true` com o `idPrevia` dela (`escrita/previa.ts`: HMAC do id, etag e corpo, com segredo aleatório por processo, validade de 15 minutos e uso único), e registra prévia, tentativa e resultado em `escrita/auditoria.ts` (stderr e, opcionalmente, `GOOGLE_CONTATOS_AUDITORIA_ARQUIVO`), sem nomes, telefones ou e-mails. É o mesmo modelo da escrita do ERP; não importe código de lá. Não acrescente exclusão, outros campos ou outra rota sem nova decisão; teste cada mudança em `test/escrita.test.ts`.
 - O `resourceName` que entra no caminho é validado (`people/[A-Za-z0-9_-]+`).
 
 ## Armadilhas conhecidas

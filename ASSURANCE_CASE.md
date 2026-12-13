@@ -62,11 +62,11 @@ Por decisão do mantenedor, o `google-contatos` pode criar e corrigir contatos. 
 | :---- | :---- | :---- |
 | Desligada por padrão | Sem a variável, as ferramentas de escrita não existem no servidor | `escrita.test.ts` ("sem GOOGLE_CONTATOS_ESCRITA...") e `config.test.ts` |
 | Só duas rotas fixas, sem exclusão | `people:createContact` (POST) e `people/{id}:updateContact` (PATCH), id validado; só nome, telefones e e-mails | `escrita.test.ts` |
-| Nada é gravado sem confirmação | A prévia só lê; a gravação exige o código derivado do id, do etag e do corpo, que muda se o contato ou o pedido mudarem | `escrita.test.ts` ("recusa código errado...") |
+| Nada é gravado sem confirmação | A prévia só lê; a gravação exige `confirmar: true` e o `idPrevia`, um HMAC do id, do etag e do corpo com segredo aleatório por processo, validade de 15 minutos e uso único | `escrita.test.ts` ("recusa código errado...", "expira") |
 | O cliente pede aprovação | Ferramentas com `readOnlyHint: false` (atualizar também `destructiveHint: true`) | `escrita.test.ts` |
-| Auditoria sem dados pessoais | Uma linha no stderr por gravação: data, ação, id e nomes dos campos | `escrita.test.ts` |
+| Auditoria sem dados pessoais | Prévia, tentativa, sucesso, falha e recusa no stderr e, opcionalmente, em arquivo só de acréscimo: data, ferramenta, id, nomes dos campos e hash do corpo; sem o registro, nada é enviado | `escrita.test.ts` |
 
-**Risco próprio:** o Claude pode ser induzido, por conteúdo de terceiros, a pedir uma alteração. A prévia, a aprovação do usuário no cliente e o código de confirmação reduzem esse risco, mas a decisão final é de quem aprova: leia a prévia antes de confirmar.
+**Risco próprio:** o Claude pode ser induzido, por conteúdo de terceiros, a pedir uma alteração. A prévia, a aprovação do usuário no cliente e o `idPrevia` reduzem esse risco, mas a decisão final é de quem aprova: leia a prévia antes de confirmar.
 
 ## WhatsApp
 

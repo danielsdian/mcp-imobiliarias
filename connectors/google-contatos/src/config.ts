@@ -12,6 +12,8 @@ export type GoogleServerConfig = CommonConfig &
   GoogleConfig & {
     /** Liga as ferramentas de criar e atualizar contatos (GOOGLE_CONTATOS_ESCRITA). Desligado por padrão. */
     escrita: boolean;
+    /** Arquivo JSON Lines onde a auditoria das escritas é acrescentada (GOOGLE_CONTATOS_AUDITORIA_ARQUIVO). */
+    auditoriaArquivo?: string;
   };
 
 function parseEscrita(raw: string | undefined): boolean {
@@ -33,5 +35,6 @@ export function loadGoogleConfig(env: Env = process.env): GoogleServerConfig {
     clientSecret,
     refreshToken,
     escrita: parseEscrita(env.GOOGLE_CONTATOS_ESCRITA),
+    auditoriaArquivo: env.GOOGLE_CONTATOS_AUDITORIA_ARQUIVO?.trim() || undefined,
   };
 }

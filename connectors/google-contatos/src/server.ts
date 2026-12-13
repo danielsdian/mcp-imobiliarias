@@ -4,7 +4,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { FetchLike } from "@mcp-imobiliarias/core/http.js";
 import { createMcpServer } from "@mcp-imobiliarias/core/server.js";
 import { GoogleContactsClient } from "./client.js";
-import { type Auditoria, GoogleContactsWriter } from "./escrita.js";
+import { Auditoria } from "./escrita/auditoria.js";
+import { GoogleContactsWriter } from "./escrita/contatos.js";
 import type { GoogleServerConfig } from "./config.js";
 import { googleContactsTools } from "./tools.js";
 
@@ -16,7 +17,9 @@ export function createGoogleServer(
   auditoria?: Auditoria,
 ): McpServer {
   const client = new GoogleContactsClient(config, fetchImpl);
-  const escrita = config.escrita ? new GoogleContactsWriter(client, config.timeoutMs, fetchImpl, auditoria) : undefined;
+  const escrita = config.escrita
+    ? new GoogleContactsWriter(client, config.timeoutMs, fetchImpl, auditoria ?? new Auditoria(config.auditoriaArquivo))
+    : undefined;
   const leitura =
     "Acesso à agenda do Google Contatos, que também é a agenda do celular e do WhatsApp. Use para " +
     "achar telefone e e-mail de inquilinos, proprietários e fornecedores citados no ERP, e para comparar o cadastro " +
@@ -25,7 +28,7 @@ export function createGoogleServer(
   const instrucoes = escrita
     ? leitura +
       " A escrita está ligada: criar_contato_google e atualizar_contato_google mostram primeiro uma prévia e só " +
-      "gravam com o código de confirmação, depois que o usuário aprovar cada contato. Não há exclusão."
+      "gravam com confirmar=true e o idPrevia, depois que o usuário aprovar cada contato. Não há exclusão."
     : leitura + " Somente leitura: nada é alterado.";
   return createMcpServer(
     {
