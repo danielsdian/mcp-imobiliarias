@@ -4,7 +4,9 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+> **A partir das releases por conector, cada conector tem o próprio changelog, gerado automaticamente:** [`superlogica-erp`](connectors/superlogica-erp/CHANGELOG.md) e [`whatsapp`](connectors/whatsapp/CHANGELOG.md). Este arquivo guarda o histórico anterior e não recebe mais entradas.
+
+## [Não lançado] (entra em superlogica-erp 0.5.0 e whatsapp 0.1.0)
 
 ### Segurança
 

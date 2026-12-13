@@ -21,9 +21,29 @@ Publicadas pelo workflow [`docker.yml`](.github/workflows/docker.yml):
 
 | Tag | Quando muda | Uso |
 | :---- | :---- | :---- |
-| `latest` | A cada merge na `main` | Sempre a versão mais nova |
-| `X.Y.Z` e `X.Y` (ex.: `0.4.0`, `0.4`) | A cada tag de versão `vX.Y.Z` | Produção estável: você escolhe quando atualizar |
+| `X.Y.Z` (ex.: `0.5.0`) | Nunca: aponta sempre para a mesma release | **Recomendado no servidor:** você escolhe quando atualizar |
+| `X.Y` e `X` (ex.: `0.5`, `0`) | A cada release compatível daquela linha | Recebe correções sem trocar a tag |
+| `latest` | A cada release do conector | Sempre a última release estável |
+| `nightly` | A cada merge na `main` | Testar o que ainda não foi lançado |
 | `sha-<commit>` | A cada merge na `main` | Fixar exatamente um commit, ou voltar atrás |
+
+Cada conector tem a própria versão e o próprio [CHANGELOG](connectors/superlogica-erp/CHANGELOG.md), e as releases aparecem na página **Releases** do GitHub com tags como `superlogica-erp-v0.5.0` e `whatsapp-v0.1.0`. As duas imagens do WhatsApp (`whatsapp-bridge` e `whatsapp-mcp`) sempre saem juntas, com a mesma versão.
+
+### Fixar uma versão
+
+No `compose.yaml`, troque `latest` pela versão da release que você quer rodar:
+
+```yaml
+services:
+  superlogica-erp:
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.5.0
+  whatsapp-bridge:
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:0.1.0
+  whatsapp-mcp:
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:0.1.0
+```
+
+Para atualizar, leia o CHANGELOG do conector, troque a versão e rode `docker compose pull && docker compose up -d`. Para voltar atrás, ponha a versão anterior de novo. Quem usava `latest` antes das releases continua funcionando: a partir de agora essa tag só muda quando sai uma release, e o que entra na `main` todo dia passa a sair como `nightly`.
 
 ## Acesso às imagens
 
@@ -67,7 +87,7 @@ x-mcp: &mcp
 services:
   superlogica-erp:
     <<: *mcp
-    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest   # ou uma versão fixa, ex.: :0.4
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.5.0   # versão fixa; veja "Fixar uma versão"
     env_file: env/erp.env
     labels:
       - traefik.enable=true
@@ -138,7 +158,7 @@ O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whats
 
 ## Operação
 
-- **Atualizar:** `docker compose pull && docker compose up -d` (com `:latest`; com versão fixa, troque a tag no `compose.yaml` antes).
+- **Atualizar:** troque a versão no `compose.yaml` (ou use `latest`, que acompanha a última release) e rode `docker compose pull && docker compose up -d`.
 - **Voltar uma versão:** troque a tag por uma versão anterior ou `sha-<commit>` e rode `docker compose up -d`.
 - **Compilar localmente em vez de baixar:** troque `image:` por `build: { context: <pasta-do-repositório>, dockerfile: docker/node.Dockerfile, args: { CONNECTOR: <conector> } }`.
 - **Trocar tokens:** edite o `env/<servidor>.env` e rode `docker compose up -d <servidor>` (recria só aquele container).

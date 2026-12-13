@@ -49,8 +49,17 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
    npm run lint:md
    ```
 
-4. Atualize a documentação no mesmo PR: README do conector, catálogo no README da raiz, `.env.example`, `DOCKER.md` e a seção `Não lançado` do [CHANGELOG](CHANGELOG.md).
+4. Atualize a documentação no mesmo PR: README do conector, catálogo no README da raiz, `.env.example` e `DOCKER.md`. O CHANGELOG não é editado à mão (veja [Versões e releases](#versões-e-releases)).
 5. Abra o PR para `main` com título no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat: …`, `fix: …`) e preencha o modelo.
+
+## Versões e releases
+
+Cada conector tem versão própria ([SemVer](https://semver.org/lang/pt-BR/)), calculada pelo [release-please](https://github.com/googleapis/release-please) a partir dos títulos dos PRs (o merge é por squash):
+
+- `feat(erp): ...` sobe a versão menor; `fix(...)` e `deps(...)` sobem a de correção; `docs`, `ci`, `chore`, `test` e `refactor` não geram release.
+- A cada merge na `main`, o workflow [`release.yml`](.github/workflows/release.yml) atualiza um PR de release com as próximas versões e os CHANGELOGs. O mantenedor decide quando fazer o merge dele.
+- O merge do PR de release cria as tags (`superlogica-erp-vX.Y.Z`, `whatsapp-vX.Y.Z`), as releases no GitHub e as imagens com as tags `X.Y.Z`, `X.Y`, `X` e `latest`. Veja [DOCKER.md](DOCKER.md#tags-da-imagem).
+- Para que o CI rode no PR de release, o repositório precisa do secret `RELEASE_PLEASE_TOKEN` (token *fine-grained* só deste repositório, com **Contents** e **Pull requests** em leitura e escrita). Sem ele, o PR é criado com o `GITHUB_TOKEN` e os checks obrigatórios não disparam.
 
 ## Novo conector
 
@@ -58,7 +67,7 @@ Um conector novo em Node segue o formato dos existentes:
 
 1. Crie `connectors/<conector>/` com `package.json` (`@mcp-imobiliarias/<conector>`, `bin` apontando para `dist/index.js`, dependência de `@mcp-imobiliarias/core`), `tsconfig.json` (estende `tsconfig.base.json` e referencia `packages/core`), `src/`, `test/` e `README.md`.
 2. Adicione o caminho em `workspaces` e em `references` (`tsconfig.json` da raiz) e o `package.json` do conector na lista de `COPY` do [`docker/node.Dockerfile`](docker/node.Dockerfile).
-3. Acrescente o conector à matriz de [`docker.yml`](.github/workflows/docker.yml), ao catálogo do [README](README.md), ao [`.env.example`](.env.example) e ao exemplo do [DOCKER.md](DOCKER.md).
+3. Acrescente o conector à matriz de [`docker.yml`](.github/workflows/docker.yml) (job `matriz`), aos `packages` de [`release-please-config.json`](release-please-config.json) e ao [`.release-please-manifest.json`](.release-please-manifest.json) (versão inicial `0.0.0`), a um job de imagens em [`release.yml`](.github/workflows/release.yml), ao catálogo do [README](README.md), ao [`.env.example`](.env.example) e ao exemplo do [DOCKER.md](DOCKER.md).
 
 Conectores em outra linguagem (como o do WhatsApp, em Go e Python) ficam em `connectors/<conector>/` com Dockerfile e testes próprios, e precisam cumprir as mesmas regras de [`AGENTS.md`](AGENTS.md#2-regras-invioláveis).
 
@@ -75,7 +84,7 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 
 - **O CI está verde** no último commit.
 - **É seguro:** continua somente leitura, não enfraquece a máscara, não registra dados das respostas e não introduz segredos (veja o [caso de segurança](ASSURANCE_CASE.md)).
-- **Está completo:** testes, documentação e CHANGELOG acompanham a mudança.
+- **Está completo:** testes e documentação acompanham a mudança, e o título do PR segue Conventional Commits.
 - **É focado:** um assunto por PR.
 
 ## Dependências

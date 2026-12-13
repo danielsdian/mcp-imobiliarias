@@ -37,7 +37,7 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 2. Nome em português, no padrão `verbo_objeto[_fonte]` (`listar_contratos`, `listar_despesas_imoveis_vagos`). A descrição diz o que a ferramenta devolve e quando usá-la.
 3. Esquema de entrada com zod, com limites (`max`, `int`, `enum`) e `describe()` em cada campo.
 4. Testes com `fetch` simulado: URL e parâmetros enviados, headers de autenticação, formato da resposta e máscara.
-5. Atualize a tabela de ferramentas do README do conector, a contagem no [catálogo](README.md), o [CHANGELOG](CHANGELOG.md) e, se mudou variável de ambiente, `.env.example` e [DOCKER.md](DOCKER.md).
+5. Atualize a tabela de ferramentas do README do conector, a contagem no [catálogo](README.md), e, se mudou variável de ambiente, `.env.example` e [DOCKER.md](DOCKER.md).
 
 ## 5. Validação
 
@@ -52,9 +52,9 @@ O CI (`.github/workflows/ci.yml`) roda as mesmas verificações em Node 22 e 24.
 
 ## 6. Commits e PRs
 
-- Títulos no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`, `ci:`, `deps:`).
+- Títulos de commit e de PR no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com o conector no escopo quando couber (`feat(erp): ...`, `fix(whatsapp): ...`, `docs:`, `ci:`, `deps:`). O merge é por squash, então o **título do PR** vira o commit que o release-please lê.
 - Um assunto por PR, preenchendo o modelo de PR. Agentes nunca fazem merge; toda mudança passa por revisão humana.
-- Registre mudanças visíveis ao usuário na seção `Não lançado` do [CHANGELOG](CHANGELOG.md).
+- **Versões e changelogs são automáticos** ([release-please](https://github.com/googleapis/release-please), `release-please-config.json`): `feat` sobe a versão menor e `fix`/`deps` a correção (antes da 1.0, mudança incompatível com `!` sobe a menor). Não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json` nem a versão nos `package.json`/`version.txt`: o PR de release faz isso. Mudanças em `packages/core/` e `docker/` contam como mudanças do `superlogica-erp`.
 
 ## 7. Roteamento por domínio
 
@@ -75,7 +75,7 @@ Um conector novo ganha o seu próprio `AGENTS.md` e `CLAUDE.md`, uma linha nesta
 
 - **Linha de comando:** `git`, Node.js 22+ com npm, Go (versão do `go.mod` da ponte) e Python 3.13 para o WhatsApp. Nada mais precisa ser instalado.
 - **Comandos que um agente pode rodar livremente** (só leem ou geram arquivos ignorados): `npm run typecheck`, `npm test`, `npm run build`, `npm run lint:md`, `go vet ./...` e `go test ./...` em `connectors/whatsapp/bridge`, e `python -m pytest -q` em `connectors/whatsapp/mcp`.
-- **Arquivos gerados (não edite à mão):** `package-lock.json` (inclusive `docker/supergateway/`), `go.sum` e `connectors/whatsapp/mcp/requirements*.txt` (regenerados com `uv pip compile` a partir dos `.in`).
+- **Arquivos gerados (não edite à mão):** `package-lock.json` (inclusive `docker/supergateway/`), `go.sum`, `connectors/whatsapp/mcp/requirements*.txt` (regenerados com `uv pip compile` a partir dos `.in`), e os `connectors/*/CHANGELOG.md`, `.release-please-manifest.json` e `connectors/whatsapp/version.txt` (mantidos pelo PR de release).
 - **Configuração por ferramenta:**
   - Claude Code: `.claude/settings.json` libera os comandos acima e a documentação das APIs, pede confirmação antes de `git push` e de editar `LICENSE` ou o ruleset, e bloqueia leitura de `.env` e edição de arquivos gerados. Os subagentes por domínio ficam em `.claude/agents/`. Ajustes pessoais vão no `.claude/settings.local.json` (ignorado pelo git).
   - VS Code (Copilot): `.vscode/extensions.json` recomenda as extensões, `.vscode/tasks.json` tem as tarefas de validação (**Ctrl+Shift+B** roda a validação Node completa) e `.github/instructions/` traz as regras por domínio.
