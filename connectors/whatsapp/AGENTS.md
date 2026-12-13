@@ -6,6 +6,7 @@ Valem para todos os arquivos desta pasta. As regras gerais estão no [`AGENTS.md
 
 - `bridge/` (Go, whatsmeow): vincula-se ao número como aparelho conectado e **só grava** mensagens num SQLite. Nunca chame envio, confirmação de leitura ou presença (`SendMessage`, `MarkRead`, `SendPresence`, `SendChatPresence`): o Dockerfile e o teste `TestSemChamadasDeEnvio` falham se aparecerem.
 - `mcp/` (Python, SDK MCP 2.x, `MCPServer`): servidor Streamable HTTP que **só lê** o banco (`mode=ro`). Sem ferramenta de envio (teste `test_sem_ferramenta_de_envio`). Toda ferramenta leva `annotations=SO_LEITURA`. Na 2.x, transporte, caminho, `stateless_http`, `json_response` e `transport_security` vão em `mcp.run()`, não no construtor.
+- Respostas são só rascunhos: `preparar_resposta` devolve um link `wa.me` com o texto preenchido, e o usuário envia pelo aplicativo. Envio automático pela ponte foi avaliado e deixado de lado pelo risco de banimento; não o implemente sem nova decisão do mantenedor.
 - `mcp/telefone.py`: normaliza telefones em E.164 (DDI, DDD, zero, operadora, nono dígito) para cruzar com o ERP. O conector nunca chama o ERP: o cruzamento é feito pelo Claude.
 
 ## Dados e máscara

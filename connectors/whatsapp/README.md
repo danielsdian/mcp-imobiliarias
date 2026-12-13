@@ -21,8 +21,14 @@ São duas peças, uma dupla por número (conta):
 | `ler_conversa` | Uma conversa em ordem cronológica, com período opcional (`de`, `ate`) e limite de mensagens; o contato pode ser nome ou telefone em qualquer formato |
 | `buscar_mensagens` | Mensagens que contêm um termo, opcionalmente de um contato e num período |
 | `mensagens_recentes` | Todas as mensagens das últimas N horas, de todas as conversas |
+| `conversas_sem_resposta` | Conversas em que a última mensagem é do contato: há quanto tempo a pessoa espera, quantas mensagens mandou e a última delas |
+| `preparar_resposta` | Rascunho de resposta com um link `wa.me` que abre a conversa com o texto preenchido. **Não envia**: você revisa e aperta enviar |
 
 Datas em `AAAA-MM-DD` ou `DD/MM/AAAA`; horários em `America/Sao_Paulo`. Todas as ferramentas são marcadas como somente leitura (`readOnlyHint`).
+
+### Responder com rascunhos
+
+O conector não envia mensagens. Para responder, o Claude redige o texto e chama `preparar_resposta`, que devolve um link `https://wa.me/<número>?text=...`. O link abre o WhatsApp (celular ou computador) na conversa certa, com o texto preenchido: você revisa, ajusta e envia. Como quem envia é você, pelo aplicativo oficial, não há o risco de banimento de um envio automatizado. Um fluxo comum: `conversas_sem_resposta` para ver quem espera, `ler_conversa` para entender o assunto, e `preparar_resposta` para cada resposta.
 
 ### Cruzar com o ERP
 
