@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "EditorConfig.EditorConfig",
+    "DavidAnson.vscode-markdownlint",
+    "redhat.vscode-yaml",
+    "vitest.explorer",
+    "golang.go",
+    "ms-python.python",
+    "ms-azuretools.vscode-docker",
+    "github.vscode-github-actions",
+    "github.vscode-pull-request-github",
+    "Anthropic.claude-code",
+    "usernamehw.errorlens"
+  ]
+}

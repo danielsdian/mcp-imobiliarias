@@ -10,15 +10,27 @@
       "WebFetch(domain:modelcontextprotocol.io)",
       "WebFetch(domain:portal.swaggerhub.com)",
       "WebFetch(domain:documenter.getpostman.com)",
-      "WebFetch(domain:developers.google.com)"
+      "WebFetch(domain:developers.google.com)",
+      "Bash(npm run lint:md *)",
+      "Bash(go test *)",
+      "Bash(go vet *)",
+      "Bash(python -m pytest *)",
+      "Bash(python3 -m pytest *)",
+      "WebFetch(domain:py.sdk.modelcontextprotocol.io)",
+      "WebFetch(domain:pkg.go.dev)"
     ],
     "ask": [
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Edit(/LICENSE)",
+      "Edit(/.github/rulesets/**)"
     ],
     "deny": [
       "Read(./.env)",
       "Read(./**/.env)",
-      "Read(**/claude_desktop_config.json)"
+      "Read(**/claude_desktop_config.json)",
+      "Edit(/connectors/whatsapp/mcp/requirements.txt)",
+      "Edit(/connectors/whatsapp/mcp/requirements-dev.txt)",
+      "Edit(/**/package-lock.json)"
     ]
   }
 }
