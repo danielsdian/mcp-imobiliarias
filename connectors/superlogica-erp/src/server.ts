@@ -7,6 +7,7 @@ import { SuperlogicaClient } from "./client.js";
 import type { ErpConfig } from "./config.js";
 import { SuperlogicaEscritaClient } from "./escrita/cliente.js";
 import { type DependenciasEscrita, ferramentasEscrita } from "./escrita/ferramentas.js";
+import { relatorioTools } from "./relatorios.js";
 import { resumoTools } from "./resumos.js";
 import { superlogicaTools } from "./tools.js";
 
@@ -17,7 +18,7 @@ const INSTRUCOES_LEITURA =
   "manutenções, vistorias, despesas, cobranças, repasses e cadastro de pessoas (proprietários, inquilinos, fiadores, " +
   "corretores), e ao financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, " +
   "clientes e notas fiscais). Para uma visão geral de um imóvel ou de uma pessoa, comece por situacao_imovel ou " +
-  "situacao_pessoa. CPF/CNPJ e dados bancários são mascarados. O código do imóvel na imobiliária (ex.: " +
+  "situacao_pessoa. Para DRE e fluxo de caixa de um período, use calcular_dre e calcular_fluxo_caixa. CPF/CNPJ e dados bancários são mascarados. O código do imóvel na imobiliária (ex.: " +
   "AP0038) é o campo st_identificador_imo. Respostas grandes são truncadas: filtre e pagine.";
 
 const INSTRUCOES_ESCRITA =
@@ -50,7 +51,7 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike, option
     {
       name: ERP_SERVER_NAME,
       instructions: escrita.length > 0 ? INSTRUCOES_LEITURA + INSTRUCOES_ESCRITA : INSTRUCOES_LEITURA,
-      tools: [...superlogicaTools(leitura), ...resumoTools(leitura, config.baseUrl), ...escrita],
+      tools: [...superlogicaTools(leitura), ...resumoTools(leitura, config.baseUrl), ...relatorioTools(leitura), ...escrita],
     },
     config,
   );
