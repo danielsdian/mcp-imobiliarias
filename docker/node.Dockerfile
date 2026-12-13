@@ -9,7 +9,7 @@ ARG CONNECTOR=superlogica-erp
 
 # O build roda na arquitetura da máquina que compila (o resultado é JavaScript puro),
 # o que evita emulação lenta ao gerar a imagem arm64.
-FROM --platform=$BUILDPLATFORM node:26-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 ARG CONNECTOR
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
@@ -21,10 +21,13 @@ COPY connectors/${CONNECTOR} connectors/${CONNECTOR}
 RUN npx tsc -b connectors/${CONNECTOR} \
   && npm prune --omit=dev
 
-FROM node:26-alpine
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 ARG CONNECTOR
 ENV NODE_ENV=production
-RUN npm install -g supergateway@4.4.0 && npm cache clean --force
+# supergateway com versão e hashes fixos pelo lockfile (npm ci), em vez de npm install -g.
+COPY docker/supergateway/package.json docker/supergateway/package-lock.json /opt/supergateway/
+RUN npm ci --prefix /opt/supergateway --omit=dev --ignore-scripts && npm cache clean --force
+ENV PATH="/opt/supergateway/node_modules/.bin:$PATH"
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules

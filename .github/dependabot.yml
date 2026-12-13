@@ -26,6 +26,15 @@ updates:
     commit-message:
       prefix: "deps"
       prefix-development: "deps-dev"
+  # Versão do supergateway usada na imagem Docker (lockfile próprio).
+  - package-ecosystem: "npm"
+    directory: "/docker/supergateway"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "deps"
   - package-ecosystem: "docker"
     directory: "/docker"
     schedule:
@@ -45,6 +54,10 @@ updates:
     directory: "/connectors/whatsapp/mcp"
     schedule:
       interval: "weekly"
+    # mcp 2.x quebra o server.py (FastMCP → MCPServer); liberar depois da migração.
+    ignore:
+      - dependency-name: "mcp"
+        update-types: ["version-update:semver-major"]
     cooldown:
       default-days: 3
     commit-message:

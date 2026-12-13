@@ -1,0 +1,12 @@
+{
+  "name": "mcp-imobiliarias-supergateway",
+  "private": true,
+  "description": "Versão fixa do supergateway usada na imagem Docker (instalada com npm ci a partir do lockfile).",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "supergateway": "4.4.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  }
+}
