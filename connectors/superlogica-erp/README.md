@@ -1,6 +1,6 @@
 # 🏢 Conector MCP: ERP Superlógica Imobiliárias
 
-Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas, cobranças e o cadastro de pessoas (proprietários, inquilinos, fiadores e corretores), mais o **financeiro** (inadimplência, cobranças, contas a pagar, extrato e saldo do caixa, contas bancárias, plano de contas, fornecedores, clientes e notas fiscais) pela API Financeiro da Superlógica, com os mesmos tokens.
+Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas, cobranças e o cadastro de pessoas (proprietários, inquilinos, fiadores e corretores), mais o **financeiro** (inadimplência, cobranças, contas a pagar, extrato e saldo do caixa, contas bancárias, plano de contas, fornecedores, clientes e notas fiscais) pela API Financeiro da Superlógica, com os mesmos tokens. O conector também calcula o **DRE** e o **fluxo de caixa** de um período, que a API não entrega prontos.
 
 - **Pacote:** `@mcp-imobiliarias/superlogica-erp`
 - **Entrada:** `connectors/superlogica-erp/dist/index.js`
@@ -58,6 +58,25 @@ Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Toda
 | `listar_notas_fiscais` | Notas fiscais de serviço por período e cliente, sem o XML | `GET /notafiscal` |
 | `listar_formas_pagamento` | Tabela para traduzir o `id_forma_pag` | `GET /formasdepagamento` |
 
+### Relatórios calculados pelo conector
+
+O relatório DRE da Superlógica (111A) volta vazio pela API, então estas ferramentas buscam os lançamentos e fazem as contas no conector. Fazem várias chamadas GET seguidas (uma por mês no caixa) e devolvem só os totais, sem nomes nem documentos. Período máximo: 366 dias.
+
+| Ferramenta | O que faz | Rotas da API |
+| :---- | :---- | :---- |
+| `calcular_dre` | Receitas e despesas por conta do plano de contas (no nível pedido, padrão 2), totais, resultado e margem. Regime `caixa` (padrão: o que foi liquidado no extrato) ou `competencia` (cobranças pela data de competência e contas a pagar pelo vencimento) | `GET /caixa`, `/cobranca`, `/despesas`, `/planocontas` |
+| `calcular_fluxo_caixa` | Entradas, saídas, transferências e líquido por mês, semana ou dia, com saldo inicial e saldo final de cada período, e o total por conta bancária. Lançamentos não liquidados vêm à parte | `GET /caixa` |
+
+Como as contas são feitas:
+
+- **Fluxo de caixa:** o saldo inicial é a linha "Saldo anterior" do extrato (`fl_status_mov = -1`). Só entram lançamentos liquidados (`fl_status_mov = 1`), pela data de liquidação. Transferências (`fl_transferencia_trans = 1`) ficam numa coluna própria: no consolidado elas se anulam, e por conta mostram o dinheiro que mudou de conta.
+- **DRE no regime de caixa:** lançamentos liquidados do extrato, sem transferências. Cada um vai para a conta do plano indicada nas apropriações (`comApropriacoes=1`); o que não tiver categoria vai para "Sem categoria" (entradas e saídas separadas). Uma conta é receita ou despesa pelo sinal do total.
+- **DRE no regime de competência:** receitas pelo valor emitido (`vl_emitido_recb`, sem multa e juros) das cobranças pendentes e liquidadas cuja `dt_competencia_recb` cai no período. A API filtra cobranças pelo vencimento, então a busca vai até dois meses depois do fim. Despesas pelas contas a pagar pendentes e liquidadas com vencimento no período.
+- **Plano de contas:** sem `idPlano`, o conector lê todos os planos (até 5) e usa o que mais casa com os códigos encontrados nos lançamentos.
+- **Dinheiro de terceiros:** o caixa de uma imobiliária inclui o aluguel recebido e repassado aos proprietários. O resultado só reflete a receita própria se o plano de contas separar essas contas; confira as linhas de repasse.
+
+**A validar com dados reais.** O formato das apropriações não está documentado. O conector procura `st_conta_cont` com um valor (`vl_*`) em qualquer lista ou objeto dentro do lançamento, e o próprio `st_conta_cont` do lançamento. Se nada casar, o DRE mostra só "Sem categoria" e `diagnostico.camposDeUmLancamentoSemCategoria` lista os nomes dos campos (nunca os valores) para ajustar o leitor. Também falta confirmar se `/despesas` e `/cobranca` aceitam `comApropriacoes` e `exibirComposicaoDosBoletos` com categorias e se o `/caixa` filtra pela data de liquidação.
+
 As rotas `/despesas`, `/planocontas` e `/formasdepagamento` não estão na documentação pública, mas respondem com os mesmos tokens. Cobranças, contas a pagar, fornecedores, clientes, composições e notas fiscais trazem as colunas principais por padrão (uma cobrança completa tem 182 campos e cerca de 6,5 KB); `completo: true` traz o resto. Tokens, cartão e Pix das cobranças e o XML das notas fiscais são removidos sempre. Telefone e e-mail dos clientes e fornecedores ficam visíveis, como nas pessoas do ERP.
 
 Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) (v1.0.0) e da API Financeiro, conferidas com a API real (as de pessoas, os detalhes de manutenções e vistorias e a listagem detalhada ainda precisam dessa conferência: a spec não documenta os filtros delas). Datas podem ser informadas em DD/MM/AAAA ou AAAA-MM-DD; o conector converte para MM/DD/AAAA, o único formato que a API aceita.
@@ -69,7 +88,7 @@ Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/a
 - **Respostas grandes:** cada contrato tem mais de 160 campos. Por padrão, `listar_contratos` não traz os dados embutidos de proprietários, inquilinos e imóveis (peça com `incluirProprietarios`, `incluirInquilinos` ou `incluirImoveis`), e cabem cerca de 10 contratos por resposta. O conector também remove campos vazios e envia JSON compacto.
 - **Extrato do caixa:** a API devolve o período inteiro de uma vez (um mês pode ter mais de 500 lançamentos), então o conector pagina a resposta (`pagina`, `itensPorPagina`, padrão 100).
 - **Despesas da imobiliária:** prefira `listar_contas_a_pagar`, que a API pagina. O extrato do caixa filtrado por categoria (`contasCategorias`) ignora a paginação e passa de 700 KB num mês.
-- **DRE:** o relatório de receitas e despesas (111A) não sai pela API (volta vazio). Para um resultado do período, cruze `listar_plano_de_contas` com `listar_contas_a_pagar` e `listar_cobrancas_financeiro`.
+- **DRE e fluxo de caixa:** use `calcular_dre` e `calcular_fluxo_caixa` (veja acima); o relatório 111A da Superlógica volta vazio pela API.
 
 ## 🔑 Credenciais
 
