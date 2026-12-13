@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Relatar uma vulnerabilidade
-    url: https://github.com/danielsdian/superlogica-imobiliarias-mcp/security/advisories/new
+    url: https://github.com/danielsdian/mcp-imobiliarias/security/advisories/new
     about: Falhas de segurança são reportadas em particular, nunca em issue pública.

@@ -1,16 +1,9 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "outDir": "dist",
-    "rootDir": ".",
-    "types": ["node"]
-  },
-  "include": ["src", "test"]
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "connectors/superlogica-erp" },
+    { "path": "connectors/superlogica-crm" },
+    { "path": "connectors/google-contatos" }
+  ]
 }

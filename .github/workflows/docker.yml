@@ -1,7 +1,8 @@
-name: Imagem Docker
+name: Imagens Docker
 
-# Publica a imagem no GitHub Container Registry (ghcr.io) para que o servidor
-# só precise de `docker compose pull`, sem build local.
+# Publica uma imagem por conector no GitHub Container Registry (ghcr.io)
+# (ghcr.io/<dono>/mcp-imobiliarias/<conector>) para que o servidor só precise
+# de `docker compose pull`, sem build local.
 #   - push na main      → :latest, :main e :sha-<commit>
 #   - tag vX.Y.Z        → :X.Y.Z e :X.Y
 #   - pull request      → só build de verificação (amd64), sem publicar
@@ -12,11 +13,13 @@ on:
     tags: ["v*.*.*"]
   pull_request:
     paths:
-      - Dockerfile
+      - "docker/**"
       - .dockerignore
       - package.json
       - package-lock.json
-      - "src/**"
+      - "tsconfig*.json"
+      - "packages/**"
+      - "connectors/**"
       - .github/workflows/docker.yml
   workflow_dispatch:
 
@@ -27,12 +30,16 @@ concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  IMAGE: ghcr.io/${{ github.repository }}
-
 jobs:
   image:
+    name: imagem (${{ matrix.connector }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        connector: [superlogica-erp, superlogica-crm, google-contatos]
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.connector }}
     permissions:
       contents: read
       packages: write
@@ -65,18 +72,20 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
           labels: |
-            org.opencontainers.image.title=superlogica-imobiliarias-mcp
-            org.opencontainers.image.description=Servidores MCP somente leitura (ERP e CRM Superlógica, Google Contatos)
+            org.opencontainers.image.title=mcp-imobiliarias/${{ matrix.connector }}
+            org.opencontainers.image.description=Conector MCP somente leitura ${{ matrix.connector }} (mcp-imobiliarias)
 
       - name: Build (e push fora de PR)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          file: docker/node.Dockerfile
+          build-args: CONNECTOR=${{ matrix.connector }}
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.connector }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.connector }}
           provenance: true
           sbom: true

@@ -1,35 +1,26 @@
 {
-  "name": "superlogica-imobiliarias-mcp",
-  "version": "0.3.0",
-  "description": "Servidores MCP somente leitura para o Claude consultar o ERP e o CRM Superlógica Imobiliárias e o Google Contatos",
+  "name": "mcp-imobiliarias",
+  "version": "0.4.0",
+  "description": "Conectores MCP para imobiliárias: ERP e CRM Superlógica, Google Contatos e WhatsApp, com acesso somente leitura",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
-  "bin": {
-    "superlogica-erp-mcp": "dist/erp/index.js",
-    "superlogica-crm-mcp": "dist/crm/index.js",
-    "google-contatos-mcp": "dist/google/index.js"
-  },
-  "files": [
-    "dist"
+  "workspaces": [
+    "packages/core",
+    "connectors/superlogica-erp",
+    "connectors/superlogica-crm",
+    "connectors/google-contatos"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "dev": "tsx src/erp/index.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
+    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "google:auth": "node dist/google/auth.js",
-    "start:erp": "node dist/erp/index.js",
-    "start:crm": "node dist/crm/index.js",
-    "start:google": "node dist/google/index.js",
-    "lint:md": "npx -y markdownlint-cli2 \"**/*.md\""
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "zod": "^4.6.7"
+    "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
+    "google:auth": "node connectors/google-contatos/dist/auth.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
