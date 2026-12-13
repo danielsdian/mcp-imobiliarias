@@ -188,6 +188,193 @@ describe("ferramentas financeiras", () => {
   });
 });
 
+describe("financeiro ampliado", () => {
+  const CPF = "52998224725";
+
+  it("listar_cobrancas_financeiro traduz filtros, recorta colunas e nunca devolve token, cartão ou Pix", async () => {
+    const cobranca = {
+      id_recebimento_recb: 101,
+      id_sacado_sac: 7,
+      st_nome_sac: "Fulano",
+      st_cgc_sac: CPF,
+      st_email_sac: "fulano@exemplo.com.br",
+      vl_emitido_recb: "1500.00",
+      fl_status_recb: 0,
+      link_2via: "https://exemplo.test/2via",
+      st_tokendaconta_recb: "tok-123",
+      st_numerocartao_recb: "4111111111111111",
+      st_pixqrcode_recb: "00020126pix",
+      publickey: "pk-1",
+      st_observacaoexterna_recb: "texto longo",
+    };
+    const fetch = mockFetch([cobranca]);
+    const client = await connect(fetch);
+    const r = await client.callTool({
+      name: "listar_cobrancas_financeiro",
+      arguments: { status: "liquidadas", dataInicio: "01/11/2026", dataFim: "30/11/2026", porDataDeCredito: true, clientes: [7, 8], idConta: 3, itensPorPagina: 20 },
+    });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe("https://api.exemplo.test/v2/financeiro/cobranca");
+    expect(url.searchParams.get("status")).toBe("liquidadas");
+    expect(url.searchParams.get("dtInicio")).toBe("11/01/2026");
+    expect(url.searchParams.get("filtrarpor")).toBe("credito");
+    expect(url.searchParams.get("CLIENTES")).toBe("7,8");
+    expect(url.searchParams.get("idConta")).toBe("3");
+    expect(url.searchParams.get("itensPorPagina")).toBe("20");
+    const [item] = JSON.parse(text(r));
+    expect(item).toMatchObject({ id_recebimento_recb: 101, st_nome_sac: "Fulano", st_cgc_sac: "***.982.247-**" });
+    expect(item).not.toHaveProperty("st_observacaoexterna_recb");
+    expect(item).not.toHaveProperty("st_email_sac");
+
+    const completo = await client.callTool({ name: "listar_cobrancas_financeiro", arguments: { completo: true } });
+    const body = text(completo);
+    expect(body).toContain("st_observacaoexterna_recb");
+    for (const segredo of ["tok-123", "4111111111111111", "00020126pix", "pk-1", "tokendaconta", "publickey"]) {
+      expect(body).not.toContain(segredo);
+    }
+    expect(body).not.toContain(CPF);
+  });
+
+  it("rejeita status com caracteres fora do padrão", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_cobrancas_financeiro", arguments: { status: "pendentes&x=1" } });
+    expect(r.isError).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("listar_contas_a_pagar usa /despesas do financeiro, pagina na API e mascara dados bancários", async () => {
+    const fetch = mockFetch([
+      { id_contabanco_mov: 5, fornecedor_formatado: "Elétrica X", vl_valor_mov: "320.00", st_conta_mov: "123456-7", st_agenciabanco_mov: "0001", st_obs: "x" },
+    ]);
+    const client = await connect(fetch);
+    const r = await client.callTool({
+      name: "listar_contas_a_pagar",
+      arguments: { status: "pendentes", dataInicio: "2026-12-01", dataFim: "2026-12-31", pagina: 2, itensPorPagina: 50 },
+    });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe("https://api.exemplo.test/v2/financeiro/despesas");
+    expect(url.searchParams.get("dtFim")).toBe("12/31/2026");
+    expect(url.searchParams.get("pagina")).toBe("2");
+    expect(JSON.parse(text(r))[0]).toEqual({ id_contabanco_mov: 5, fornecedor_formatado: "Elétrica X", vl_valor_mov: "320.00" });
+
+    const completo = text(await client.callTool({ name: "listar_contas_a_pagar", arguments: { completo: true } }));
+    expect(completo).not.toContain("123456-7");
+    expect(completo).not.toContain("0001");
+  });
+
+  it("listar_plano_de_contas e listar_centros_custo passam o id", async () => {
+    const fetch = mockFetch([{ st_conta_cont: "1.1.1", st_descricao_cont: "Aluguéis" }]);
+    const client = await connect(fetch);
+    await client.callTool({ name: "listar_plano_de_contas", arguments: { id: 2 } });
+    await client.callTool({ name: "listar_centros_custo", arguments: { pesquisa: "adm" } });
+    const plano = new URL(fetch.mock.calls[0][0]);
+    expect(plano.pathname).toBe("/v2/financeiro/planocontas");
+    expect(plano.searchParams.get("id")).toBe("2");
+    const cc = new URL(fetch.mock.calls[1][0]);
+    expect(cc.pathname).toBe("/v2/financeiro/centrocustos");
+    expect(cc.searchParams.get("pesquisa")).toBe("adm");
+  });
+
+  it("listar_fornecedores mascara CNPJ, RG, conta, agência e Pix", async () => {
+    const fornecedor = {
+      id_favorecido_fav: 9,
+      st_nome_fav: "Elétrica X",
+      st_cnpj_fav: "11.222.333/0001-81",
+      st_rg_fav: "12.345.678-9",
+      st_conta_fav: "998877-1",
+      st_agenciabanco_fav: "4321",
+      favorecido_pix: "chave@exemplo.com.br",
+      st_telefone_fav: "(11) 4000-0000",
+    };
+    const fetch = mockFetch([fornecedor]);
+    const client = await connect(fetch);
+    const principal = JSON.parse(text(await client.callTool({ name: "listar_fornecedores", arguments: { pesquisa: "eletrica" } })));
+    expect(principal[0]).toMatchObject({ id_favorecido_fav: 9, st_cnpj_fav: "**.***.333/0001-**", st_telefone_fav: "(11) 4000-0000" });
+    expect(principal[0]).not.toHaveProperty("st_conta_fav");
+    const completo = text(await client.callTool({ name: "listar_fornecedores", arguments: { completo: true } }));
+    for (const valor of ["11.222.333/0001-81", "12.345.678-9", "998877-1", "4321", "chave@exemplo.com.br"]) {
+      expect(completo).not.toContain(valor);
+    }
+  });
+
+  it("listar_clientes_financeiro mascara CPF e RG e mantém telefone e e-mail", async () => {
+    const fetch = mockFetch({
+      status: 200,
+      data: [{ id_sacado_sac: 7, st_nome_sac: "Fulano", st_cgc_sac: CPF, st_rg_sac: "12.345.678-9", st_telefone_sac: "(11) 98888-7777", st_email_sac: "f@exemplo.com.br" }],
+    });
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_clientes_financeiro", arguments: { id: 7 } });
+    expect(new URL(fetch.mock.calls[0][0]).searchParams.get("id")).toBe("7");
+    const body = JSON.parse(text(r));
+    expect(body.data[0]).toEqual({
+      id_sacado_sac: 7,
+      st_nome_sac: "Fulano",
+      st_cgc_sac: "***.982.247-**",
+      st_telefone_sac: "(11) 98888-7777",
+      st_email_sac: "f@exemplo.com.br",
+    });
+  });
+
+  it("listar_clientes_inadimplentes recorta cliente e cobranças em aberto e converte posicaoEm", async () => {
+    const fetch = mockFetch([
+      {
+        id_sacado_sac: 7,
+        st_nome_sac: "Fulano",
+        st_cgc_sac: CPF,
+        st_obs_sac: "x",
+        recebimento: [{ id_recebimento_recb: 1, vl_total_recb: "900.00", st_tokendaconta_recb: "tok", st_instrucoes_recb: "y" }],
+      },
+    ]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_clientes_inadimplentes", arguments: { posicaoEm: "13/12/2026", clientes: [7] } });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/v2/financeiro/clientes/inadimplencia");
+    expect(url.searchParams.get("posicaoEm")).toBe("12/13/2026");
+    expect(url.searchParams.getAll("CLIENTES[]")).toEqual(["7"]);
+    expect(JSON.parse(text(r))).toEqual([
+      { id_sacado_sac: 7, st_nome_sac: "Fulano", st_cgc_sac: "***.982.247-**", recebimento: [{ id_recebimento_recb: 1, vl_total_recb: "900.00" }] },
+    ]);
+  });
+
+  it("listar_clientes_adimplentes usa ids separados por vírgula", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    await client.callTool({ name: "listar_clientes_adimplentes", arguments: { clientes: [1, 2] } });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/v2/financeiro/clientes/adimplentes");
+    expect(url.searchParams.get("ids")).toBe("1,2");
+  });
+
+  it("listar_receitas_avulsas filtra as que estão fora de cobrança", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    await client.callTool({ name: "listar_receitas_avulsas", arguments: { apenasForaDeCobranca: true, clientes: [3] } });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/v2/financeiro/composicao");
+    expect(url.searchParams.get("apenasNaoPertecentesACobrancas")).toBe("1");
+    expect(url.searchParams.getAll("CLIENTES[]")).toEqual(["3"]);
+  });
+
+  it("listar_notas_fiscais nunca devolve o XML da nota", async () => {
+    const fetch = mockFetch([{ id_nota_not: 4, st_numero_not: "123", tx_nfsexml_not: "<xml>enorme</xml>", st_outro_not: "z" }]);
+    const client = await connect(fetch);
+    const principal = JSON.parse(text(await client.callTool({ name: "listar_notas_fiscais", arguments: { dataInicio: "01/12/2026" } })));
+    expect(principal).toEqual([{ id_nota_not: 4, st_numero_not: "123" }]);
+    const completo = text(await client.callTool({ name: "listar_notas_fiscais", arguments: { completo: true } }));
+    expect(completo).toContain("st_outro_not");
+    expect(completo).not.toContain("enorme");
+  });
+
+  it("listar_formas_pagamento consulta a tabela auxiliar", async () => {
+    const fetch = mockFetch([{ id_forma_pag: 1, st_forma_pag: "Boleto" }]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_formas_pagamento", arguments: {} });
+    expect(new URL(fetch.mock.calls[0][0]).pathname).toBe("/v2/financeiro/formasdepagamento");
+    expect(text(r)).toContain("Boleto");
+  });
+});
+
 describe("cadastro de pessoas", () => {
   const PESSOA = {
     id_pessoa_pes: "35",

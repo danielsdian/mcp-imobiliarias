@@ -56,6 +56,24 @@ describe("classificação de campos", () => {
     ["st_cpfcnpjpagadororiginal_imod", "document"],
     ["id_proprietariocredito_imod", null],
     ["st_identificador_imo", null],
+    // Campos reais da API Financeiro (cobranças, clientes, fornecedores e contas a pagar).
+    ["st_cgc_sac", "document"],
+    ["st_rg_sac", "document"],
+    ["st_cnpj_fav", "document"],
+    ["st_conta_fav", "bank"],
+    ["st_agenciabanco_fav", "bank"],
+    ["favorecido_pix", "bank"],
+    ["st_conta_mov", "bank"],
+    ["st_agenciabanco_mov", "bank"],
+    ["st_numerocartao_recb", "bank"],
+    ["st_pixqrcode_recb", "bank"],
+    ["st_tokendaconta_recb", "secret"],
+    ["st_telefone_sac", null],
+    ["st_email_fav", null],
+    ["id_sacado_sac", null],
+    ["id_forma_pag", null],
+    ["st_forma_pag", null],
+    ["vl_valorcreditado_calc", null],
   ])("%s -> %s", (key, expected) => {
     expect(classifyField(key)).toBe(expected);
   });

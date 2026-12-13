@@ -186,6 +186,181 @@ export const CAMPOS_PRINCIPAIS_MANUTENCAO = [
   "nm_arquivos",
 ];
 
+/**
+ * Remove (não só oculta) campos cujo nome casa com o padrão, em qualquer nível: tokens de pagamento,
+ * cartão, Pix e o XML da nota fiscal não têm uso para o Claude e ocupam muito espaço.
+ */
+export function removerCampos(data: unknown, padrao: RegExp): unknown {
+  if (Array.isArray(data)) return data.map((item) => removerCampos(item, padrao));
+  if (data !== null && typeof data === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+      if (!padrao.test(k)) out[k] = removerCampos(v, padrao);
+    }
+    return out;
+  }
+  return data;
+}
+
+/** Campos de pagamento que nunca saem nas cobranças do financeiro, nem com completo=true. */
+const CAMPOS_DE_PAGAMENTO = /token|cartao|publickey|privatekey|pix|qrcode/i;
+
+/** Colunas principais de uma cobrança do financeiro (cada uma tem 182 campos e cerca de 6,5 KB). */
+export const CAMPOS_PRINCIPAIS_COBRANCA_FINANCEIRO = [
+  "id_recebimento_recb",
+  "id_sacado_sac",
+  "st_nome_sac",
+  "st_cgc_sac",
+  "dt_vencimento_recb",
+  "dt_liquidacao_recb",
+  "dt_recebimento_recb",
+  "dt_previsaocredito_recb",
+  "vl_emitido_recb",
+  "vl_total_recb",
+  "vl_valorcreditado_calc",
+  "fl_status_recb",
+  "st_label_recb",
+  "id_forma_pag",
+  "id_conta_cb",
+  "st_descricao_cb",
+  "link_2via",
+];
+
+/** Colunas principais de uma conta a pagar (/despesas do financeiro). */
+export const CAMPOS_PRINCIPAIS_CONTA_A_PAGAR = [
+  "id_contabanco_mov",
+  "id_favorecido_fav",
+  "fornecedor_formatado",
+  "dt_vencimento_mov",
+  "dt_liquidacao_mov",
+  "vl_valor_mov",
+  "fl_status_mov",
+  "st_historico_mov",
+  "st_label_mov",
+  "st_forma_pag",
+  "id_conta_cb",
+  "fl_periodicidade_mov",
+  "nm_recbpendente_mov",
+];
+
+export const CAMPOS_PRINCIPAIS_FORNECEDOR = [
+  "id_favorecido_fav",
+  "st_nome_fav",
+  "st_fantasia_fav",
+  "st_cnpj_fav",
+  "st_cidade_fav",
+  "st_telefone_fav",
+  "st_email_fav",
+  "fl_inativo_fav",
+  "id_forma_pag",
+];
+
+/** Clientes do financeiro (sacados). Telefone e e-mail ficam visíveis, como nas pessoas do ERP. */
+export const CAMPOS_PRINCIPAIS_CLIENTE = [
+  "id_sacado_sac",
+  "st_nome_sac",
+  "st_nomeref_sac",
+  "st_cgc_sac",
+  "st_telefone_sac",
+  "st_email_sac",
+  "st_diavencimento_sac",
+  "st_nomestatus_sac",
+  "st_cidade_sac",
+];
+
+export const CAMPOS_PRINCIPAIS_NOTA_FISCAL = [
+  "id_nota_not",
+  "nm_nfse_not",
+  "st_numero_not",
+  "dt_emissao_not",
+  "vl_valor_not",
+  "vl_totalservicos_not",
+  "fl_status_not",
+  "st_urlnfse_not",
+  "id_recebimento_recb",
+  "id_sacado_sac",
+  "st_nome_sac",
+];
+
+export const CAMPOS_PRINCIPAIS_COMPOSICAO = [
+  "id_composicao_comp",
+  "id_sacado_sac",
+  "st_nome_sac",
+  "st_descricao_prd",
+  "st_valor_comp",
+  "st_mesano_comp",
+  "dt_vencimentocalculado_comp",
+  "fl_status_comp",
+];
+
+/** Colunas principais por padrão; completo=true traz tudo (menos o que for removido antes). */
+const recortar = (campos: readonly string[]) => (data: unknown, a: Record<string, unknown>) =>
+  a.completo === true ? data : selecionarCampos(data, campos);
+
+const completo = {
+  completo: z.boolean().optional().describe("Trazer todos os campos (padrão: só os principais). Use com poucos itens."),
+};
+
+/** Paginação que a API Financeiro respeita (conferida com a API real). */
+const paginacaoFinanceiro = {
+  pagina: z.number().int().positive().optional().describe("Número da página (começa em 1)."),
+  itensPorPagina: z.number().int().min(1).max(200).optional().describe("Itens por página (ex.: 50)."),
+};
+const paginaQuery = (a: Record<string, unknown>) => ({
+  pagina: a.pagina as number | undefined,
+  itensPorPagina: a.itensPorPagina as number | undefined,
+});
+
+/** Status aceitos como texto: a API só documenta exemplos (pendentes, liquidadas...). */
+const statusTexto = (desc: string) =>
+  z
+    .string()
+    .regex(/^[a-z_]{3,30}$/, "Use uma palavra em minúsculas, como pendentes")
+    .optional()
+    .describe(desc);
+
+/** Inadimplentes: colunas principais do cliente e de cada cobrança em aberto (campo recebimento). */
+function recortarInadimplentes(data: unknown, a: Record<string, unknown>): unknown {
+  const semPagamento = removerCampos(data, CAMPOS_DE_PAGAMENTO);
+  if (a.completo === true) return semPagamento;
+  return naLista(semPagamento, (lista) =>
+    lista.map((item) => {
+      if (item === null || typeof item !== "object") return item;
+      const cliente = (selecionarCampos([item], CAMPOS_PRINCIPAIS_CLIENTE) as Record<string, unknown>[])[0];
+      const recebimento = (item as Record<string, unknown>).recebimento;
+      return Array.isArray(recebimento)
+        ? { ...cliente, recebimento: selecionarCampos(recebimento, CAMPOS_PRINCIPAIS_COBRANCA_FINANCEIRO) }
+        : cliente;
+    }),
+  );
+}
+
+function situacaoClientesTool(name: string, title: string, path: "/clientes/inadimplencia" | "/clientes/adimplentes", quem: string, extra: string): SuperlogicaToolSpec {
+  return {
+    name,
+    title,
+    description:
+      `Lista os clientes do financeiro ${quem} numa data (posicaoEm; padrão: hoje), pela API Financeiro.${extra} ` +
+      "Por padrão vêm as colunas principais; completo=true traz tudo. CPF/CNPJ e RG vêm mascarados.",
+    api: "financeiro",
+    path,
+    inputShape: {
+      posicaoEm: date("Data de referência (padrão da API: hoje).").optional(),
+      clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs de clientes (id_sacado_sac)."),
+      ...completo,
+      ...paginacaoFinanceiro,
+    },
+    toQuery: (a) => ({
+      posicaoEm: toSuperlogicaDate(a.posicaoEm),
+      ...(path === "/clientes/inadimplencia"
+        ? { CLIENTES: a.clientes as number[] | undefined }
+        : { ids: (a.clientes as number[] | undefined)?.join(",") }),
+      ...paginaQuery(a),
+    }),
+    transform: path === "/clientes/inadimplencia" ? recortarInadimplentes : recortar(CAMPOS_PRINCIPAIS_CLIENTE),
+  };
+}
+
 function pessoaTool(name: string, title: string, path: PessoaPath, quem: string, extra = ""): SuperlogicaToolSpec {
   return {
     name,
@@ -612,6 +787,190 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
       "Lista as contas bancárias e de caixa cadastradas no financeiro, com seus IDs. Agência e número da conta vêm mascarados.",
     api: "financeiro",
     path: "/contabancos",
+    inputShape: {},
+  },
+  {
+    name: "listar_cobrancas_financeiro",
+    title: "Listar cobranças do financeiro",
+    description:
+      "Lista as cobranças do módulo financeiro (taxas, aluguéis e outras receitas da imobiliária), por status, " +
+      "período, cliente ou conta, pela API Financeiro. Use status 'pendentes' ou 'liquidadas'; com " +
+      "porDataDeCredito=true o período vale para a data de crédito. Por padrão vêm as colunas principais (cliente, " +
+      "vencimento, liquidação, crédito, valores, status e link da segunda via); completo=true traz tudo, menos " +
+      "tokens, cartão e Pix, que nunca saem. Para os boletos de aluguel do ERP, use listar_cobrancas.",
+    api: "financeiro",
+    path: "/cobranca",
+    inputShape: {
+      status: statusTexto("Status das cobranças, por exemplo pendentes ou liquidadas."),
+      dataInicio: date("Início do período.").optional(),
+      dataFim: date("Fim do período.").optional(),
+      porDataDeCredito: z.boolean().optional().describe("Filtrar o período pela data de crédito (padrão: vencimento)."),
+      clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs de clientes (id_sacado_sac)."),
+      idConta: id("ID da conta bancária (de listar_contas_bancarias).").optional(),
+      ...completo,
+      ...paginacaoFinanceiro,
+    },
+    toQuery: (a) => ({
+      status: a.status as string | undefined,
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      filtrarpor: a.porDataDeCredito === true ? "credito" : undefined,
+      CLIENTES: (a.clientes as number[] | undefined)?.join(","),
+      idConta: a.idConta as number | undefined,
+      ...paginaQuery(a),
+    }),
+    transform: (data, a) => recortar(CAMPOS_PRINCIPAIS_COBRANCA_FINANCEIRO)(removerCampos(data, CAMPOS_DE_PAGAMENTO), a),
+  },
+  {
+    name: "listar_contas_a_pagar",
+    title: "Listar contas a pagar",
+    description:
+      "Lista as contas a pagar da imobiliária (despesas do financeiro), por status e período de vencimento, com " +
+      "fornecedor, valor, histórico, categoria e forma de pagamento. Prefira esta ferramenta ao extrato do caixa " +
+      "para despesas: ela é paginada pela API. Por padrão vêm as colunas principais; completo=true traz tudo. " +
+      "Dados bancários vêm mascarados.",
+    api: "financeiro",
+    path: "/despesas",
+    inputShape: {
+      status: statusTexto("Status das contas, por exemplo pendentes ou liquidadas."),
+      dataInicio: date("Início do período.").optional(),
+      dataFim: date("Fim do período.").optional(),
+      ...completo,
+      ...paginacaoFinanceiro,
+    },
+    toQuery: (a) => ({
+      status: a.status as string | undefined,
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      ...paginaQuery(a),
+    }),
+    transform: (data, a) => recortar(CAMPOS_PRINCIPAIS_CONTA_A_PAGAR)(removerCampos(data, CAMPOS_DE_PAGAMENTO), a),
+  },
+  {
+    name: "listar_plano_de_contas",
+    title: "Listar plano de contas",
+    description:
+      "Consulta o plano de contas do financeiro (categorias de receita e despesa, com código como 1.1.1, " +
+      "descrição e natureza). Sem id, lista os planos existentes; com o id de um plano, lista as contas dele. " +
+      "Serve para entender as categorias das contas a pagar, das cobranças e do caixa.",
+    api: "financeiro",
+    path: "/planocontas",
+    inputShape: { id: id("ID do plano de contas (da chamada sem id).").optional() },
+    toQuery: (a) => ({ id: a.id as number | undefined }),
+  },
+  {
+    name: "listar_centros_custo",
+    title: "Listar centros de custo",
+    description: "Lista os centros de custo do financeiro (ID, nome, descrição e se é o padrão).",
+    api: "financeiro",
+    path: "/centrocustos",
+    inputShape: {
+      id: id("ID de um centro de custo.").optional(),
+      pesquisa: z.string().min(1).max(200).optional().describe("Texto livre para busca."),
+    },
+    toQuery: (a) => ({ id: a.id as number | undefined, pesquisa: a.pesquisa as string | undefined }),
+  },
+  {
+    name: "listar_fornecedores",
+    title: "Listar fornecedores",
+    description:
+      "Lista os fornecedores (favorecidos) do financeiro, com nome, nome fantasia, cidade, telefone e e-mail. " +
+      "O ID (id_favorecido_fav) cruza com as contas a pagar. Por padrão vêm as colunas principais; completo=true " +
+      "traz tudo. CNPJ, RG, conta, agência e Pix vêm mascarados.",
+    api: "financeiro",
+    path: "/fornecedores",
+    inputShape: {
+      id: id("ID do fornecedor (id_favorecido_fav).").optional(),
+      pesquisa: z.string().min(1).max(200).optional().describe("Texto livre para busca (nome, fantasia)."),
+      ...completo,
+      ...paginacaoFinanceiro,
+    },
+    toQuery: (a) => ({ id: a.id as number | undefined, pesquisa: a.pesquisa as string | undefined, ...paginaQuery(a) }),
+    transform: recortar(CAMPOS_PRINCIPAIS_FORNECEDOR),
+  },
+  {
+    name: "listar_clientes_financeiro",
+    title: "Listar clientes do financeiro",
+    description:
+      "Lista os clientes do financeiro (quem recebe cobrança: inquilinos, proprietários e outros), com nome, " +
+      "telefone, e-mail, dia de vencimento, situação e cidade. O ID (id_sacado_sac) cruza com as cobranças. " +
+      "Por padrão vêm as colunas principais; completo=true traz tudo. CPF/CNPJ e RG vêm mascarados.",
+    api: "financeiro",
+    path: "/clientes",
+    inputShape: {
+      id: id("ID do cliente (id_sacado_sac).").optional(),
+      pesquisa: z.string().min(1).max(200).optional().describe("Texto livre para busca (nome, e-mail, telefone)."),
+      ...completo,
+      ...paginacaoFinanceiro,
+    },
+    toQuery: (a) => ({ id: a.id as number | undefined, pesquisa: a.pesquisa as string | undefined, ...paginaQuery(a) }),
+    transform: recortar(CAMPOS_PRINCIPAIS_CLIENTE),
+  },
+  situacaoClientesTool(
+    "listar_clientes_inadimplentes",
+    "Listar clientes inadimplentes numa data",
+    "/clientes/inadimplencia",
+    "inadimplentes",
+    " Cada cliente traz as cobranças em aberto (recebimento), com vencimento, valores e link da segunda via.",
+  ),
+  situacaoClientesTool("listar_clientes_adimplentes", "Listar clientes em dia numa data", "/clientes/adimplentes", "em dia", ""),
+  {
+    name: "listar_receitas_avulsas",
+    title: "Listar receitas avulsas (composições)",
+    description:
+      "Lista as receitas eventuais lançadas para clientes do financeiro (composições), como taxas e serviços, com " +
+      "descrição, valor, mês de referência, vencimento e status. Use apenasForaDeCobranca para ver o que ainda " +
+      "não entrou em nenhuma cobrança.",
+    api: "financeiro",
+    path: "/composicao",
+    inputShape: {
+      apenasForaDeCobranca: z.boolean().optional().describe("Só as que ainda não pertencem a uma cobrança."),
+      clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs de clientes (id_sacado_sac)."),
+      ...completo,
+      ...paginacaoFinanceiro,
+    },
+    toQuery: (a) => ({
+      // Grafia da própria API ("Pertecentes").
+      apenasNaoPertecentesACobrancas: a.apenasForaDeCobranca === true ? 1 : undefined,
+      CLIENTES: a.clientes as number[] | undefined,
+      ...paginaQuery(a),
+    }),
+    transform: recortar(CAMPOS_PRINCIPAIS_COMPOSICAO),
+  },
+  {
+    name: "listar_notas_fiscais",
+    title: "Listar notas fiscais",
+    description:
+      "Lista as notas fiscais de serviço emitidas pelo financeiro, por período e cliente, com número, emissão, " +
+      "valores, status, link da NFS-e e a cobrança ligada. O XML da nota nunca vem (cada um tem cerca de 14 KB). " +
+      "Por padrão vêm as colunas principais; completo=true traz o resto.",
+    api: "financeiro",
+    path: "/notafiscal",
+    inputShape: {
+      dataInicio: date("Início do período de emissão.").optional(),
+      dataFim: date("Fim do período de emissão.").optional(),
+      status: statusTexto("Status das notas (valores definidos pela Superlógica)."),
+      clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs de clientes (id_sacado_sac)."),
+      ...completo,
+      ...paginacaoFinanceiro,
+    },
+    toQuery: (a) => ({
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      status: a.status as string | undefined,
+      CLIENTES: (a.clientes as number[] | undefined)?.join(","),
+      ...paginaQuery(a),
+    }),
+    transform: (data, a) => recortar(CAMPOS_PRINCIPAIS_NOTA_FISCAL)(removerCampos(data, /xml/i), a),
+  },
+  {
+    name: "listar_formas_pagamento",
+    title: "Listar formas de pagamento",
+    description:
+      "Tabela das formas de pagamento do financeiro (id_forma_pag e nome, como boleto, Pix ou transferência). " +
+      "Use para traduzir o id_forma_pag de cobranças, contas a pagar e fornecedores.",
+    api: "financeiro",
+    path: "/formasdepagamento",
     inputShape: {},
   },
 ];

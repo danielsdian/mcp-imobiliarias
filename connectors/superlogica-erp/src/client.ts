@@ -46,9 +46,26 @@ export type ReadOnlyPath = (typeof READ_ONLY_PATHS)[number];
 
 /**
  * Rotas GET da API Financeiro (api.superlogica.net/v2/financeiro), que aceita os
- * mesmos tokens do ERP. Confirmadas com a API real: /contabancos e /inadimplencia.
+ * mesmos tokens do ERP. Todas conferidas com a API real (algumas não estão na
+ * documentação pública: /despesas, /planocontas e /formasdepagamento).
  */
-export const FINANCEIRO_PATHS = ["/inadimplencia", "/caixa", "/caixa/saldo", "/contabancos"] as const;
+export const FINANCEIRO_PATHS = [
+  "/inadimplencia",
+  "/caixa",
+  "/caixa/saldo",
+  "/contabancos",
+  "/cobranca",
+  "/despesas",
+  "/planocontas",
+  "/centrocustos",
+  "/fornecedores",
+  "/clientes",
+  "/clientes/inadimplencia",
+  "/clientes/adimplentes",
+  "/composicao",
+  "/notafiscal",
+  "/formasdepagamento",
+] as const;
 
 export type FinanceiroPath = (typeof FINANCEIRO_PATHS)[number];
 
