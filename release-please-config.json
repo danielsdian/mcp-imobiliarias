@@ -6,7 +6,6 @@
   "separate-pull-requests": false,
   "bump-minor-pre-major": true,
   "pull-request-title-pattern": "chore: release${component} ${version}",
-  "group-pull-request-title-pattern": "chore: release das versões dos conectores",
   "changelog-sections": [
     { "type": "feat", "section": "Adicionado" },
     { "type": "fix", "section": "Corrigido" },
@@ -24,13 +23,11 @@
       "release-type": "node",
       "component": "superlogica-erp",
       "package-name": "@mcp-imobiliarias/superlogica-erp",
-      "additional-paths": ["packages/core", "docker"],
-      "release-as": "0.5.0"
+      "additional-paths": ["packages/core", "docker"]
     },
     "connectors/whatsapp": {
       "release-type": "simple",
-      "component": "whatsapp",
-      "release-as": "0.1.0"
+      "component": "whatsapp"
     }
   }
 }
