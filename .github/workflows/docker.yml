@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        connector: [superlogica-erp, superlogica-crm, google-contatos]
+        connector: [superlogica-erp, superlogica-crm]
     env:
       IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.connector }}
     permissions:

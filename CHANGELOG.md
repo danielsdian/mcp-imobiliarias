@@ -14,6 +14,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Estrutura em npm workspaces: núcleo em `packages/core` (`@mcp-imobiliarias/core`) e um pacote por conector em `connectors/<conector>`. As entradas mudaram para `connectors/<conector>/dist/index.js`: atualize o `claude_desktop_config.json`.
 - **Uma imagem Docker por conector:** `ghcr.io/danielsdian/mcp-imobiliarias/<conector>`, gerada por `docker/node.Dockerfile` com `--build-arg CONNECTOR=<conector>`. `MCP_ENTRY` deixa de ser necessário no `compose.yaml` (veja a migração no `DOCKER.md`).
 
+### Removido
+
+- Conector `google-contatos` (e `npm run google:auth`): o Google oferece um servidor MCP oficial da People API, que entra no Claude como conector personalizado. O README explica como configurá-lo. Remova o serviço `google-contatos` do `compose.yaml` e o bloco do `claude_desktop_config.json`.
+
 ### Adicionado
 
 - README próprio para cada conector, com ferramentas, credenciais e configuração.

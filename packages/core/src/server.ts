@@ -1,5 +1,5 @@
 /**
- * Fábrica de servidor MCP compartilhada pelos três servidores (ERP, CRM, Google).
+ * Fábrica de servidor MCP compartilhada pelos conectores Node.
  * Independente de transporte: stdio hoje (stdio.ts), HTTP no futuro.
  * Toda resposta passa pela máscara LGPD e é truncada se for grande demais.
  */

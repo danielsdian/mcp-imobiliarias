@@ -10,7 +10,6 @@ packages/
 connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
   superlogica-crm/       → APIs Arbo (imóveis e leads)
-  google-contatos/       → Google People API
   whatsapp/              → em migração: ponte whatsmeow (Go) + MCP (Python)
 docker/
   node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
@@ -23,7 +22,6 @@ Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `s
 | :---- | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` | lista fixa `READ_ONLY_PATHS` |
 | `superlogica-crm` | `connectors/superlogica-crm/src/client.ts` | header `Authorization: <token>` (um token por API) | métodos fixos por rota |
-| `google-contatos` | `connectors/google-contatos/src/client.ts` | OAuth 2.0, refresh token, escopo `contacts.readonly` | People API |
 
 Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
 
@@ -34,7 +32,7 @@ Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. 
 | Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
 | Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
 | Escrita futura isolada | Só o servidor do ERP vai ganhar ferramentas de escrita (fase 3); CRM e contatos continuam somente leitura |
-| Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 24 |
+| Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
 
 O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
 
@@ -47,7 +45,6 @@ Não há código que junte ERP e CRM: com os dois servidores ligados, o Claude c
 ```text
 Claude Desktop ──stdio──> superlogica-erp ────HTTPS GET──> API Superlógica
                ──stdio──> superlogica-crm ────HTTPS GET──> APIs Arbo
-               ──stdio──> google-contatos ────HTTPS GET──> People API
 ```
 
 - O Claude Desktop inicia cada servidor como processo filho e conversa por stdin/stdout.
@@ -72,7 +69,7 @@ claude.ai / Claude Desktop / celular
   Proxy reverso (TLS, domínio próprio, controle de acesso)
         │  http://<container>:8080/mcp
         ▼
-  superlogica-erp │ superlogica-crm │ google-contatos   (um container cada)
+  superlogica-erp │ superlogica-crm   (um container cada)
         │  HTTPS GET
         ▼
   APIs

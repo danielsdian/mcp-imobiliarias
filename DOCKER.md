@@ -6,7 +6,6 @@ Cada conector tem uma **imagem pronta**, publicada automaticamente no GitHub Con
 | :---- | :---- |
 | `superlogica-erp` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest` |
 | `superlogica-crm` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-crm:latest` |
-| `google-contatos` | `ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:latest` |
 
 No servidor não é preciso clonar o repositório nem fazer build: o `docker compose` só baixa as imagens. Para compilar uma imagem localmente, use o [`docker/node.Dockerfile`](docker/node.Dockerfile) com `--build-arg CONNECTOR=<conector>`. O [`supergateway`](https://github.com/supercorp-ai/supergateway) faz a ponte de stdio para **Streamable HTTP** na porta `8080`, sem mudar o código. Assim o Claude (web, desktop e celular) pode usar cada conector como **conector personalizado**.
 
@@ -49,13 +48,12 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 | :---- | :---- | :---- |
 | `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` |
 | `env/crm.env` | `superlogica-crm` | `ARBO_IMOVEIS_TOKEN` e/ou `ARBO_LEADS_TOKEN` |
-| `env/google.env` | `google-contatos` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
 
-O `GOOGLE_REFRESH_TOKEN` é gerado **no seu computador** com `npm run google:auth` (precisa de navegador) e depois copiado para o servidor. Se você usa o [MCP oficial do Google](https://developers.google.com/people/v1/configure-mcp-server) para contatos, não suba o `google-contatos`.
+Para o Google Contatos, use o [MCP oficial do Google](README.md#-google-contatos-mcp-oficial), que roda nos servidores do Google e não precisa de container.
 
 ## Exemplo com Docker Compose e Traefik
 
-[Traefik](https://doc.traefik.io/traefik/) cuidando do HTTPS (Let's Encrypt), um domínio para os três servidores e um **segredo no caminho da URL** como controle de acesso mínimo. Troque `mcp.exemplo.com.br` pelo seu domínio e remova os serviços que não for usar.
+[Traefik](https://doc.traefik.io/traefik/) cuidando do HTTPS (Let's Encrypt), um domínio para todos os conectores e um **segredo no caminho da URL** como controle de acesso mínimo. Troque `mcp.exemplo.com.br` pelo seu domínio e remova os serviços que não for usar.
 
 ```yaml
 # compose.yaml
@@ -92,19 +90,6 @@ services:
       - traefik.http.middlewares.mcp-crm-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/crm
       - traefik.http.services.mcp-crm.loadbalancer.server.port=8080
 
-  google-contatos:
-    <<: *mcp
-    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:latest   # ou uma versão fixa, ex.: :0.4
-    env_file: env/google.env
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.mcp-google.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/google`)
-      - traefik.http.routers.mcp-google.entrypoints=websecure
-      - traefik.http.routers.mcp-google.tls.certresolver=letsencrypt
-      - traefik.http.routers.mcp-google.middlewares=mcp-google-strip
-      - traefik.http.middlewares.mcp-google-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/google
-      - traefik.http.services.mcp-google.loadbalancer.server.port=8080
-
 networks:
   proxy:
     external: true
@@ -123,7 +108,6 @@ URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conect
 ```text
 https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/erp/mcp
 https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/crm/mcp
-https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/google/mcp
 ```
 
 ## Operação
@@ -133,7 +117,7 @@ https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/google/mcp
 - **Compilar localmente em vez de baixar:** troque `image:` por `build: { context: <pasta-do-repositório>, dockerfile: docker/node.Dockerfile, args: { CONNECTOR: <conector> } }`.
 - **Trocar tokens:** edite o `env/<servidor>.env` e rode `docker compose up -d <servidor>` (recria só aquele container).
 - **Trocar o segredo da URL:** novo `MCP_PATH_TOKEN`, `docker compose up -d` e atualize os conectores no Claude.
-- **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais.
+- **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais. O serviço `google-contatos` deixou de existir: remova-o e use o MCP oficial do Google.
 
 ## Segurança
 

@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Somente leitura](https://img.shields.io/badge/acesso-somente%20leitura-2E7D32)](#-segurança-e-lgpd) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
 
-Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação, CRM com imóveis e fotos, agenda de contatos e, em breve, WhatsApp.
+Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação, CRM com imóveis e fotos e, em breve, WhatsApp. Para a agenda do Google Contatos, use o [servidor MCP oficial do Google](#-google-contatos-mcp-oficial).
 
 Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"monte o anúncio do imóvel do contrato 456 com as fotos do CRM"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
 
-**Links rápidos:** [Conectores](#-conectores) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
+**Links rápidos:** [Conectores](#-conectores) · [Google Contatos](#-google-contatos-mcp-oficial) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
 
 ---
 
@@ -18,12 +18,24 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 | :---- | :---- | :---- | :---- |
 | [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas | 11 | ✅ Disponível |
 | [`superlogica-crm`](connectors/superlogica-crm/README.md) | CRM Superlógica (Arbo Imóveis): imóveis com descrição completa e fotos, condomínios, proprietários, leads | 10 | ✅ Disponível |
-| [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API) | 3 | ✅ Disponível |
 | `whatsapp` | WhatsApp: conversas e contatos, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) e MCP em Python | | 🚧 Em migração ([procedimento](docs/IMPORTAR-WHATSAPP.md)) |
+
+### 👥 Google Contatos (MCP oficial)
+
+Este repositório **não tem** conector próprio para o Google Contatos: o Google oferece um [servidor MCP remoto oficial da People API](https://developers.google.com/people/v1/configure-mcp-server), que entra no Claude como conector personalizado, sem instalar nada. Ferramentas: `search_contacts` (busca por nome, telefone ou e-mail), `get_user_profile` e `search_directory_people`. Ele **busca** contatos, mas não lista a agenda inteira.
+
+Configuração, uma vez, com a conta Google que guarda os contatos (precisa de um plano Claude Pro, Max, Team ou Enterprise):
+
+1. Em [console.cloud.google.com](https://console.cloud.google.com), crie um projeto e ative a **People API** (`people.googleapis.com`).
+2. Em **Google Auth Platform**, configure a tela de consentimento (público **Externo**, com a conta como usuário de teste) e, em **Acesso a dados**, adicione os escopos `contacts.readonly`, `directory.readonly` e `userinfo.profile`.
+3. Crie um **ID do cliente OAuth** do tipo **Aplicativo da Web**, com o URI de redirecionamento `https://claude.ai/api/mcp/auth_callback`. Anote o *Client ID* e o *Client secret*.
+4. No Claude, em **Configurações > Conectores > Adicionar conector personalizado**: nome `google-contatos`, URL `https://people.googleapis.com/mcp/v1` e, em **Configurações avançadas**, o Client ID e o Client secret. Depois, entre com a conta Google.
+
+Passos atualizados e detalhes (como evitar novo login a cada hora) na [documentação do Google](https://developers.google.com/people/v1/configure-mcp-server).
 
 **Por que separados?** Cada sistema tem tokens, permissões e ritmo de mudança próprios. Separados, um token com problema não derruba os outros, dá para ligar e desligar cada sistema no Claude, e a futura escrita no ERP fica isolada num conector só (veja o [Roadmap](ROADMAP.md)).
 
-**Cruzando sistemas.** O mesmo imóvel costuma existir no ERP (contrato, inquilino, encargos) e no CRM (descrição e fotos). Com os dois conectores ligados, o próprio Claude faz o cruzamento pelo código e pelo endereço. O mesmo vale para achar o telefone de um inquilino nos contatos.
+**Cruzando sistemas.** O mesmo imóvel costuma existir no ERP (contrato, inquilino, encargos) e no CRM (descrição e fotos). Com os dois conectores ligados, o próprio Claude faz o cruzamento pelo código e pelo endereço. Com o MCP oficial do Google ligado, o mesmo vale para achar o telefone de um inquilino nos contatos.
 
 ---
 
@@ -80,7 +92,7 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ## 🔒 Segurança e LGPD
 
-- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. O único POST do projeto é a troca do refresh token do Google por um token temporário, que é como o OAuth funciona.
+- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código.
 - **Máscara antes de chegar ao Claude**, em todos os servidores:
   - **CPF e CNPJ** em campos próprios e no meio de textos livres. Ex.: `529.982.247-25` vira `***.982.247-**`.
   - **RG** e outros documentos.
@@ -99,7 +111,6 @@ Detalhes no [caso de segurança](ASSURANCE_CASE.md) e na [política de seguranç
 - **O conector não aparece no Claude Desktop:** confira o caminho em `args`, se rodou `npm run build` e se reiniciou o app. Logs: `%APPDATA%\Claude\logs\mcp-server-<nome>.log` (Windows) ou `~/Library/Logs/Claude/mcp-server-<nome>.log` (macOS).
 - **"Erro de configuração: faltam as variáveis…":** faltou alguma variável no bloco `env` daquele servidor.
 - **HTTP 401 ou 403:** token inválido, expirado ou sem permissão. No CRM, confira se o token é da integração certa (API Imóveis ou API Leads).
-- **"O Google recusou o refresh token":** foi revogado ou expirou (apps em modo de teste expiram em 7 dias). Publique o app na tela de consentimento e rode `npm run google:auth` de novo.
 - **"Resposta truncada":** peça ao Claude para filtrar mais (status, imóvel, período) ou paginar.
 
 ---

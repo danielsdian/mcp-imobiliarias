@@ -1,6 +1,6 @@
 # Caso de Segurança
 
-Este documento explica por que os conectores Node (`superlogica-erp`, `superlogica-crm` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária sem expor credenciais nem dados pessoais além do necessário.
+Este documento explica por que os conectores Node (`superlogica-erp` e `superlogica-crm`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária sem expor credenciais nem dados pessoais além do necessário.
 
 ## Modelo de ameaças
 
@@ -21,7 +21,7 @@ Claude (não confiável: pode ser induzido por conteúdo de terceiros)
 Servidor MCP (confiável)  ──  variáveis de ambiente (tokens)
    │  GET em rotas fixas
    ▼
-APIs do ERP, do CRM e do Google (confiáveis quanto à autenticação; conteúdo das respostas não confiável)
+APIs do ERP e do CRM (confiáveis quanto à autenticação; conteúdo das respostas não confiável)
 ```
 
 Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca como instrução ou rota.
@@ -29,12 +29,12 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 ## Argumentos de segurança
 
 1. **Não há como escrever.** O código não tem cliente de dados com método diferente de GET (`getJson()` em `packages/core/src/http.ts`). Mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` e `crm.test.ts` verificam que toda chamada é GET.
-2. **Não há como escolher a rota.** As rotas do ERP vêm de uma lista fixa (`READ_ONLY_PATHS`); as do CRM e do Google são métodos fixos. Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
+2. **Não há como escolher a rota.** As rotas do ERP vêm de uma lista fixa (`READ_ONLY_PATHS`); as do CRM são métodos fixos. Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
 3. **Dados sensíveis são mascarados antes de sair.** `maskSensitive()` age por nome de campo (CPF, CNPJ, RG, agência, conta, PIX, linha digitável, senha, token) e por conteúdo (CPF/CNPJ em texto livre, com dígito verificador para não esconder telefones). Teste: `mask.test.ts`.
 4. **Tokens não vazam.** Mensagens de erro incluem só o status e um trecho do corpo da resposta, nunca os headers enviados. Teste: `client.test.ts` confere que o token não aparece no erro.
-5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. O único estado em memória é o token de acesso temporário do Google.
+5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas.
 6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `perPage` máximo, formatos de data), e respostas grandes são truncadas.
-7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP e no CRM, e o escopo `contacts.readonly` no Google.
+7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP e no CRM.
 8. **Isolamento entre sistemas.** Cada servidor roda em processo (ou container) próprio e recebe só as credenciais do seu sistema. Um problema num deles não expõe os tokens dos outros.
 9. **Cadeia de suprimentos.** Poucas dependências (`@modelcontextprotocol/sdk`, `zod`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
 
@@ -59,4 +59,4 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 | Data | Escopo | Resultado |
 | :---- | :---- | :---- |
 | 2026-12-13 | Versão 0.3.0 (três servidores: ERP, CRM, Google Contatos) | Argumentos acima verificados pelos testes automatizados; nenhuma pendência aberta |
-| 2026-12-13 | Versão 0.4.0 (monorepo `mcp-imobiliarias`, uma imagem por conector) | Só mudou a organização do código; mesmos testes, todos passando. O conector do WhatsApp terá revisão própria ao ser importado |
+| 2026-12-13 | Versão 0.4.0 (monorepo `mcp-imobiliarias`, uma imagem por conector) | Só mudou a organização do código; o conector `google-contatos` foi removido em favor do MCP oficial do Google. O conector do WhatsApp terá revisão própria ao ser importado |
