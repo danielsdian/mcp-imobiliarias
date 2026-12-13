@@ -1,13 +1,14 @@
 {
   "name": "mcp-imobiliarias",
   "version": "0.4.0",
-  "description": "Conectores MCP para imobiliárias: ERP Superlógica e WhatsApp, com acesso somente leitura",
+  "description": "Conectores MCP para imobiliárias: ERP Superlógica, Google Contatos e WhatsApp, com acesso somente leitura",
   "type": "module",
   "private": true,
   "license": "AGPL-3.0-only",
   "workspaces": [
     "packages/core",
-    "connectors/superlogica-erp"
+    "connectors/superlogica-erp",
+    "connectors/google-contatos"
   ],
   "engines": {
     "node": ">=22"
@@ -17,7 +18,8 @@
     "clean": "tsc -b --clean",
     "typecheck": "tsc -b && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "lint:md": "npx -y markdownlint-cli2 \"**/*.md\""
+    "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
+    "google:auth": "node connectors/google-contatos/dist/auth.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

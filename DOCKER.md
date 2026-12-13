@@ -5,6 +5,7 @@ Cada conector tem uma **imagem pronta**, publicada automaticamente no GitHub Con
 | Conector | Imagem |
 | :---- | :---- |
 | `superlogica-erp` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest` |
+| `google-contatos` | `ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:latest` |
 | `whatsapp` (ponte) | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:latest` |
 | `whatsapp` (MCP) | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:latest` |
 
@@ -69,8 +70,9 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 | Arquivo | Servidor | Variáveis |
 | :---- | :---- | :---- |
 | `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` |
+| `env/google.env` | `google-contatos` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
 
-Para o Google Contatos, use o [MCP oficial do Google](README.md#-google-contatos-mcp-oficial), que roda nos servidores do Google e não precisa de container.
+O `GOOGLE_REFRESH_TOKEN` é gerado **no seu computador** com `npm run google:auth` (precisa de navegador) e depois copiado para o servidor. Veja o [README do conector](connectors/google-contatos/README.md#-configuração-uma-vez).
 
 ## Exemplo com Docker Compose e Traefik
 
@@ -98,6 +100,19 @@ services:
       - traefik.http.middlewares.mcp-erp-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/erp
       - traefik.http.services.mcp-erp.loadbalancer.server.port=8080
 
+  google-contatos:
+    <<: *mcp
+    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:nightly   # até a primeira release; depois, uma versão fixa
+    env_file: env/google.env
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mcp-google.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/google`)
+      - traefik.http.routers.mcp-google.entrypoints=websecure
+      - traefik.http.routers.mcp-google.tls.certresolver=letsencrypt
+      - traefik.http.routers.mcp-google.middlewares=mcp-google-strip
+      - traefik.http.middlewares.mcp-google-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/google
+      - traefik.http.services.mcp-google.loadbalancer.server.port=8080
+
 networks:
   proxy:
     external: true
@@ -108,13 +123,14 @@ Gere o segredo com `openssl rand -hex 32` e coloque `MCP_PATH_TOKEN=...` no `.en
 ```bash
 docker compose pull
 docker compose up -d
-docker compose logs -f    # cada servidor mostra "pronto (stdio, somente leitura)"
+docker compose logs -f    # cada servidor mostra "pronto (stdio)." e se a escrita está ligada
 ```
 
 URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conector personalizado**), um conector por servidor:
 
 ```text
 https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/erp/mcp
+https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/google/mcp
 ```
 
 ## WhatsApp
@@ -163,7 +179,7 @@ O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whats
 - **Compilar localmente em vez de baixar:** troque `image:` por `build: { context: <pasta-do-repositório>, dockerfile: docker/node.Dockerfile, args: { CONNECTOR: <conector> } }`.
 - **Trocar tokens:** edite o `env/<servidor>.env` e rode `docker compose up -d <servidor>` (recria só aquele container).
 - **Trocar o segredo da URL:** novo `MCP_PATH_TOKEN`, `docker compose up -d` e atualize os conectores no Claude.
-- **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais. Os serviços `superlogica-crm` e `google-contatos` deixaram de existir: remova-os (para contatos, use o MCP oficial do Google).
+- **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais. O serviço `superlogica-crm` deixou de existir: remova-o.
 
 ## Segurança
 

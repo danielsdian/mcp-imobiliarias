@@ -2,11 +2,24 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import type { z } from "zod";
 
-/** Ferramenta MCP pronta para registro. Todas as ferramentas do projeto são somente leitura. */
+/**
+ * Dicas MCP de comportamento. O padrão é somente leitura; só as ferramentas de escrita
+ * do ERP (desligadas por padrão) informam outras.
+ */
+export interface ToolAnnotations {
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+}
+
+export const READ_ONLY_ANNOTATIONS: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true };
+
+/** Ferramenta MCP pronta para registro. Sem annotations, é somente leitura. */
 export interface ToolDefinition {
   name: string;
   title: string;
   description: string;
   inputShape: z.ZodRawShape;
+  annotations?: ToolAnnotations;
   run: (args: Record<string, unknown>) => Promise<unknown>;
 }

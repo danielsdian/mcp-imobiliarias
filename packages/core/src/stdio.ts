@@ -14,7 +14,7 @@ export function runStdio(name: string, build: () => { server: McpServer; summary
   (async () => {
     const { server, summary } = build();
     await server.connect(new StdioServerTransport());
-    console.error(`${name} v${VERSION} pronto (stdio, somente leitura). ${summary}`);
+    console.error(`${name} v${VERSION} pronto (stdio). ${summary}`);
   })().catch((err) => {
     if (err instanceof ConfigError) {
       console.error(`[${name}] Erro de configuração: ${err.message}`);

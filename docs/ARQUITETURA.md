@@ -9,6 +9,7 @@ packages/
   core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
 connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
+  google-contatos/       → Google People API (agenda e comparação com o ERP)
   whatsapp/              → ponte whatsmeow (Go, bridge/) + MCP somente leitura (Python, mcp/)
 docker/
   node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
@@ -20,8 +21,9 @@ Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `s
 | Servidor | Cliente | Autenticação | Rotas |
 | :---- | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` (iguais nas APIs Imobiliárias e Financeiro) | listas fixas `READ_ONLY_PATHS` e `FINANCEIRO_PATHS` |
+| `google-contatos` | `connectors/google-contatos/src/client.ts` | OAuth 2.0, refresh token, escopo `contacts.readonly` | métodos fixos da People API |
 
-Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
+Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. A única outra chamada HTTP é a troca do refresh token do Google por um access token (POST numa URL fixa do OAuth, sem dados de contatos). Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
 
 ### Por que conectores separados
 
@@ -29,14 +31,14 @@ Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. 
 | :---- | :---- |
 | Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
 | Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
-| Escrita futura isolada | Só o servidor do ERP vai ganhar ferramentas de escrita (fase 3); os demais continuam somente leitura |
+| Escrita isolada | A escrita fica restrita a conectores e variáveis próprios: hoje só o `google-contatos` (opcional); o ERP é a fase 3 |
 | Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
 
 O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
 
 ### Cruzamento entre sistemas
 
-Não há código que junte sistemas: com vários conectores ligados (incluindo MCPs oficiais de terceiros, como o do Google Contatos), o Claude chama um e depois o outro. As instruções de cada conector (`instructions` no `initialize`) orientam o modelo.
+Não há código que junte sistemas: com vários conectores ligados, o Claude chama um e depois o outro. Na comparação de contatos, o Claude lê as pessoas no `superlogica-erp` e as envia ao `google-contatos` (`comparar_contatos_erp_google`), que lê a agenda e casa telefones e e-mails; nenhum conector chama o outro. As instruções de cada conector (`instructions` no `initialize`) orientam o modelo.
 
 ## Fase 1 (atual): local, stdio
 
@@ -80,6 +82,8 @@ Próximos passos:
 4. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
 
 ## Fase 3 (planejada): acesso de escrita
+
+> **Google Contatos:** a escrita já existe no `google-contatos`, de forma opcional (`GOOGLE_CONTATOS_ESCRITA=true`), seguindo os itens 1 a 5 abaixo: ferramentas desligadas por padrão e token com escopo próprio, duas rotas fixas (criar e atualizar, sem exclusão), prévia com `idPrevia` assinado (`confirmar: true`), que expira, vale uma vez e deixa de valer se o contato mudar, `readOnlyHint: false`, esquemas zod com limites e auditoria de prévia, tentativa e resultado (stderr e arquivo opcional, sem valores). Detalhes em [`connectors/google-contatos/README.md`](../connectors/google-contatos/README.md).
 
 O plano é, num futuro próximo, permitir que o Claude também **grave** no ERP (por exemplo, registrar uma manutenção ou atualizar um cadastro). Hoje nada disso existe: o cliente HTTP só tem `get()`. A escrita entra **só no servidor do ERP** (`superlogica-erp`), e só com estes cuidados:
 
