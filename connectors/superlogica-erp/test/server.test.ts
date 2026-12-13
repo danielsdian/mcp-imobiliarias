@@ -264,13 +264,34 @@ describe("cadastro de pessoas", () => {
 });
 
 describe("listar_manutencoes", () => {
-  it("pagina no conector, porque a API ignora itensPorPagina", async () => {
-    const data = Array.from({ length: 45 }, (_, i) => ({ id_manutencao_man: String(i + 1) }));
-    const fetch = mockFetch({ status: "200", data });
+  const chamado = (i: number, imovel = "183") => ({
+    id_manutencao_man: String(i),
+    id_imovel_imo: imovel,
+    st_descricao_man: `Chamado ${i}`,
+    st_cartorio_imo: "Cartório Exemplo",
+    detalhes_formatado: "<span>html</span>",
+  });
+
+  it("pede sempre a página 1 com muitos itens e pagina no conector", async () => {
+    const fetch = mockFetch({ status: "200", data: Array.from({ length: 45 }, (_, i) => chamado(i + 1)) });
     const client = await connect(fetch);
     const r = JSON.parse(text(await client.callTool({ name: "listar_manutencoes", arguments: { pagina: 3 } })));
+
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.get("pagina")).toBe("1");
+    expect(url.searchParams.get("itensPorPagina")).toBe("500");
     expect(r.data).toMatchObject({ total: 45, pagina: 3, itensPorPagina: 20, totalDePaginas: 3 });
     expect(r.data.itens).toHaveLength(5);
+    expect(r.data.itens[0]).toEqual({ id_manutencao_man: "41", id_imovel_imo: "183", st_descricao_man: "Chamado 41" });
+  });
+
+  it("filtra por imóvel no conector, porque a API ignora o filtro, e traz tudo com completo=true", async () => {
+    const fetch = mockFetch({ status: "200", data: [chamado(1, "35"), chamado(2, "183"), chamado(3, "128")] });
+    const client = await connect(fetch);
+    const r = JSON.parse(text(await client.callTool({ name: "listar_manutencoes", arguments: { idImovel: 183, completo: true } })));
+    expect(r.data.total).toBe(1);
+    expect(r.data.itens[0].id_manutencao_man).toBe("2");
+    expect(r.data.itens[0].st_cartorio_imo).toBe("Cartório Exemplo");
   });
 });
 
