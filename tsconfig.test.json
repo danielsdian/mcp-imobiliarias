@@ -4,9 +4,8 @@
     "composite": false,
     "declaration": false,
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
-      "@mcp-imobiliarias/core/*": ["packages/core/src/*"]
+      "@mcp-imobiliarias/core/*": ["./packages/core/src/*"]
     }
   },
   "include": ["packages/*/src", "packages/*/test", "connectors/*/src", "connectors/*/test", "test-utils"]
