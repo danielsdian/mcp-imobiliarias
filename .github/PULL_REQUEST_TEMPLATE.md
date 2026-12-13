@@ -12,10 +12,11 @@ Descreva a mudança e cite a issue relacionada (ex.: `Closes #12`).
 
 ## Servidor afetado
 
-- [ ] `superlogica-erp` (`src/erp/`)
-- [ ] `superlogica-crm` (`src/crm/`)
-- [ ] `google-contatos` (`src/google/`)
-- [ ] Núcleo compartilhado (`src/core/`)
+- [ ] `superlogica-erp` (`connectors/superlogica-erp/src/`)
+- [ ] `superlogica-crm` (`connectors/superlogica-crm/src/`)
+- [ ] `google-contatos` (`connectors/google-contatos/src/`)
+- [ ] `whatsapp` (`connectors/whatsapp/`)
+- [ ] Núcleo compartilhado (`packages/core/src/`)
 - [ ] Outra
 
 ## Checklist

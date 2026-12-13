@@ -6,6 +6,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-13
+
+### Alterado (incompatível)
+
+- O projeto passa a se chamar **mcp-imobiliarias** e vira um catálogo de conectores MCP para imobiliárias. O repositório anterior (`superlogica-imobiliarias-mcp`) foi importado com todo o histórico.
+- Estrutura em npm workspaces: núcleo em `packages/core` (`@mcp-imobiliarias/core`) e um pacote por conector em `connectors/<conector>`. As entradas mudaram para `connectors/<conector>/dist/index.js`: atualize o `claude_desktop_config.json`.
+- **Uma imagem Docker por conector:** `ghcr.io/danielsdian/mcp-imobiliarias/<conector>`, gerada por `docker/node.Dockerfile` com `--build-arg CONNECTOR=<conector>`. `MCP_ENTRY` deixa de ser necessário no `compose.yaml` (veja a migração no `DOCKER.md`).
+
+### Adicionado
+
+- README próprio para cada conector, com ferramentas, credenciais e configuração.
+- Regra documentada (`SECURITY.md`, `DOCKER.md`, `AGENTS.md`): a URL de um conector remoto é uma credencial e nunca vai para o repositório nem para projetos compartilhados.
+- Guia para criar um conector novo (`CONTRIBUTING.md`) e procedimento para importar o conector do WhatsApp com histórico (`docs/IMPORTAR-WHATSAPP.md`).
+
 ## [0.3.0] - 2026-12-13
 
 ### Alterado (incompatível)

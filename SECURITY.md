@@ -1,6 +1,6 @@
 # Política de Segurança
 
-Este servidor lida com dados de imobiliárias (contratos, inquilinos, proprietários, contatos), então segurança e privacidade são tratadas como prioridade.
+Estes conectores lidam com dados de imobiliárias (contratos, inquilinos, proprietários, contatos), então segurança e privacidade são tratadas como prioridade.
 
 ## Versões suportadas
 
@@ -13,7 +13,7 @@ Correções de segurança entram sempre em `main` e são registradas no [CHANGEL
 
 ## Como reportar uma vulnerabilidade
 
-**Não** abra uma issue pública. Reporte em particular pelos [avisos de segurança do GitHub](https://github.com/danielsdian/superlogica-imobiliarias-mcp/security/advisories/new).
+**Não** abra uma issue pública. Reporte em particular pelos [avisos de segurança do GitHub](https://github.com/danielsdian/mcp-imobiliarias/security/advisories/new).
 
 Inclua, se possível: a versão ou commit, a ferramenta afetada, os passos para reproduzir e o impacto. **Nunca envie tokens reais nem dados pessoais**; use dados fictícios.
 
@@ -47,10 +47,11 @@ Vale também para alertas do Dependabot nas dependências npm, nas GitHub Action
 ## Segredos e credenciais
 
 - **Onde ficam:** só em variáveis de ambiente de quem roda o servidor (configuração do Claude Desktop, `.env` com permissão `600` no servidor, ou secrets do orquestrador). Nunca em arquivos versionados, issues, PRs ou logs. O `.gitignore` ignora `.env`.
+- **URL do conector remoto:** quando o conector roda num servidor com um segredo no caminho da URL, **a URL inteira é uma credencial**. Ela fica só nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, PRs, capturas de tela, documentos ou projetos compartilhados. Se vazar, troque o segredo (veja [DOCKER.md](DOCKER.md#operação)).
 - **Menor privilégio:** gere os tokens do ERP e do CRM com um **usuário dedicado, só de leitura**. No Google, o escopo é `contacts.readonly`.
 - **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano. No Google, revogue em <https://myaccount.google.com/permissions>.
 - **Repositório:** o CI não usa segredos. Ative o *secret scanning* com *push protection* nas configurações do GitHub.
 
 ## LGPD
 
-O servidor não armazena dados das fontes; ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet.
+Os conectores não armazenam dados das fontes; ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet.

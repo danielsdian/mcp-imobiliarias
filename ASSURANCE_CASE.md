@@ -1,6 +1,6 @@
 # Caso de Segurança
 
-Este documento explica por que os três servidores (`superlogica-erp`, `superlogica-crm` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária sem expor credenciais nem dados pessoais além do necessário.
+Este documento explica por que os conectores Node (`superlogica-erp`, `superlogica-crm` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária sem expor credenciais nem dados pessoais além do necessário.
 
 ## Modelo de ameaças
 
@@ -10,7 +10,7 @@ Este documento explica por que os três servidores (`superlogica-erp`, `superlog
 | Dados pessoais (CPF, RG, conta bancária) | Exposição desnecessária ao modelo | Uma lista de contratos traz o CPF de todos os inquilinos |
 | Tokens das APIs | Vazamento | Um erro da API ecoa os headers numa mensagem de erro |
 | Servidor | Uso como proxy para outros hosts | Um argumento com `../` ou uma URL redireciona a chamada |
-| Servidor remoto (fase 2) | Acesso por terceiros | Alguém descobre a URL do servidor e consulta os dados |
+| Servidor remoto (fase 2) | Acesso por terceiros | Alguém descobre a URL do conector (que contém o segredo) e consulta os dados |
 
 ## Fronteiras de confiança
 
@@ -28,7 +28,7 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 
 ## Argumentos de segurança
 
-1. **Não há como escrever.** O código não tem cliente de dados com método diferente de GET (`getJson()` em `src/core/http.ts`). Mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` e `arbo.test.ts` verificam que toda chamada é GET.
+1. **Não há como escrever.** O código não tem cliente de dados com método diferente de GET (`getJson()` em `packages/core/src/http.ts`). Mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` e `crm.test.ts` verificam que toda chamada é GET.
 2. **Não há como escolher a rota.** As rotas do ERP vêm de uma lista fixa (`READ_ONLY_PATHS`); as do CRM e do Google são métodos fixos. Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
 3. **Dados sensíveis são mascarados antes de sair.** `maskSensitive()` age por nome de campo (CPF, CNPJ, RG, agência, conta, PIX, linha digitável, senha, token) e por conteúdo (CPF/CNPJ em texto livre, com dígito verificador para não esconder telefones). Teste: `mask.test.ts`.
 4. **Tokens não vazam.** Mensagens de erro incluem só o status e um trecho do corpo da resposta, nunca os headers enviados. Teste: `client.test.ts` confere que o token não aparece no erro.
@@ -59,3 +59,4 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 | Data | Escopo | Resultado |
 | :---- | :---- | :---- |
 | 2026-12-13 | Versão 0.3.0 (três servidores: ERP, CRM, Google Contatos) | Argumentos acima verificados pelos testes automatizados; nenhuma pendência aberta |
+| 2026-12-13 | Versão 0.4.0 (monorepo `mcp-imobiliarias`, uma imagem por conector) | Só mudou a organização do código; mesmos testes, todos passando. O conector do WhatsApp terá revisão própria ao ser importado |

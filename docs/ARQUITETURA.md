@@ -2,27 +2,32 @@
 
 ## Visão geral
 
-O repositório é um **monorepo** com três servidores MCP independentes e um núcleo compartilhado:
+O repositório é um **monorepo de conectores MCP** independentes (npm workspaces + TypeScript project references) com um núcleo compartilhado:
 
 ```text
-src/
-  core/      núcleo: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
-  erp/       superlogica-erp   → API Superlógica Imobiliárias
-  crm/       superlogica-crm   → APIs Arbo (imóveis e leads)
-  google/    google-contatos   → Google People API
+packages/
+  core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
+connectors/
+  superlogica-erp/       → API Superlógica Imobiliárias
+  superlogica-crm/       → APIs Arbo (imóveis e leads)
+  google-contatos/       → Google People API
+  whatsapp/              → em migração: ponte whatsmeow (Go) + MCP (Python)
+docker/
+  node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
+test-utils/              fetch simulado compartilhado pelos testes
 ```
 
-Cada servidor tem `client.ts` (acesso à API), `tools.ts` (ferramentas MCP), `config.ts` (variáveis de ambiente), `server.ts` (monta o servidor) e `index.ts` (entrada stdio). Um único pacote npm, um único build (`dist/<servidor>/index.js`) e uma única imagem Docker, que escolhe o servidor pela variável `MCP_ENTRY`.
+Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `src/tools.ts` (ferramentas MCP), `src/config.ts` (variáveis de ambiente), `src/server.ts` (monta o servidor), `src/index.ts` (entrada stdio), `test/` e `README.md`. `npm run build` (`tsc -b`) compila o núcleo e depois cada conector em `connectors/<conector>/dist/`. Cada conector tem a própria imagem Docker (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`), gerada pelo mesmo Dockerfile com `--build-arg CONNECTOR=<conector>`.
 
 | Servidor | Cliente | Autenticação | Rotas |
 | :---- | :---- | :---- | :---- |
-| `superlogica-erp` | `src/erp/client.ts` | headers `app_token` + `access_token` | lista fixa `READ_ONLY_PATHS` |
-| `superlogica-crm` | `src/crm/client.ts` | header `Authorization: <token>` (um token por API) | métodos fixos por rota |
-| `google-contatos` | `src/google/client.ts` | OAuth 2.0, refresh token, escopo `contacts.readonly` | People API |
+| `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` | lista fixa `READ_ONLY_PATHS` |
+| `superlogica-crm` | `connectors/superlogica-crm/src/client.ts` | header `Authorization: <token>` (um token por API) | métodos fixos por rota |
+| `google-contatos` | `connectors/google-contatos/src/client.ts` | OAuth 2.0, refresh token, escopo `contacts.readonly` | People API |
 
-Todos usam o mesmo `getJson()` de `src/core/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
+Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
 
-### Por que servidores separados
+### Por que conectores separados
 
 | Motivo | Efeito |
 | :---- | :---- |
@@ -31,7 +36,7 @@ Todos usam o mesmo `getJson()` de `src/core/http.ts`, que só faz GET. Identific
 | Escrita futura isolada | Só o servidor do ERP vai ganhar ferramentas de escrita (fase 3); CRM e contatos continuam somente leitura |
 | Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 24 |
 
-O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais nos três.
+O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
 
 ### Cruzamento entre sistemas
 
@@ -75,7 +80,7 @@ claude.ai / Claude Desktop / celular
 
 Próximos passos:
 
-1. Entrada HTTP nativa (`src/core/http-server.ts`) com `StreamableHTTPServerTransport` do SDK, sem estado, no lugar do `supergateway`.
+1. Entrada HTTP nativa (`packages/core/src/http-server.ts`) com `StreamableHTTPServerTransport` do SDK, sem estado, no lugar do `supergateway`.
 2. **OAuth 2.1** conforme a especificação de autorização do MCP: o servidor atua como *resource server*, validando tokens de um provedor (Auth0, Keycloak, Cloudflare Access, Google), com allowlist de usuários.
 3. Logs sem conteúdo de respostas (só ferramenta, duração e status) e limite de requisições por usuário.
 4. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.

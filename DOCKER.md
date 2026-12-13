@@ -1,22 +1,18 @@
 # Rodar em Docker (servidor remoto)
 
-Uma **imagem pronta** com os três servidores é publicada automaticamente no GitHub Container Registry, para `linux/amd64` e `linux/arm64`:
+Cada conector tem uma **imagem pronta**, publicada automaticamente no GitHub Container Registry para `linux/amd64` e `linux/arm64`:
 
-```text
-ghcr.io/danielsdian/superlogica-imobiliarias-mcp:latest
-```
-
-No servidor não é preciso clonar o repositório nem fazer build: o `docker compose` só baixa a imagem. O [`Dockerfile`](Dockerfile) continua disponível para quem preferir compilar. A variável `MCP_ENTRY` escolhe qual deles o container expõe, e o [`supergateway`](https://github.com/supercorp-ai/supergateway) faz a ponte de stdio para **Streamable HTTP** na porta `8080`, sem mudar o código. Assim o Claude (web, desktop e celular) pode usar cada servidor como **conector personalizado**.
-
-| Servidor | `MCP_ENTRY` |
+| Conector | Imagem |
 | :---- | :---- |
-| `superlogica-erp` | `dist/erp/index.js` (padrão) |
-| `superlogica-crm` | `dist/crm/index.js` |
-| `google-contatos` | `dist/google/index.js` |
+| `superlogica-erp` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest` |
+| `superlogica-crm` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-crm:latest` |
+| `google-contatos` | `ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:latest` |
+
+No servidor não é preciso clonar o repositório nem fazer build: o `docker compose` só baixa as imagens. Para compilar uma imagem localmente, use o [`docker/node.Dockerfile`](docker/node.Dockerfile) com `--build-arg CONNECTOR=<conector>`. O [`supergateway`](https://github.com/supercorp-ai/supergateway) faz a ponte de stdio para **Streamable HTTP** na porta `8080`, sem mudar o código. Assim o Claude (web, desktop e celular) pode usar cada conector como **conector personalizado**.
 
 - Endpoint MCP: `/mcp`; verificação de saúde: `/healthz`.
 - O container roda com o usuário `node` (sem privilégios) e não grava nada em disco.
-- Rode **um container por servidor**, cada um com só as próprias credenciais.
+- Rode **um container por conector**, cada um com só as próprias credenciais.
 
 ## Tags da imagem
 
@@ -25,12 +21,14 @@ Publicadas pelo workflow [`docker.yml`](.github/workflows/docker.yml):
 | Tag | Quando muda | Uso |
 | :---- | :---- | :---- |
 | `latest` | A cada merge na `main` | Sempre a versão mais nova |
-| `X.Y.Z` e `X.Y` (ex.: `0.3.0`, `0.3`) | A cada tag de versão `vX.Y.Z` | Produção estável: você escolhe quando atualizar |
+| `X.Y.Z` e `X.Y` (ex.: `0.4.0`, `0.4`) | A cada tag de versão `vX.Y.Z` | Produção estável: você escolhe quando atualizar |
 | `sha-<commit>` | A cada merge na `main` | Fixar exatamente um commit, ou voltar atrás |
 
-## Acesso à imagem (repositório privado)
+## Acesso às imagens
 
-Enquanto o repositório for **privado**, a imagem no GHCR também é privada, e o servidor precisa fazer login uma vez:
+O repositório é público, mas o GHCR cria cada pacote como **privado** na primeira publicação. Para dispensar login no servidor, deixe cada pacote público uma vez em **Packages > mcp-imobiliarias/<conector> > Package settings > Change visibility**.
+
+Se preferir manter os pacotes privados, o servidor precisa fazer login uma vez:
 
 1. Em [github.com/settings/tokens](https://github.com/settings/tokens), crie um **token clássico** só com o escopo `read:packages` (tokens *fine-grained* ainda não servem para o GHCR). Dê um nome como "pull GHCR servidor" e uma validade.
 2. No servidor:
@@ -40,8 +38,6 @@ Enquanto o repositório for **privado**, a imagem no GHCR também é privada, e 
    ```
 
    O Docker guarda a credencial em `~/.docker/config.json` (do usuário que roda o `docker compose`). Esse token **só lê imagens**: não dá acesso ao código nem a outros recursos.
-
-Se o repositório virar público, deixe o pacote público em **Packages > superlogica-imobiliarias-mcp > Package settings > Change visibility**, e o login deixa de ser necessário.
 
 > **Atenção:** a porta 8080 não tem autenticação. **Nunca** a exponha direto na internet. Coloque os containers atrás de um proxy reverso com HTTPS e controle de acesso (veja [Segurança](#segurança)).
 
@@ -64,7 +60,6 @@ O `GOOGLE_REFRESH_TOKEN` é gerado **no seu computador** com `npm run google:aut
 ```yaml
 # compose.yaml
 x-mcp: &mcp
-  image: ghcr.io/danielsdian/superlogica-imobiliarias-mcp:latest   # ou uma versão fixa, ex.: :0.3
   restart: unless-stopped
   read_only: true
   tmpfs: [/tmp]
@@ -73,8 +68,8 @@ x-mcp: &mcp
 services:
   superlogica-erp:
     <<: *mcp
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest   # ou uma versão fixa, ex.: :0.4
     env_file: env/erp.env
-    environment: { MCP_ENTRY: dist/erp/index.js }
     labels:
       - traefik.enable=true
       - traefik.http.routers.mcp-erp.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/erp`)
@@ -86,8 +81,8 @@ services:
 
   superlogica-crm:
     <<: *mcp
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-crm:latest   # ou uma versão fixa, ex.: :0.4
     env_file: env/crm.env
-    environment: { MCP_ENTRY: dist/crm/index.js }
     labels:
       - traefik.enable=true
       - traefik.http.routers.mcp-crm.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/crm`)
@@ -99,8 +94,8 @@ services:
 
   google-contatos:
     <<: *mcp
+    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:latest   # ou uma versão fixa, ex.: :0.4
     env_file: env/google.env
-    environment: { MCP_ENTRY: dist/google/index.js }
     labels:
       - traefik.enable=true
       - traefik.http.routers.mcp-google.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/google`)
@@ -135,14 +130,14 @@ https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/google/mcp
 
 - **Atualizar:** `docker compose pull && docker compose up -d` (com `:latest`; com versão fixa, troque a tag no `compose.yaml` antes).
 - **Voltar uma versão:** troque a tag por uma versão anterior ou `sha-<commit>` e rode `docker compose up -d`.
-- **Compilar localmente em vez de baixar:** troque `image:` por `build: <pasta-do-repositório>`.
+- **Compilar localmente em vez de baixar:** troque `image:` por `build: { context: <pasta-do-repositório>, dockerfile: docker/node.Dockerfile, args: { CONNECTOR: <conector> } }`.
 - **Trocar tokens:** edite o `env/<servidor>.env` e rode `docker compose up -d <servidor>` (recria só aquele container).
 - **Trocar o segredo da URL:** novo `MCP_PATH_TOKEN`, `docker compose up -d` e atualize os conectores no Claude.
-- **Migrando da versão 0.2 (um container só):** o antigo `dist/index.js` não existe mais. Troque o serviço único pelos três acima e divida o `.env` em `env/erp.env`, `env/crm.env` e `env/google.env`. Sem `MCP_ENTRY`, a imagem sobe o servidor do ERP.
+- **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais.
 
 ## Segurança
 
-- **O segredo no caminho é uma proteção mínima:** quem tiver a URL acessa os dados. Não compartilhe a URL, troque o segredo periodicamente e desligue o log de acesso do proxy (a URL com o segredo apareceria nele).
+- **A URL do conector é uma credencial.** Com o segredo no caminho, quem tiver a URL acessa os dados. Ela fica **só** nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, em capturas de tela, em documentos ou em projetos compartilhados. Troque o segredo periodicamente e desligue o log de acesso do proxy (a URL com o segredo apareceria nele).
 - **Restrinja a origem** quando possível, por exemplo com uma allowlist de IPs no proxy liberando só os endereços de saída da Anthropic documentados para conectores.
 - **O plano é OAuth 2.1** no próprio servidor, como prevê a especificação do MCP (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 - Revise o uso com o encarregado de LGPD antes de expor dados de clientes pela internet (veja [SECURITY.md](SECURITY.md#lgpd)).
