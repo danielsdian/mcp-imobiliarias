@@ -1,0 +1,28 @@
+# Regras do conector `superlogica-erp`
+
+Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
+
+## APIs
+
+- Duas APIs, os mesmos tokens (`app_token` e `access_token` no header): **Imobiliárias** (`https://apps.superlogica.net/imobiliaria/api`) e **Financeiro** (`https://api.superlogica.net/v2/financeiro`).
+- Toda rota precisa estar em `READ_ONLY_PATHS` (Imobiliárias) ou `FINANCEIRO_PATHS` (Financeiro), em `src/client.ts`. O cliente só tem `get()` e `getFinanceiro()`; nunca acrescente outro verbo.
+- Consulte a [especificação no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) antes de criar ou mudar parâmetros. Rotas fora dela (pessoas, cobranças) devem dizer isso no README do conector até serem conferidas com a API real.
+
+## Armadilhas conhecidas
+
+- **Datas:** a API só aceita **MM/DD/AAAA**; DD/MM dá erro 500. As ferramentas recebem DD/MM/AAAA ou AAAA-MM-DD e convertem com `toSuperlogicaDate()`.
+- **Paginação:** `pagina` e `itensPorPagina` não estão na spec, e algumas rotas os ignoram (ex.: `/caixa`). Nesses casos, pagine no conector com `transform: paginarLocalmente`.
+- **Tamanho:** cada contrato tem mais de 160 campos. Mantenha `comDadosDos*=0` por padrão e `apenasColunasPrincipais=1` onde a rota aceitar.
+- **Campos:** convenção `<tipo>_<nome>_<tabela>` (`st_` texto, `id_` identificador, `fl_` flag, `dt_` data, `vl_` valor). O código do imóvel na imobiliária é `st_identificador_imo`; a pessoa é `id_pessoa_pes`. CPF/CNPJ pode vir em `st_cnpj_pes`, e a máscara cobre isso pelo conteúdo.
+
+## Ferramentas
+
+- Cada ferramenta é uma entrada de `SUPERLOGICA_TOOLS` em `src/tools.ts`: nome em português (`verbo_objeto`), descrição que diz o que volta e quando usar, esquema zod com limites e `describe()`, e `toQuery` que traduz para os nomes da API.
+- Teste em `test/server.test.ts` com `mockFetch`: caminho, parâmetros enviados, máscara da resposta e rejeição de entrada inválida.
+- Atualize a tabela do [README](README.md), a contagem no [catálogo](../../README.md) e o [CHANGELOG](../../CHANGELOG.md).
+
+## Validação
+
+```bash
+npm run typecheck && npx vitest run connectors/superlogica-erp && npm run build
+```

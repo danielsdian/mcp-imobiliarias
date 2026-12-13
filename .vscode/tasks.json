@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Validar tudo (Node)",
+      "type": "shell",
+      "command": "npm run typecheck && npm test && npm run build && npm run lint:md",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Testes (vitest)",
+      "type": "shell",
+      "command": "npm test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "WhatsApp: ponte Go (vet + test)",
+      "type": "shell",
+      "command": "go vet ./... && go test ./...",
+      "options": { "cwd": "${workspaceFolder}/connectors/whatsapp/bridge" },
+      "group": "test",
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "WhatsApp: instalar dependências do MCP",
+      "type": "shell",
+      "command": "pip install --require-hashes --no-deps -r requirements-dev.txt",
+      "options": { "cwd": "${workspaceFolder}/connectors/whatsapp/mcp" },
+      "problemMatcher": []
+    },
+    {
+      "label": "WhatsApp: testes do MCP (pytest)",
+      "type": "shell",
+      "command": "python -m pytest -q",
+      "options": { "cwd": "${workspaceFolder}/connectors/whatsapp/mcp" },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint do Markdown",
+      "type": "shell",
+      "command": "npm run lint:md",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Regras do repositório para agentes de IA
 
-Este arquivo define arquitetura, convenções e limites para assistentes de código (Claude Code, Codex, Copilot, Cursor, Gemini CLI) que trabalham em `mcp-imobiliarias`. Claude Code, Codex e Cursor leem este arquivo nativamente; o Gemini CLI é apontado para ele por `.gemini/settings.json` e o Copilot por `.github/copilot-instructions.md`. Mantenha as regras aqui, não em arquivos específicos de cada ferramenta.
+Este arquivo define arquitetura, convenções e limites para assistentes de código (Claude Code, Codex, Copilot, Cursor, Gemini CLI) que trabalham em `mcp-imobiliarias`. Claude Code, Codex e Cursor leem este arquivo nativamente; o Gemini CLI é apontado para ele por `.gemini/settings.json` e o Copilot por `.github/copilot-instructions.md`. Mantenha as regras aqui, não em arquivos específicos de cada ferramenta. Cada `CLAUDE.md` só importa o `AGENTS.md` da mesma pasta (`@AGENTS.md`), para o Claude Code carregar as mesmas regras.
 
 ## 1. O que é o projeto
 
@@ -55,3 +55,28 @@ O CI (`.github/workflows/ci.yml`) roda as mesmas verificações em Node 22 e 24.
 - Títulos no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`, `ci:`, `deps:`).
 - Um assunto por PR, preenchendo o modelo de PR. Agentes nunca fazem merge; toda mudança passa por revisão humana.
 - Registre mudanças visíveis ao usuário na seção `Não lançado` do [CHANGELOG](CHANGELOG.md).
+
+## 7. Roteamento por domínio
+
+Leia só o `AGENTS.md` do domínio que você está editando, além deste; não carregue todos para uma única tarefa. O arquivo `.github/instructions/*.instructions.md` correspondente é injetado automaticamente pelo `applyTo` (Copilot), e o Claude Code carrega o `CLAUDE.md` da pasta ao abrir um arquivo dela.
+
+| Área | Regras do domínio | Arquivo de instruções | Subagente (Claude Code) |
+| :---- | :---- | :---- | :---- |
+| `connectors/superlogica-erp/` | [`connectors/superlogica-erp/AGENTS.md`](connectors/superlogica-erp/AGENTS.md) | `superlogica-erp.instructions.md` | `superlogica-erp` |
+| `connectors/whatsapp/` | [`connectors/whatsapp/AGENTS.md`](connectors/whatsapp/AGENTS.md) | `whatsapp.instructions.md` | `whatsapp` |
+| `packages/core/` | [`packages/core/AGENTS.md`](packages/core/AGENTS.md) | `core.instructions.md` | `core` |
+| `docker/`, Dockerfiles | [`docker/AGENTS.md`](docker/AGENTS.md) | `docker.instructions.md` | `infra` |
+| `.github/workflows/*.yml` | — | `workflows.instructions.md` | `infra` |
+| `**/*.md` | — | `docs.instructions.md` | `docs` |
+
+Um conector novo ganha o seu próprio `AGENTS.md` e `CLAUDE.md`, uma linha nesta tabela, um arquivo de instruções e, se fizer sentido, um subagente em `.claude/agents/`.
+
+## 8. Ferramentas para agentes de IA
+
+- **Linha de comando:** `git`, Node.js 22+ com npm, Go (versão do `go.mod` da ponte) e Python 3.13 para o WhatsApp. Nada mais precisa ser instalado.
+- **Comandos que um agente pode rodar livremente** (só leem ou geram arquivos ignorados): `npm run typecheck`, `npm test`, `npm run build`, `npm run lint:md`, `go vet ./...` e `go test ./...` em `connectors/whatsapp/bridge`, e `python -m pytest -q` em `connectors/whatsapp/mcp`.
+- **Arquivos gerados (não edite à mão):** `package-lock.json` (inclusive `docker/supergateway/`), `go.sum` e `connectors/whatsapp/mcp/requirements*.txt` (regenerados com `uv pip compile` a partir dos `.in`).
+- **Configuração por ferramenta:**
+  - Claude Code: `.claude/settings.json` libera os comandos acima e a documentação das APIs, pede confirmação antes de `git push` e de editar `LICENSE` ou o ruleset, e bloqueia leitura de `.env` e edição de arquivos gerados. Os subagentes por domínio ficam em `.claude/agents/`. Ajustes pessoais vão no `.claude/settings.local.json` (ignorado pelo git).
+  - VS Code (Copilot): `.vscode/extensions.json` recomenda as extensões, `.vscode/tasks.json` tem as tarefas de validação (**Ctrl+Shift+B** roda a validação Node completa) e `.github/instructions/` traz as regras por domínio.
+  - Gemini CLI: `.gemini/settings.json` carrega o `AGENTS.md`.
