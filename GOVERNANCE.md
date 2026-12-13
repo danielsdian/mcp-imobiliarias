@@ -1,6 +1,6 @@
 # Governança
 
-O Superlógica Imobiliárias MCP é um projeto pequeno, com um único mantenedor. Este documento explica quem decide, como as decisões são tomadas e como o projeto continua se o mantenedor ficar indisponível.
+O mcp-imobiliarias é um projeto pequeno, com um único mantenedor. Este documento explica quem decide, como as decisões são tomadas e como o projeto continua se o mantenedor ficar indisponível.
 
 ## Papéis
 
@@ -21,9 +21,13 @@ O Superlógica Imobiliárias MCP é um projeto pequeno, com um único mantenedor
 
 O repositório não tem segredos: o CI roda sem tokens. Tokens das APIs pertencem a quem implanta o servidor e nunca passam pelo repositório. Só o mantenedor tem acesso de administração e aos relatos privados de vulnerabilidade.
 
+## Licença
+
+O código é distribuído sob a [GNU AGPL-3.0](LICENSE). O mantenedor detém os direitos autorais do projeto e pode oferecer licenças comerciais em paralelo; para isso, contribuições relevantes podem exigir um CLA (veja o [guia de contribuição](CONTRIBUTING.md#licença-e-autoria-das-contribuições)). Mudar a licença é decisão do mantenedor.
+
 ## Continuidade
 
-Todo o necessário para trabalhar no projeto está neste repositório, e o servidor não depende de nenhum serviço do mantenedor. Qualquer pessoa pode fazer um fork e continuar o trabalho com todo o histórico.
+Todo o necessário para trabalhar no projeto está neste repositório, e o servidor não depende de nenhum serviço do mantenedor. Qualquer pessoa pode fazer um fork e continuar o trabalho com todo o histórico, nos termos da AGPL-3.0.
 
 ## Mudanças neste documento
 

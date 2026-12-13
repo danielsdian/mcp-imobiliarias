@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
  * GET HTTP compartilhado pelos clientes. Não existe função para outros métodos.
  * Mensagens de erro nunca incluem os headers enviados (onde ficam os tokens).

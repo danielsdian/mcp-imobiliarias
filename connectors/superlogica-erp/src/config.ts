@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { type CommonConfig, type Env, httpsUrl, loadCommonConfig, required } from "@mcp-imobiliarias/core/config.js";
 
 export const DEFAULT_BASE_URL = "https://apps.superlogica.net/imobiliaria/api";

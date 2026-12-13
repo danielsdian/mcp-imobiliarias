@@ -8,6 +8,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Licença [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`), com cabeçalhos SPDX nos arquivos de código, sign-off (DCO) obrigatório e aviso de CLA para contribuições relevantes no `CONTRIBUTING.md`.
+
 - `superlogica-erp`: financeiro somente leitura pela API Financeiro (mesmos tokens): `listar_inadimplencia`, `consultar_extrato_caixa` (período obrigatório, paginado pelo conector), `consultar_saldo_caixa` e `listar_contas_bancarias`. Na API Imobiliárias, `listar_cobrancas` (status, período, contrato e cliente). Nova variável opcional `SUPERLOGICA_FINANCEIRO_BASE_URL`.
 
 ### Alterado

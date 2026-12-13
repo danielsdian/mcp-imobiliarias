@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
  * Inicialização em stdio, usada pelos entrypoints dos conectores Node.
  * Em stdio, stdout é o canal do protocolo MCP: logs vão sempre para stderr.
