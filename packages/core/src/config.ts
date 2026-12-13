@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
  * Leitura de configuração comum aos conectores Node.
  * Credenciais vêm só de variáveis de ambiente; nada é lido de arquivos.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /** Utilitários de teste compartilhados pelos conectores TypeScript. */
 import type { CommonConfig } from "@mcp-imobiliarias/core/config.js";
 import { vi } from "vitest";

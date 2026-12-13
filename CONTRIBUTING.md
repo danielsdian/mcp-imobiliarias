@@ -1,12 +1,20 @@
 # Como contribuir
 
-Obrigado pelo interesse em contribuir com o **Superlógica Imobiliárias MCP**! Correções, novas ferramentas de leitura, melhorias na máscara de dados e na documentação são bem-vindas.
+Obrigado pelo interesse em contribuir com o **mcp-imobiliarias**! Correções, novas ferramentas de leitura, melhorias na máscara de dados e na documentação são bem-vindas.
 
 ## Antes de começar
 
 - Leia o [README](README.md), a [arquitetura](docs/ARQUITETURA.md) e as regras em [`AGENTS.md`](AGENTS.md#2-regras-invioláveis). Elas valem para pessoas e para assistentes de IA.
-- Mudanças grandes (um servidor novo, escrita, um transporte novo) começam por uma issue, para combinar a abordagem antes do trabalho.
+- Mudanças grandes (um conector novo, escrita, um transporte novo) começam por uma issue, para combinar a abordagem antes do trabalho.
 - **Nunca** use dados reais de clientes, inquilinos ou proprietários em issues, testes ou PRs. Use dados fictícios e CPFs/CNPJs de teste.
+
+## Licença e autoria das contribuições
+
+O projeto é distribuído sob a [GNU AGPL-3.0](LICENSE) e o mantenedor pode oferecer, em paralelo, licenças comerciais (licenciamento duplo). Por isso:
+
+- **Sign-off (DCO) obrigatório:** cada commit precisa da linha `Signed-off-by: Seu Nome <email>` (use `git commit -s`; no editor web do GitHub ela é adicionada automaticamente). Com ela você declara, nos termos do [Developer Certificate of Origin](https://developercertificate.org/), que tem o direito de enviar o código sob a licença do projeto.
+- **CLA para contribuições relevantes:** como o sign-off não autoriza relicenciar o código, contribuições além de correções pequenas podem exigir a assinatura de um acordo de licença de contribuidor (CLA), que permite ao mantenedor incluir o código também nas versões com licença comercial. O mantenedor avisa no PR quando for o caso.
+- Arquivos de código começam com `// SPDX-License-Identifier: AGPL-3.0-only`. Mantenha esse cabeçalho em arquivos novos.
 
 ## Ambiente de desenvolvimento
 
@@ -72,9 +80,10 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 
 ## Dependências
 
-- Prefira a biblioteca padrão do Node e as dependências já usadas (`@modelcontextprotocol/sdk`, `zod`). Toda dependência nova precisa de justificativa no PR e licença compatível.
+- Prefira a biblioteca padrão do Node e as dependências já usadas (`@modelcontextprotocol/sdk`, `zod`). Toda dependência nova precisa de justificativa no PR e licença compatível com a AGPL-3.0 (MIT, BSD, Apache-2.0, ISC e similares servem).
 - A imagem Docker é publicada no GHCR pelo workflow `docker.yml` a cada merge na `main` e a cada tag `vX.Y.Z`. Há uma imagem por conector (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`). Em PRs que mexem no código ou em `docker/`, o mesmo workflow só verifica o build.
-- O Dependabot (`.github/dependabot.yml`) propõe atualizações semanais de npm, GitHub Actions e da imagem Docker. As GitHub Actions ficam fixadas por SHA completo.
+- O Dependabot (`.github/dependabot.yml`) propõe atualizações semanais de npm, GitHub Actions e da imagem Docker. As GitHub Actions ficam fixadas por SHA completo. Atualizações minor e patch entram sozinhas (auto-merge) depois que as verificações passam; major fica para revisão.
+- O workflow `dependency-review.yml` bloqueia PRs que adicionem dependência com vulnerabilidade moderada ou maior, e o OpenSSF Scorecard (`scorecard.yml`) avalia as práticas de segurança do repositório toda semana.
 
 ## Reportar bugs e sugerir melhorias
 

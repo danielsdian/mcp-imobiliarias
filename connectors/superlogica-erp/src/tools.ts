@@ -1,11 +1,13 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
  * Definição das ferramentas MCP. Todas são somente leitura e mapeiam 1:1 para
- * rotas GET da especificação oficial da API Superlógica Imobiliárias.
+ * rotas GET da API Superlógica Imobiliárias ou da API Financeiro (mesmos tokens).
  */
 
 import { z } from "zod";
 import type { ToolDefinition } from "@mcp-imobiliarias/core/tool.js";
-import type { QueryParams, ReadOnlyPath, SuperlogicaClient } from "./client.js";
+import type { FinanceiroPath, QueryParams, ReadOnlyPath, SuperlogicaClient } from "./client.js";
 
 const id = (desc: string) => z.number().int().positive().describe(desc);
 const date = (desc: string) =>
@@ -44,16 +46,51 @@ const pagination = {
     .describe("Itens por página. Parâmetro não documentado na spec; a API pode ignorá-lo."),
 };
 
+/**
+ * Pede à API só as colunas principais de cada registro. Ligado por padrão: sem ele,
+ * poucos contratos já passam do limite de tamanho da resposta.
+ */
+const colunasPrincipais = {
+  apenasColunasPrincipais: z
+    .boolean()
+    .optional()
+    .describe("Trazer só as colunas principais (padrão: sim). Use false para ver todos os campos de poucos registros."),
+};
+const principais = (a: Record<string, unknown>) => (a.apenasColunasPrincipais === false ? 0 : 1);
+
+/** 1 quando o usuário pediu os dados embutidos; 0 caso contrário (a API inclui tudo por padrão). */
+const flag = (v: unknown) => (v === true ? 1 : 0);
+
+/**
+ * Paginação feita aqui, para rotas que ignoram itensPorPagina e devolvem tudo de uma vez
+ * (o extrato de um mês pode passar de 500 lançamentos).
+ */
+export function paginarLocalmente(data: unknown, args: Record<string, unknown>, padrao = 100): unknown {
+  if (!Array.isArray(data)) return data;
+  const itensPorPagina = (args.itensPorPagina as number | undefined) ?? padrao;
+  const pagina = (args.pagina as number | undefined) ?? 1;
+  const inicio = (pagina - 1) * itensPorPagina;
+  return {
+    total: data.length,
+    pagina,
+    itensPorPagina,
+    totalDePaginas: Math.max(1, Math.ceil(data.length / itensPorPagina)),
+    itens: data.slice(inicio, inicio + itensPorPagina),
+  };
+}
+
 /** Ferramenta da Superlógica: mapeia 1:1 para uma rota GET. */
-export interface SuperlogicaToolSpec {
+export type SuperlogicaToolSpec = {
   name: string;
   title: string;
   description: string;
-  path: ReadOnlyPath;
   inputShape: z.ZodRawShape;
   /** Converte os argumentos validados nos parâmetros de query da API. */
   toQuery?: (args: Record<string, unknown>) => QueryParams;
-}
+  /** Pós-processamento da resposta (ex.: paginação local quando a API ignora itensPorPagina). */
+  transform?: (data: unknown, args: Record<string, unknown>) => unknown;
+} & ({ api?: "imobiliaria"; path: ReadOnlyPath } | { api: "financeiro"; path: FinanceiroPath });
+
 
 export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   {
@@ -61,7 +98,9 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     title: "Listar contratos de locação",
     description:
       "Lista contratos de locação da imobiliária. Permite filtrar por status, imóvel, inquilinos e proprietários, " +
-      "e opcionalmente incluir dados de proprietários, inquilinos e imóveis. CPF/CNPJ e dados bancários vêm mascarados.",
+      "e opcionalmente incluir dados de proprietários, inquilinos e imóveis (desligados por padrão, porque cada " +
+      "contrato fica com o dobro do tamanho). Cabem cerca de 10 contratos por resposta: filtre e use itensPorPagina. " +
+      "CPF/CNPJ e dados bancários vêm mascarados.",
     path: "/contratos",
     inputShape: {
       id: id("ID de um contrato específico.").optional(),
@@ -69,9 +108,9 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
         .enum(["ativos", "finalizados", "todos", "pendentes", "andamento"])
         .optional()
         .describe("Status dos contratos. Padrão da API: todos."),
-      incluirProprietarios: z.boolean().optional().describe("Incluir dados dos proprietários."),
-      incluirInquilinos: z.boolean().optional().describe("Incluir dados dos inquilinos."),
-      incluirImoveis: z.boolean().optional().describe("Incluir dados dos imóveis."),
+      incluirProprietarios: z.boolean().optional().describe("Incluir dados dos proprietários e beneficiários (padrão: não)."),
+      incluirInquilinos: z.boolean().optional().describe("Incluir dados dos inquilinos (padrão: não)."),
+      incluirImoveis: z.boolean().optional().describe("Incluir dados e encargos dos imóveis (padrão: não)."),
       inquilinos: z.array(z.number().int().positive()).optional().describe("IDs de inquilinos."),
       proprietarios: z.array(z.number().int().positive()).optional().describe("IDs de proprietários."),
       imoveis: z.array(z.number().int().positive()).optional().describe("IDs de imóveis."),
@@ -80,9 +119,9 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     toQuery: (a) => ({
       id: a.id as number | undefined,
       comStatus: a.status as string | undefined,
-      comDadosDosProprietario: a.incluirProprietarios as boolean | undefined,
-      comDadosDosInquilino: a.incluirInquilinos as boolean | undefined,
-      comDadosDosImoveis: a.incluirImoveis as boolean | undefined,
+      comDadosDosProprietarios: flag(a.incluirProprietarios),
+      comDadosDosInquilinos: flag(a.incluirInquilinos),
+      comDadosDosImoveis: flag(a.incluirImoveis),
       INQUILINOS: (a.inquilinos as number[] | undefined)?.join(","),
       PROPRIETARIOS: (a.proprietarios as number[] | undefined)?.join(","),
       idImoveis: a.imoveis as number[] | undefined,
@@ -101,7 +140,9 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     name: "listar_imoveis",
     title: "Listar imóveis",
     description:
-      "Lista imóveis cadastrados. Aceita busca textual (endereço, código), filtro por proprietários e por status.",
+      "Lista imóveis cadastrados. Aceita busca textual (endereço ou código do imóvel), filtro por proprietários e por " +
+      "status. O código do imóvel na imobiliária (ex.: AP0038) fica no campo st_identificador_imo; é por ele que se " +
+      "cruza com o CRM.",
     path: "/imoveis",
     inputShape: {
       id: id("ID de um imóvel específico.").optional(),
@@ -232,6 +273,100 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
       itensPorPagina: a.itensPorPagina as number | undefined,
     }),
   },
+  {
+    name: "listar_cobrancas",
+    title: "Listar cobranças (boletos) de aluguel",
+    description:
+      "Lista as cobranças de aluguel emitidas aos inquilinos, por status e período de vencimento. Use status " +
+      "'pendentes' para ver o que está em aberto; para atrasos consolidados, prefira listar_inadimplencia. " +
+      "Cada cobrança traz a composição (aluguel, encargos), então use itensPorPagina pequeno (ex.: 10).",
+    path: "/cobrancas",
+    inputShape: {
+      status: z
+        .enum(["pendentes", "liquidadas", "canceladas", "todos"])
+        .optional()
+        .describe("Status das cobranças. Padrão da API: pendentes."),
+      dataInicio: date("Início do período de vencimento.").optional(),
+      dataFim: date("Fim do período de vencimento.").optional(),
+      idContrato: id("ID do contrato (só as cobranças dele).").optional(),
+      idCliente: id("ID do cliente/sacado (id_sacado_sac): todas as cobranças dele.").optional(),
+      ...colunasPrincipais,
+      ...pagination,
+    },
+    toQuery: (a) => ({
+      status: a.status as string | undefined,
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      idLabel: a.idContrato as number | undefined,
+      todasDoClienteComId: a.idCliente as number | undefined,
+      apenasColunasPrincipais: principais(a),
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+  },
+  {
+    name: "listar_inadimplencia",
+    title: "Listar inadimplência",
+    description:
+      "Lista os devedores em atraso, pela API Financeiro. Cada devedor traz as cobranças vencidas (vencimento, " +
+      "valor emitido, multa, juros, encargos e link da segunda via). Use para saber quem está devendo e quanto.",
+    api: "financeiro",
+    path: "/inadimplencia",
+    inputShape: {
+      ...colunasPrincipais,
+      ...pagination,
+    },
+    toQuery: (a) => ({
+      apenasColunasPrincipais: principais(a),
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+  },
+  {
+    name: "consultar_extrato_caixa",
+    title: "Consultar extrato do caixa",
+    description:
+      "Lista os lançamentos do caixa (entradas e saídas) em um período, pela API Financeiro. Um mês pode ter " +
+      "centenas de lançamentos: a resposta vem paginada (total, totalDePaginas, itens). Use " +
+      "listar_contas_bancarias para obter o ID de uma conta e filtrar por ela.",
+    api: "financeiro",
+    path: "/caixa",
+    inputShape: {
+      dataInicio: date("Início do período (obrigatório)."),
+      dataFim: date("Fim do período (obrigatório)."),
+      idConta: id("ID da conta bancária (de listar_contas_bancarias).").optional(),
+      tipo: z.enum(["todos", "creditos", "debitos"]).optional().describe("Entradas, saídas ou ambos (padrão: todos)."),
+      pagina: z.number().int().positive().optional().describe("Página do resultado (começa em 1)."),
+      itensPorPagina: z.number().int().min(1).max(300).optional().describe("Lançamentos por página (padrão: 100)."),
+    },
+    toQuery: (a) => ({
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      idConta: a.idConta as number | undefined,
+      flcreditodebito: a.tipo === "creditos" ? 1 : a.tipo === "debitos" ? 2 : 0,
+    }),
+    transform: (data, a) => paginarLocalmente(data, a),
+  },
+  {
+    name: "consultar_saldo_caixa",
+    title: "Consultar saldo do caixa",
+    description: "Retorna o saldo atual do caixa (com o último lançamento), de uma conta ou geral, pela API Financeiro.",
+    api: "financeiro",
+    path: "/caixa/saldo",
+    inputShape: {
+      idConta: id("ID da conta bancária (de listar_contas_bancarias). Sem ele, saldo geral.").optional(),
+    },
+    toQuery: (a) => ({ idConta: a.idConta as number | undefined }),
+  },
+  {
+    name: "listar_contas_bancarias",
+    title: "Listar contas bancárias",
+    description:
+      "Lista as contas bancárias e de caixa cadastradas no financeiro, com seus IDs. Agência e número da conta vêm mascarados.",
+    api: "financeiro",
+    path: "/contabancos",
+    inputShape: {},
+  },
 ];
 
 export function superlogicaTools(client: SuperlogicaClient): ToolDefinition[] {
@@ -240,6 +375,11 @@ export function superlogicaTools(client: SuperlogicaClient): ToolDefinition[] {
     title: spec.title,
     description: spec.description,
     inputShape: spec.inputShape,
-    run: (args) => client.get(spec.path, spec.toQuery ? spec.toQuery(args) : (args as QueryParams)),
+    run: async (args) => {
+      const query = spec.toQuery ? spec.toQuery(args) : (args as QueryParams);
+      const data =
+        spec.api === "financeiro" ? await client.getFinanceiro(spec.path, query) : await client.get(spec.path, query);
+      return spec.transform ? spec.transform(data, args) : data;
+    },
   }));
 }

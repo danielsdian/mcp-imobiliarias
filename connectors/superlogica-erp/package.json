@@ -4,7 +4,7 @@
   "description": "Conector MCP somente leitura para o ERP Superlógica Imobiliárias",
   "type": "module",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "bin": {
     "mcp-superlogica-erp": "dist/index.js"
   },

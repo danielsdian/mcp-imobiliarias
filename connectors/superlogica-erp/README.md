@@ -1,6 +1,6 @@
 # 🏢 Conector MCP: ERP Superlógica Imobiliárias
 
-Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias e despesas.
+Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas e cobranças, mais o **financeiro** (inadimplência, extrato e saldo do caixa, contas bancárias) pela API Financeiro da Superlógica, com os mesmos tokens.
 
 - **Pacote:** `@mcp-imobiliarias/superlogica-erp`
 - **Entrada:** `connectors/superlogica-erp/dist/index.js`
@@ -20,8 +20,24 @@ Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (admin
 | `listar_vistorias` | Vistorias de entrada, saída ou periódicas | `GET /vistorias` |
 | `listar_despesas_contrato` | Despesas de contratos por período | `GET /despesas` |
 | `listar_despesas_imoveis_vagos` | Despesas de imóveis desocupados | `GET /imoveisdespesa` |
+| `listar_cobrancas` | Cobranças de aluguel por status, período, contrato ou cliente | `GET /cobrancas` |
 
-Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) (v1.0.0). Datas podem ser informadas em DD/MM/AAAA ou AAAA-MM-DD; o servidor converte para MM/DD/AAAA, o formato da API. Cobranças, repasses e extratos ficam em outra API (Financeiro) e ainda não estão aqui.
+### Financeiro (API Financeiro, `https://api.superlogica.net/v2/financeiro`)
+
+| Ferramenta | O que faz | Rota da API |
+| :---- | :---- | :---- |
+| `listar_inadimplencia` | Devedores em atraso, cada um com as cobranças vencidas (valor, multa, juros, segunda via) | `GET /inadimplencia` |
+| `consultar_extrato_caixa` | Lançamentos do caixa num período (obrigatório), créditos e/ou débitos, por conta. Paginado pelo conector | `GET /caixa` |
+| `consultar_saldo_caixa` | Saldo atual, geral ou de uma conta | `GET /caixa/saldo` |
+| `listar_contas_bancarias` | Contas bancárias e de caixa, com os IDs usados nos filtros (agência e conta mascaradas) | `GET /contabancos` |
+
+Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) (v1.0.0) e da API Financeiro, conferidas com a API real. Datas podem ser informadas em DD/MM/AAAA ou AAAA-MM-DD; o conector converte para MM/DD/AAAA, o único formato que a API aceita. Repasses ainda não estão aqui.
+
+### Dicas de uso
+
+- **Código do imóvel:** o código usado na imobiliária (ex.: `AP0038`) é o campo `st_identificador_imo`. Para achar um imóvel pelo código, use `listar_imoveis` com `pesquisa`.
+- **Respostas grandes:** cada contrato tem mais de 160 campos. Por padrão, `listar_contratos` não traz os dados embutidos de proprietários, inquilinos e imóveis (peça com `incluirProprietarios`, `incluirInquilinos` ou `incluirImoveis`), e cabem cerca de 10 contratos por resposta. O conector também remove campos vazios e envia JSON compacto.
+- **Extrato do caixa:** a API devolve o período inteiro de uma vez (um mês pode ter mais de 500 lançamentos), então o conector pagina a resposta (`pagina`, `itensPorPagina`, padrão 100).
 
 ## 🔑 Credenciais
 
@@ -31,7 +47,8 @@ Gere o `app_token` e o `access_token` no Superlógica. Crie um **usuário dedica
 | :---- | :---- | :---- |
 | `SUPERLOGICA_APP_TOKEN` | | Token da aplicação |
 | `SUPERLOGICA_ACCESS_TOKEN` | | Token de acesso do usuário |
-| `SUPERLOGICA_BASE_URL` | `https://apps.superlogica.net/imobiliaria/api` | URL da API (só HTTPS) |
+| `SUPERLOGICA_BASE_URL` | `https://apps.superlogica.net/imobiliaria/api` | URL da API Imobiliárias (só HTTPS) |
+| `SUPERLOGICA_FINANCEIRO_BASE_URL` | `https://api.superlogica.net/v2/financeiro` | URL da API Financeiro (só HTTPS) |
 | `MCP_TIMEOUT_MS` | `20000` | Tempo máximo de espera por resposta |
 | `MCP_MAX_RESPONSE_CHARS` | `60000` | Tamanho máximo da resposta; acima disso é truncada com aviso |
 | `MCP_MASK_SENSITIVE` | `true` | Mascara CPF/CNPJ e dados bancários |

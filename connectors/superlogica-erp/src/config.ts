@@ -1,11 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { type CommonConfig, type Env, httpsUrl, loadCommonConfig, required } from "@mcp-imobiliarias/core/config.js";
 
 export const DEFAULT_BASE_URL = "https://apps.superlogica.net/imobiliaria/api";
+/** API Financeiro da Superlógica: mesma licença e mesmos tokens do ERP. */
+export const DEFAULT_FINANCEIRO_BASE_URL = "https://api.superlogica.net/v2/financeiro";
 
 export interface SuperlogicaConfig {
   appToken: string;
   accessToken: string;
   baseUrl: string;
+  financeiroBaseUrl: string;
 }
 
 export type ErpConfig = CommonConfig & SuperlogicaConfig;
@@ -17,5 +22,10 @@ export function loadErpConfig(env: Env = process.env): ErpConfig {
     appToken,
     accessToken,
     baseUrl: httpsUrl("SUPERLOGICA_BASE_URL", env.SUPERLOGICA_BASE_URL, DEFAULT_BASE_URL),
+    financeiroBaseUrl: httpsUrl(
+      "SUPERLOGICA_FINANCEIRO_BASE_URL",
+      env.SUPERLOGICA_FINANCEIRO_BASE_URL,
+      DEFAULT_FINANCEIRO_BASE_URL,
+    ),
   };
 }

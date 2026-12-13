@@ -29,7 +29,7 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 ## Argumentos de segurança
 
 1. **Não há como escrever.** O código não tem cliente de dados com método diferente de GET (`getJson()` em `packages/core/src/http.ts`). Mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` verifica que toda chamada é GET.
-2. **Não há como escolher a rota.** As rotas do ERP vêm de uma lista fixa (`READ_ONLY_PATHS`). Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
+2. **Não há como escolher a rota.** As rotas do ERP vêm de listas fixas (`READ_ONLY_PATHS` e `FINANCEIRO_PATHS`). Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
 3. **Dados sensíveis são mascarados antes de sair.** `maskSensitive()` age por nome de campo (CPF, CNPJ, RG, agência, conta, PIX, linha digitável, senha, token) e por conteúdo (CPF/CNPJ em texto livre, com dígito verificador para não esconder telefones). Teste: `mask.test.ts`.
 4. **Tokens não vazam.** Mensagens de erro incluem só o status e um trecho do corpo da resposta, nunca os headers enviados. Teste: `client.test.ts` confere que o token não aparece no erro.
 5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas.

@@ -4,7 +4,7 @@
   "description": "Núcleo comum dos conectores TypeScript: HTTP somente GET, máscara LGPD, configuração e fábrica de servidor MCP",
   "type": "module",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "exports": {
     "./*.js": {
       "types": "./dist/*.d.ts",

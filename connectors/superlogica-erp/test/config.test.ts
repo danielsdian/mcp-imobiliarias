@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it } from "vitest";
 import { DEFAULT_BASE_URL, loadErpConfig } from "../src/config.js";
 
