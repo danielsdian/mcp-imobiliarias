@@ -74,6 +74,8 @@ export function classifyField(key: string): SensitiveKind | null {
   if (tokens.some((t) => SECRET_TOKENS.has(t))) return "secret";
   if (SAFE_PREFIXES.has(tokens[0])) return null;
   if (tokens.some((t) => DOCUMENT_TOKENS.has(t))) return "document";
+  // Nomes colados, como st_cpfcnpjpagadororiginal_imod.
+  if (tokens.some((t) => t.startsWith("cpf") || t.startsWith("cnpj"))) return "document";
   if (isBankField(tokens)) return "bank";
   return null;
 }

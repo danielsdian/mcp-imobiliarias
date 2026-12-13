@@ -236,6 +236,67 @@ describe("cadastro de pessoas", () => {
   });
 });
 
+describe("listar_repasses", () => {
+  it("traduz os filtros testados com a API real e oculta nomes e documento do pagador", async () => {
+    const fetch = mockFetch([
+      {
+        id_imovel_imo: "183",
+        st_identificador_imo: "AP0038",
+        vl_valor_imod: "1500.00",
+        fl_status_imod: "0",
+        id_repasse_rep: "",
+        id_proprietariocredito_imod: "35",
+        nome_proprietariocredito_imod: "Maria Exemplo",
+        nome_proprietariodebito_imod: "João Exemplo",
+        st_cpfcnpjpagadororiginal_imod: "11444777000161",
+      },
+    ]);
+    const client = await connect(fetch);
+    const r = await client.callTool({
+      name: "listar_repasses",
+      arguments: {
+        apenasNaoRepassados: true,
+        status: "pendentes",
+        semBoleto: true,
+        idImovel: 183,
+        idContrato: 348,
+        proprietariosSemContrato: [3, 4],
+        dataInicio: "01/12/2026",
+        itensPorPagina: 50,
+      },
+    });
+
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/imobiliaria/api/imoveisdespesa");
+    expect(url.searchParams.get("apenasNaoRepassadas")).toBe("1");
+    expect(url.searchParams.get("status")).toBe("pendentes");
+    expect(url.searchParams.get("SOMENTE_SEM_BOLETO")).toBe("1");
+    expect(url.searchParams.get("ID_IMOVEL_IMO")).toBe("183");
+    expect(url.searchParams.get("ID_CONTRATO_CON")).toBe("348");
+    expect(url.searchParams.get("IDS_PROPRIETARIOS_SEM_CONTRATO")).toBe("3,4");
+    expect(url.searchParams.get("dtInicio")).toBe("12/01/2026");
+    expect(url.searchParams.get("itensPorPagina")).toBe("50");
+    // Filtro sem efeito na API real: não deve ser enviado.
+    expect(url.searchParams.has("SOMENTE_PENDENTE_REPASSAR")).toBe(false);
+
+    const body = text(r);
+    expect(body).toContain("AP0038");
+    expect(body).toContain('"id_proprietariocredito_imod":"35"');
+    for (const oculto of ["Maria Exemplo", "João Exemplo", "11444777000161"]) {
+      expect(body).not.toContain(oculto);
+    }
+  });
+
+  it("sem filtros não envia apenasNaoRepassadas nem SOMENTE_SEM_BOLETO", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    await client.callTool({ name: "listar_repasses", arguments: { apenasNaoRepassados: false } });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.has("apenasNaoRepassadas")).toBe(false);
+    expect(url.searchParams.has("SOMENTE_SEM_BOLETO")).toBe(false);
+  });
+});
+
 describe("toSuperlogicaDate", () => {
   it("converte para MM/DD/AAAA", () => {
     expect(toSuperlogicaDate("2026-11-05")).toBe("11/05/2026");

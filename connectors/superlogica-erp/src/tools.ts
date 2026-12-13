@@ -92,6 +92,22 @@ export type SuperlogicaToolSpec = {
 } & ({ api?: "imobiliaria"; path: ReadOnlyPath } | { api: "financeiro"; path: FinanceiroPath });
 
 
+/**
+ * Oculta campos que identificam terceiros pelo nome (ex.: nome_proprietariocredito_imod) em
+ * respostas onde o ID basta para cruzar com listar_proprietarios.
+ */
+export function ocultarCampos(data: unknown, padrao: RegExp): unknown {
+  if (Array.isArray(data)) return data.map((item) => ocultarCampos(item, padrao));
+  if (data !== null && typeof data === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+      out[k] = padrao.test(k) && v !== null && v !== "" && typeof v !== "object" ? "[OCULTO]" : ocultarCampos(v, padrao);
+    }
+    return out;
+  }
+  return data;
+}
+
 /** Rotas de cadastro de pessoas: mesmos filtros (ID, busca textual e paginação). */
 type PessoaPath = "/pessoas" | "/proprietarios" | "/locatarios" | "/fiadores" | "/corretores";
 
@@ -342,6 +358,49 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   pessoaTool("listar_inquilinos", "Listar inquilinos", "/locatarios", "os inquilinos (locatários)"),
   pessoaTool("listar_fiadores", "Listar fiadores", "/fiadores", "os fiadores de contratos"),
   pessoaTool("listar_corretores", "Listar corretores", "/corretores", "os corretores"),
+  {
+    name: "listar_repasses",
+    title: "Listar repasses aos proprietários",
+    description:
+      "Lista os lançamentos de repasse aos proprietários (aluguel recebido, descontos e créditos), pela rota de " +
+      "despesas de imóveis. Use apenasNaoRepassados para ver o que ainda falta repassar; id_repasse_rep preenchido " +
+      "indica que o item já foi repassado. fl_status_imod: 0 = pendente, 2 = faturado. Os proprietários vêm por ID " +
+      "(id_proprietariocredito_imod e id_proprietariodebito_imod): use listar_proprietarios para os dados de contato.",
+    path: "/imoveisdespesa",
+    inputShape: {
+      apenasNaoRepassados: z.boolean().optional().describe("Só os itens ainda não repassados (padrão: todos)."),
+      status: z.enum(["pendentes", "faturados", "ativos"]).optional().describe("Status do lançamento."),
+      semBoleto: z.boolean().optional().describe("Só os lançamentos sem boleto emitido."),
+      idImovel: id("ID do imóvel (id_imovel_imo).").optional(),
+      idContrato: id("ID do contrato (id_contrato_con).").optional(),
+      idImovelSemContrato: id("ID de um imóvel sem contrato ativo.").optional(),
+      idLancamento: id("ID de um lançamento específico.").optional(),
+      proprietariosSemContrato: z
+        .array(z.number().int().positive())
+        .max(50)
+        .optional()
+        .describe("IDs de proprietários de imóveis sem contrato."),
+      dataInicio: date("Início do período (efeito na API ainda não confirmado).").optional(),
+      dataFim: date("Fim do período (efeito na API ainda não confirmado).").optional(),
+      pagina: z.number().int().positive().optional().describe("Página do resultado (começa em 1)."),
+      itensPorPagina: z.number().int().min(1).max(100).optional().describe("Itens por página (ex.: 50)."),
+    },
+    toQuery: (a) => ({
+      apenasNaoRepassadas: a.apenasNaoRepassados === true ? 1 : undefined,
+      status: a.status as string | undefined,
+      SOMENTE_SEM_BOLETO: a.semBoleto === true ? 1 : undefined,
+      ID_IMOVEL_IMO: a.idImovel as number | undefined,
+      ID_CONTRATO_CON: a.idContrato as number | undefined,
+      ID_IMOVEL_SEM_CONTRATO: a.idImovelSemContrato as number | undefined,
+      idLancamento: a.idLancamento as number | undefined,
+      IDS_PROPRIETARIOS_SEM_CONTRATO: (a.proprietariosSemContrato as number[] | undefined)?.join(","),
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+    transform: (data) => ocultarCampos(data, /^nome_proprietario(credito|debito)/),
+  },
   {
     name: "listar_inadimplencia",
     title: "Listar inadimplência",

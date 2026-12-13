@@ -52,6 +52,10 @@ describe("classificação de campos", () => {
     ["vl_saldo_conta", null],
     ["st_descricao_cb", null],
     ["st_contato_pes", null],
+    // Campos reais de /imoveisdespesa (repasses).
+    ["st_cpfcnpjpagadororiginal_imod", "document"],
+    ["id_proprietariocredito_imod", null],
+    ["st_identificador_imo", null],
   ])("%s -> %s", (key, expected) => {
     expect(classifyField(key)).toBe(expected);
   });
