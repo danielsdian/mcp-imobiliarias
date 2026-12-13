@@ -13,6 +13,7 @@ body:
       label: Servidor afetado
       options:
         - superlogica-erp (ERP Superlógica)
+        - google-contatos (Google Contatos)
         - Instalação / Claude Desktop
         - Docker / servidor remoto
         - Documentação

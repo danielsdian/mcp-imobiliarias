@@ -58,7 +58,7 @@ Cada conector tem versão própria ([SemVer](https://semver.org/lang/pt-BR/)), c
 
 - `feat(erp): ...` sobe a versão menor; `fix(...)` e `deps(...)` sobem a de correção; `docs`, `ci`, `chore`, `test` e `refactor` não geram release.
 - A cada merge na `main`, o workflow [`release.yml`](.github/workflows/release.yml) atualiza um PR de release com as próximas versões e os CHANGELOGs. O mantenedor decide quando fazer o merge dele.
-- O merge do PR de release cria as tags (`superlogica-erp-vX.Y.Z`, `whatsapp-vX.Y.Z`), as releases no GitHub e as imagens com as tags `X.Y.Z`, `X.Y`, `X` e `latest`. Veja [DOCKER.md](DOCKER.md#tags-da-imagem).
+- O merge do PR de release cria as tags (`superlogica-erp-vX.Y.Z`, `google-contatos-vX.Y.Z`, `whatsapp-vX.Y.Z`), as releases no GitHub e as imagens com as tags `X.Y.Z`, `X.Y`, `X` e `latest`. Veja [DOCKER.md](DOCKER.md#tags-da-imagem).
 - Para que o CI rode no PR de release, o repositório precisa do secret `RELEASE_PLEASE_TOKEN` (token *fine-grained* só deste repositório, com **Contents** e **Pull requests** em leitura e escrita). Sem ele, o PR é criado com o `GITHUB_TOKEN` e os checks obrigatórios não disparam.
 
 ## Novo conector

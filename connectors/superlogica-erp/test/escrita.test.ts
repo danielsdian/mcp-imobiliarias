@@ -76,8 +76,9 @@ describe("configuração da escrita", () => {
     expect(resumoErp(cfg)).toBe("Somente leitura.");
     const client = await connect(apiFetch(), cfg);
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(SUPERLOGICA_TOOLS.length);
-    for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
+    expect(tools.length).toBeGreaterThanOrEqual(SUPERLOGICA_TOOLS.length);
+    for (const t of tools) expect(t.annotations?.readOnlyHint, t.name).toBe(true);
+    for (const nome of FERRAMENTAS_ESCRITA) expect(tools.map((t) => t.name)).not.toContain(nome);
   });
 
   it("valores 0/false/vazio mantêm desligada", () => {

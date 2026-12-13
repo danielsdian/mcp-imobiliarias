@@ -13,6 +13,7 @@ Descreva a mudança e cite a issue relacionada (ex.: `Closes #12`).
 ## Servidor afetado
 
 - [ ] `superlogica-erp` (`connectors/superlogica-erp/src/`)
+- [ ] `google-contatos` (`connectors/google-contatos/src/`)
 - [ ] `whatsapp` (`connectors/whatsapp/`)
 - [ ] Núcleo compartilhado (`packages/core/src/`)
 - [ ] Outra
