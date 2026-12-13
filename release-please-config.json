@@ -25,6 +25,12 @@
       "package-name": "@mcp-imobiliarias/superlogica-erp",
       "additional-paths": ["packages/core", "docker"]
     },
+    "connectors/google-contatos": {
+      "release-type": "node",
+      "component": "google-contatos",
+      "package-name": "@mcp-imobiliarias/google-contatos",
+      "additional-paths": ["packages/core", "docker/node.Dockerfile", "docker/supergateway"]
+    },
     "connectors/whatsapp": {
       "release-type": "simple",
       "component": "whatsapp"

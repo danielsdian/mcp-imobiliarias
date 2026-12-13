@@ -25,7 +25,7 @@ on:
   workflow_call:
     inputs:
       alvo:
-        description: "Conector lançado: superlogica-erp ou whatsapp"
+        description: "Conector lançado: superlogica-erp, google-contatos ou whatsapp"
         type: string
         required: true
       versao:
@@ -56,13 +56,15 @@ jobs:
           ALVO: ${{ inputs.alvo }}
         run: |
           erp='{"connector":"superlogica-erp","context":".","file":"docker/node.Dockerfile"}'
+          google='{"connector":"google-contatos","context":".","file":"docker/node.Dockerfile"}'
           # WhatsApp: duas imagens (ponte Go e MCP Python), cada uma com o próprio Dockerfile.
           bridge='{"connector":"whatsapp-bridge","context":"connectors/whatsapp/bridge","file":"connectors/whatsapp/bridge/Dockerfile"}'
           mcp='{"connector":"whatsapp-mcp","context":"connectors/whatsapp/mcp","file":"connectors/whatsapp/mcp/Dockerfile"}'
           case "$ALVO" in
             superlogica-erp) echo "include=[$erp]" >> "$GITHUB_OUTPUT" ;;
+            google-contatos) echo "include=[$google]" >> "$GITHUB_OUTPUT" ;;
             whatsapp) echo "include=[$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
-            "") echo "include=[$erp,$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
+            "") echo "include=[$erp,$google,$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
             *) echo "Alvo desconhecido: $ALVO" >&2; exit 1 ;;
           esac
 
@@ -115,7 +117,7 @@ jobs:
             type=raw,value=latest,enable=${{ inputs.versao != '' }}
           labels: |
             org.opencontainers.image.title=mcp-imobiliarias/${{ matrix.connector }}
-            org.opencontainers.image.description=Conector MCP somente leitura ${{ matrix.connector }} (mcp-imobiliarias)
+            org.opencontainers.image.description=Conector MCP ${{ matrix.connector }} (mcp-imobiliarias)
 
       - name: Build (e push fora de PR)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

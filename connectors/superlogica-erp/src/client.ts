@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
- * Cliente HTTP da API Superlógica Imobiliárias (ERP), propositalmente limitado a GET.
+ * Cliente HTTP de LEITURA da API Superlógica Imobiliárias (ERP), propositalmente limitado a GET.
  *
- * Não existe método para POST/PUT/DELETE: o servidor MCP é somente leitura por
- * construção, não apenas por convenção. Cada rota precisa estar na lista
+ * Não existe método para POST/PUT/DELETE aqui: a escrita fica separada, em escrita/cliente.ts,
+ * com rotas fixas, prévia, confirmação e auditoria. Cada rota de leitura precisa estar na lista
  * READ_ONLY_PATHS (API Imobiliárias) ou FINANCEIRO_PATHS (API Financeiro) para ser chamada.
  */
 

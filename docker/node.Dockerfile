@@ -4,6 +4,7 @@
 #
 # Uma imagem por conector:
 #   docker build -f docker/node.Dockerfile --build-arg CONNECTOR=superlogica-erp .
+#   docker build -f docker/node.Dockerfile --build-arg CONNECTOR=google-contatos .
 
 ARG CONNECTOR=superlogica-erp
 
@@ -15,6 +16,7 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
 COPY packages/core/package.json packages/core/
 COPY connectors/superlogica-erp/package.json connectors/superlogica-erp/
+COPY connectors/google-contatos/package.json connectors/google-contatos/
 RUN npm ci
 COPY packages/core packages/core
 COPY connectors/${CONNECTOR} connectors/${CONNECTOR}

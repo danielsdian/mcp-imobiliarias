@@ -9,7 +9,7 @@ Intenções para os próximos meses. É uma declaração de intenção, não uma
 - **Resumo do DRE** (no `superlogica-erp`): o relatório 111A (Demonstrativo de Receitas e Despesas) volta vazio pela API, então o conector calcularia o resultado do período a partir do plano de contas e das contas a pagar e cobranças por categoria. A outra saída é a Superlógica informar o parâmetro de exportação do relatório.
 - **Servidor remoto nativo:** entrypoint Streamable HTTP próprio com OAuth 2.1, substituindo a ponte stdio → HTTP (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 - **Extensões do Claude Desktop (`.mcpb`):** uma por conector, com instalação com um clique e tokens guardados no cofre do sistema operacional, em vez de texto no `claude_desktop_config.json`.
-- **Escrita com salvaguardas:** só depois de tudo acima, só no conector do ERP e com token próprio, com confirmação e auditoria (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita)).
+- **Mais operações de escrita no ERP:** a primeira versão (histórico de contrato e chamados de manutenção) já existe, desligada por padrão. Próximas candidatas, cada uma com decisão explícita: histórico da manutenção (a API só tem `PUT /manutencoes/historico`, sem corpo documentado), vincular fornecedor e orçamento à manutenção, e vistorias. **Fora até decisão explícita**, porque mexem com dinheiro ou desfazem lançamentos: liquidar, estornar e invalidar despesas, aplicar ou adiar reajuste, lançar encargos e despesas, e qualquer `DELETE` (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-em-andamento-acesso-de-escrita)).
 
 ## Possível no futuro
 
