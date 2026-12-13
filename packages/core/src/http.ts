@@ -38,7 +38,7 @@ export function buildQuery(params: QueryParams): string {
 }
 
 export interface RequestOptions {
-  /** Nome do sistema, usado nas mensagens de erro ("a Superlógica", "o CRM Arbo"...). */
+  /** Nome do sistema, usado nas mensagens de erro ("A Superlógica"...). */
   service: string;
   timeoutMs: number;
   fetchImpl: FetchLike;

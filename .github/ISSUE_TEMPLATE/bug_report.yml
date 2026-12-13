@@ -13,8 +13,6 @@ body:
       label: Servidor afetado
       options:
         - superlogica-erp (ERP Superlógica)
-        - superlogica-crm (CRM Arbo, imóveis)
-        - superlogica-crm (CRM Arbo, leads)
         - Instalação / Claude Desktop
         - Docker / servidor remoto
         - Documentação

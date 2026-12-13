@@ -15,7 +15,6 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
 COPY packages/core/package.json packages/core/
 COPY connectors/superlogica-erp/package.json connectors/superlogica-erp/
-COPY connectors/superlogica-crm/package.json connectors/superlogica-crm/
 RUN npm ci
 COPY packages/core packages/core
 COPY connectors/${CONNECTOR} connectors/${CONNECTOR}

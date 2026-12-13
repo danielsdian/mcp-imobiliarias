@@ -2,7 +2,6 @@
   "files": [],
   "references": [
     { "path": "packages/core" },
-    { "path": "connectors/superlogica-erp" },
-    { "path": "connectors/superlogica-crm" }
+    { "path": "connectors/superlogica-erp" }
   ]
 }

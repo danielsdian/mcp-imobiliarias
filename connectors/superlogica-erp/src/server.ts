@@ -13,8 +13,7 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike): McpSe
       name: ERP_SERVER_NAME,
       instructions:
         "Acesso somente leitura ao ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, " +
-        "manutenções, vistorias e despesas. CPF/CNPJ e dados bancários são mascarados. Para descrição completa e " +
-        "fotos de um imóvel, use o servidor do CRM (superlogica-crm), cruzando pelo código ou pelo endereço.",
+        "manutenções, vistorias e despesas. CPF/CNPJ e dados bancários são mascarados.",
       tools: superlogicaTools(new SuperlogicaClient(config, fetchImpl)),
     },
     config,

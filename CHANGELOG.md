@@ -16,6 +16,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Removido
 
+- Conector `superlogica-crm` (CRM Arbo): fora do escopo por enquanto, porque exige as integrações de API no plano do CRM. Continua no histórico do Git e está no `ROADMAP.md` como possível futuro.
 - Conector `google-contatos` (e `npm run google:auth`): o Google oferece um servidor MCP oficial da People API, que entra no Claude como conector personalizado. O README explica como configurá-lo. Remova o serviço `google-contatos` do `compose.yaml` e o bloco do `claude_desktop_config.json`.
 
 ### Adicionado

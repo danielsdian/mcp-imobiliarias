@@ -9,7 +9,6 @@ packages/
   core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
 connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
-  superlogica-crm/       → APIs Arbo (imóveis e leads)
   whatsapp/              → em migração: ponte whatsmeow (Go) + MCP (Python)
 docker/
   node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
@@ -21,7 +20,6 @@ Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `s
 | Servidor | Cliente | Autenticação | Rotas |
 | :---- | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` | lista fixa `READ_ONLY_PATHS` |
-| `superlogica-crm` | `connectors/superlogica-crm/src/client.ts` | header `Authorization: <token>` (um token por API) | métodos fixos por rota |
 
 Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
 
@@ -31,20 +29,19 @@ Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. 
 | :---- | :---- |
 | Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
 | Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
-| Escrita futura isolada | Só o servidor do ERP vai ganhar ferramentas de escrita (fase 3); CRM e contatos continuam somente leitura |
+| Escrita futura isolada | Só o servidor do ERP vai ganhar ferramentas de escrita (fase 3); os demais continuam somente leitura |
 | Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
 
 O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
 
 ### Cruzamento entre sistemas
 
-Não há código que junte ERP e CRM: com os dois servidores ligados, o Claude chama um e depois o outro. O imóvel do ERP é procurado no CRM por `buscar_imoveis_crm` com `codigo`, `codigo_origem` ou `refId`, e o endereço confirma o resultado. As instruções de cada servidor (`instructions` no `initialize`) explicam isso ao modelo.
+Não há código que junte sistemas: com vários conectores ligados (incluindo MCPs oficiais de terceiros, como o do Google Contatos), o Claude chama um e depois o outro. As instruções de cada conector (`instructions` no `initialize`) orientam o modelo.
 
 ## Fase 1 (atual): local, stdio
 
 ```text
 Claude Desktop ──stdio──> superlogica-erp ────HTTPS GET──> API Superlógica
-               ──stdio──> superlogica-crm ────HTTPS GET──> APIs Arbo
 ```
 
 - O Claude Desktop inicia cada servidor como processo filho e conversa por stdin/stdout.
@@ -69,7 +66,7 @@ claude.ai / Claude Desktop / celular
   Proxy reverso (TLS, domínio próprio, controle de acesso)
         │  http://<container>:8080/mcp
         ▼
-  superlogica-erp │ superlogica-crm   (um container cada)
+  superlogica-erp │ whatsapp   (um container cada)
         │  HTTPS GET
         ▼
   APIs

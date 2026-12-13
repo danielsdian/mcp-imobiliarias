@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Somente leitura](https://img.shields.io/badge/acesso-somente%20leitura-2E7D32)](#-segurança-e-lgpd) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
 
-Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação, CRM com imóveis e fotos e, em breve, WhatsApp. Para a agenda do Google Contatos, use o [servidor MCP oficial do Google](#-google-contatos-mcp-oficial).
+Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro) e, em breve, WhatsApp. Para a agenda do Google Contatos, use o [servidor MCP oficial do Google](#-google-contatos-mcp-oficial).
 
-Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"monte o anúncio do imóvel do contrato 456 com as fotos do CRM"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
+Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"quais imóveis estão vagos e quanto gastamos com eles?"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
 
 **Links rápidos:** [Conectores](#-conectores) · [Google Contatos](#-google-contatos-mcp-oficial) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
 
@@ -17,7 +17,6 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
 | [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas | 11 | ✅ Disponível |
-| [`superlogica-crm`](connectors/superlogica-crm/README.md) | CRM Superlógica (Arbo Imóveis): imóveis com descrição completa e fotos, condomínios, proprietários, leads | 10 | ✅ Disponível |
 | `whatsapp` | WhatsApp: conversas e contatos, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) e MCP em Python | | 🚧 Em migração ([procedimento](docs/IMPORTAR-WHATSAPP.md)) |
 
 ### 👥 Google Contatos (MCP oficial)
@@ -35,7 +34,7 @@ Passos atualizados e detalhes (como evitar novo login a cada hora) na [documenta
 
 **Por que separados?** Cada sistema tem tokens, permissões e ritmo de mudança próprios. Separados, um token com problema não derruba os outros, dá para ligar e desligar cada sistema no Claude, e a futura escrita no ERP fica isolada num conector só (veja o [Roadmap](ROADMAP.md)).
 
-**Cruzando sistemas.** O mesmo imóvel costuma existir no ERP (contrato, inquilino, encargos) e no CRM (descrição e fotos). Com os dois conectores ligados, o próprio Claude faz o cruzamento pelo código e pelo endereço. Com o MCP oficial do Google ligado, o mesmo vale para achar o telefone de um inquilino nos contatos.
+**Cruzando sistemas.** Com vários conectores ligados, o próprio Claude cruza os dados: por exemplo, busca o inquilino de um contrato no ERP e o telefone dele no MCP oficial do Google Contatos.
 
 ---
 
@@ -110,7 +109,7 @@ Detalhes no [caso de segurança](ASSURANCE_CASE.md) e na [política de seguranç
 
 - **O conector não aparece no Claude Desktop:** confira o caminho em `args`, se rodou `npm run build` e se reiniciou o app. Logs: `%APPDATA%\Claude\logs\mcp-server-<nome>.log` (Windows) ou `~/Library/Logs/Claude/mcp-server-<nome>.log` (macOS).
 - **"Erro de configuração: faltam as variáveis…":** faltou alguma variável no bloco `env` daquele servidor.
-- **HTTP 401 ou 403:** token inválido, expirado ou sem permissão. No CRM, confira se o token é da integração certa (API Imóveis ou API Leads).
+- **HTTP 401 ou 403:** token inválido, expirado ou sem permissão.
 - **"Resposta truncada":** peça ao Claude para filtrar mais (status, imóvel, período) ou paginar.
 
 ---
@@ -148,4 +147,4 @@ Para criar um conector novo, veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conecto
 - **Governança e roadmap:** [GOVERNANCE.md](GOVERNANCE.md) e [ROADMAP.md](ROADMAP.md). Mudanças em [CHANGELOG.md](CHANGELOG.md).
 - **Licença:** ainda não definida. Até lá, todos os direitos são reservados ao autor.
 
-Este projeto é independente e não tem vínculo com a Superlógica, a Arbo Imóveis, o Google, a Meta (WhatsApp) ou a Anthropic. Os nomes são usados só para identificar os sistemas com que ele se integra.
+Este projeto é independente e não tem vínculo com a Superlógica, o Google, a Meta (WhatsApp) ou a Anthropic. Os nomes são usados só para identificar os sistemas com que ele se integra.

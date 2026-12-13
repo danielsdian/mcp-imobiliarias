@@ -1,5 +1,5 @@
 /**
- * Inicialização em stdio, usada pelos três entrypoints.
+ * Inicialização em stdio, usada pelos entrypoints dos conectores Node.
  * Em stdio, stdout é o canal do protocolo MCP: logs vão sempre para stderr.
  */
 

@@ -9,7 +9,6 @@ Monorepo de **conectores MCP** (Model Context Protocol) que dão ao Claude **ace
 | Conector | Pasta | Sistema |
 | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/` | ERP Superlógica Imobiliárias |
-| `superlogica-crm` | `connectors/superlogica-crm/src/` | CRM Superlógica (Arbo Imóveis): imóveis e leads |
 | `whatsapp` (em migração) | `connectors/whatsapp/` | WhatsApp: ponte Go (whatsmeow) + MCP Python, com regras próprias de build |
 
 Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index.ts`), `test/` e `README.md`. O núcleo compartilhado é o pacote `@mcp-imobiliarias/core`, em `packages/core/src/` (`http.ts`, `mask.ts`, `config.ts`, `server.ts`, `stdio.ts`, `tool.ts`). Os conectores importam o núcleo como `@mcp-imobiliarias/core/<arquivo>.js`. Veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
@@ -29,14 +28,13 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 ## 3. Documentação das APIs (consulte, não adivinhe)
 
 - ERP: [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0). Datas da API em **MM/DD/AAAA** (as ferramentas convertem com `toSuperlogicaDate()`).
-- CRM: [API de imóveis](https://documenter.getpostman.com/view/17050484/UVBzpAZ8) e [API de leads](https://documenter.getpostman.com/view/20302231/Uz5CNeHd). Filtros via parâmetro `search` em JSON; paginação `page`/`perPage` (máximo 100).
 - Google Contatos: não há conector próprio; o projeto indica o [MCP oficial da People API](https://developers.google.com/people/v1/configure-mcp-server). Não recrie um conector para algo que já tem MCP oficial adequado.
 - MCP: [modelcontextprotocol.io](https://modelcontextprotocol.io) e o SDK `@modelcontextprotocol/sdk`.
 
 ## 4. Como adicionar uma ferramenta
 
-1. Para o ERP, acrescente a rota em `READ_ONLY_PATHS` (`connectors/superlogica-erp/src/client.ts`) e a especificação em `SUPERLOGICA_TOOLS` (`connectors/superlogica-erp/src/tools.ts`). Para o CRM, adicione o método no `client.ts` e a ferramenta no `tools.ts` da pasta. Um sistema novo ganha um conector novo em `connectors/<conector>/` (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).
-2. Nome em português, no padrão `verbo_objeto[_fonte]` (`listar_contratos`, `buscar_imoveis_crm`). A descrição diz o que a ferramenta devolve e quando usá-la.
+1. Para o ERP, acrescente a rota em `READ_ONLY_PATHS` (`connectors/superlogica-erp/src/client.ts`) e a especificação em `SUPERLOGICA_TOOLS` (`connectors/superlogica-erp/src/tools.ts`). Um sistema novo ganha um conector novo em `connectors/<conector>/` (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).
+2. Nome em português, no padrão `verbo_objeto[_fonte]` (`listar_contratos`, `listar_despesas_imoveis_vagos`). A descrição diz o que a ferramenta devolve e quando usá-la.
 3. Esquema de entrada com zod, com limites (`max`, `int`, `enum`) e `describe()` em cada campo.
 4. Testes com `fetch` simulado: URL e parâmetros enviados, headers de autenticação, formato da resposta e máscara.
 5. Atualize a tabela de ferramentas do README do conector, a contagem no [catálogo](README.md), o [CHANGELOG](CHANGELOG.md) e, se mudou variável de ambiente, `.env.example` e [DOCKER.md](DOCKER.md).

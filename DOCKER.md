@@ -5,7 +5,6 @@ Cada conector tem uma **imagem pronta**, publicada automaticamente no GitHub Con
 | Conector | Imagem |
 | :---- | :---- |
 | `superlogica-erp` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest` |
-| `superlogica-crm` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-crm:latest` |
 
 No servidor não é preciso clonar o repositório nem fazer build: o `docker compose` só baixa as imagens. Para compilar uma imagem localmente, use o [`docker/node.Dockerfile`](docker/node.Dockerfile) com `--build-arg CONNECTOR=<conector>`. O [`supergateway`](https://github.com/supercorp-ai/supergateway) faz a ponte de stdio para **Streamable HTTP** na porta `8080`, sem mudar o código. Assim o Claude (web, desktop e celular) pode usar cada conector como **conector personalizado**.
 
@@ -47,7 +46,6 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 | Arquivo | Servidor | Variáveis |
 | :---- | :---- | :---- |
 | `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` |
-| `env/crm.env` | `superlogica-crm` | `ARBO_IMOVEIS_TOKEN` e/ou `ARBO_LEADS_TOKEN` |
 
 Para o Google Contatos, use o [MCP oficial do Google](README.md#-google-contatos-mcp-oficial), que roda nos servidores do Google e não precisa de container.
 
@@ -77,19 +75,6 @@ services:
       - traefik.http.middlewares.mcp-erp-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/erp
       - traefik.http.services.mcp-erp.loadbalancer.server.port=8080
 
-  superlogica-crm:
-    <<: *mcp
-    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-crm:latest   # ou uma versão fixa, ex.: :0.4
-    env_file: env/crm.env
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.mcp-crm.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/crm`)
-      - traefik.http.routers.mcp-crm.entrypoints=websecure
-      - traefik.http.routers.mcp-crm.tls.certresolver=letsencrypt
-      - traefik.http.routers.mcp-crm.middlewares=mcp-crm-strip
-      - traefik.http.middlewares.mcp-crm-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/crm
-      - traefik.http.services.mcp-crm.loadbalancer.server.port=8080
-
 networks:
   proxy:
     external: true
@@ -107,7 +92,6 @@ URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conect
 
 ```text
 https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/erp/mcp
-https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/crm/mcp
 ```
 
 ## Operação
@@ -117,7 +101,7 @@ https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/crm/mcp
 - **Compilar localmente em vez de baixar:** troque `image:` por `build: { context: <pasta-do-repositório>, dockerfile: docker/node.Dockerfile, args: { CONNECTOR: <conector> } }`.
 - **Trocar tokens:** edite o `env/<servidor>.env` e rode `docker compose up -d <servidor>` (recria só aquele container).
 - **Trocar o segredo da URL:** novo `MCP_PATH_TOKEN`, `docker compose up -d` e atualize os conectores no Claude.
-- **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais. O serviço `google-contatos` deixou de existir: remova-o e use o MCP oficial do Google.
+- **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais. Os serviços `superlogica-crm` e `google-contatos` deixaram de existir: remova-os (para contatos, use o MCP oficial do Google).
 
 ## Segurança
 

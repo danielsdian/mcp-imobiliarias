@@ -1,5 +1,5 @@
 /**
- * Leitura de configuração comum aos três servidores.
+ * Leitura de configuração comum aos conectores Node.
  * Credenciais vêm só de variáveis de ambiente; nada é lido de arquivos.
  */
 
