@@ -1,6 +1,6 @@
 # Regras do conector `superlogica-erp`
 
-Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
+Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita separadas, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
 
 ## APIs
 

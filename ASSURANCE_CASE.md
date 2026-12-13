@@ -1,6 +1,6 @@
 # Caso de Segurança
 
-Este documento explica por que os conectores Node (hoje, `superlogica-erp`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária sem expor credenciais nem dados pessoais além do necessário. A escrita opcional do ERP, desligada por padrão, tem argumentos próprios na seção [Escrita no ERP](#escrita-no-erp).
+Este documento explica por que os conectores Node (hoje, `superlogica-erp`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. A escrita tem argumentos próprios na seção [Escrita no ERP](#escrita-no-erp).
 
 ## Modelo de ameaças
 

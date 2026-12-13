@@ -29,7 +29,7 @@ Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. 
 | :---- | :---- |
 | Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
 | Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
-| Escrita isolada | Só o servidor do ERP tem ferramentas de escrita (fase 3, desligadas por padrão); os demais continuam somente leitura |
+| Escrita isolada por conector | Cada conector liga a própria escrita com variável e token próprios; um problema na escrita de um sistema não afeta os outros |
 | Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
 
 O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
