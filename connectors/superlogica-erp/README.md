@@ -1,6 +1,6 @@
 # 🏢 Conector MCP: ERP Superlógica Imobiliárias
 
-Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas e cobranças, mais o **financeiro** (inadimplência, extrato e saldo do caixa, contas bancárias) pela API Financeiro da Superlógica, com os mesmos tokens.
+Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas, cobranças e o cadastro de pessoas (proprietários, inquilinos, fiadores e corretores), mais o **financeiro** (inadimplência, extrato e saldo do caixa, contas bancárias) pela API Financeiro da Superlógica, com os mesmos tokens.
 
 - **Pacote:** `@mcp-imobiliarias/superlogica-erp`
 - **Entrada:** `connectors/superlogica-erp/dist/index.js`
@@ -22,6 +22,18 @@ Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (admin
 | `listar_despesas_imoveis_vagos` | Despesas de imóveis desocupados | `GET /imoveisdespesa` |
 | `listar_cobrancas` | Cobranças de aluguel por status, período, contrato ou cliente | `GET /cobrancas` |
 
+### Pessoas
+
+Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Todas aceitam `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
+
+| Ferramenta | O que faz | Rota da API |
+| :---- | :---- | :---- |
+| `listar_pessoas` | Todos os cadastros | `GET /pessoas` |
+| `listar_proprietarios` | Proprietários e beneficiários | `GET /proprietarios` |
+| `listar_inquilinos` | Inquilinos (locatários) | `GET /locatarios` |
+| `listar_fiadores` | Fiadores | `GET /fiadores` |
+| `listar_corretores` | Corretores | `GET /corretores` |
+
 ### Financeiro (API Financeiro, `https://api.superlogica.net/v2/financeiro`)
 
 | Ferramenta | O que faz | Rota da API |
@@ -31,7 +43,7 @@ Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (admin
 | `consultar_saldo_caixa` | Saldo atual, geral ou de uma conta | `GET /caixa/saldo` |
 | `listar_contas_bancarias` | Contas bancárias e de caixa, com os IDs usados nos filtros (agência e conta mascaradas) | `GET /contabancos` |
 
-Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) (v1.0.0) e da API Financeiro, conferidas com a API real. Datas podem ser informadas em DD/MM/AAAA ou AAAA-MM-DD; o conector converte para MM/DD/AAAA, o único formato que a API aceita. Repasses ainda não estão aqui.
+Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) (v1.0.0) e da API Financeiro, conferidas com a API real (as de pessoas ainda precisam dessa conferência). Datas podem ser informadas em DD/MM/AAAA ou AAAA-MM-DD; o conector converte para MM/DD/AAAA, o único formato que a API aceita. Repasses ainda não estão aqui.
 
 ### Dicas de uso
 
