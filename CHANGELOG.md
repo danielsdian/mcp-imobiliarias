@@ -6,6 +6,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- `superlogica-erp`: financeiro somente leitura pela API Financeiro (mesmos tokens): `listar_inadimplencia`, `consultar_extrato_caixa` (período obrigatório, paginado pelo conector), `consultar_saldo_caixa` e `listar_contas_bancarias`. Na API Imobiliárias, `listar_cobrancas` (status, período, contrato e cliente). Nova variável opcional `SUPERLOGICA_FINANCEIRO_BASE_URL`.
+
+### Alterado
+
+- `listar_contratos` não traz mais, por padrão, os dados embutidos de proprietários, inquilinos e imóveis (antes poucos contratos já passavam do limite da resposta). Os parâmetros enviados à API passam a ser `comDadosDosProprietarios`, `comDadosDosInquilinos` e `comDadosDosImoveis`, conferidos com a API real.
+- Todas as respostas vêm sem campos vazios e em JSON compacto, o que reduz bastante o tamanho.
+- Documentado que o código do imóvel na imobiliária é o campo `st_identificador_imo`.
+
 ## [0.4.0] - 2026-12-13
 
 ### Alterado (incompatível)

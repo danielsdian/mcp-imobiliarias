@@ -16,7 +16,7 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
-| [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas | 11 | ✅ Disponível |
+| [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças e financeiro (inadimplência, extrato e saldo do caixa, contas) | 16 | ✅ Disponível |
 | `whatsapp` | WhatsApp: conversas e contatos, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) e MCP em Python | | 🚧 Em migração ([procedimento](docs/IMPORTAR-WHATSAPP.md)) |
 
 ### 👥 Google Contatos (MCP oficial)

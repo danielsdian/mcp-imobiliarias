@@ -19,7 +19,7 @@ Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `s
 
 | Servidor | Cliente | Autenticação | Rotas |
 | :---- | :---- | :---- | :---- |
-| `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` | lista fixa `READ_ONLY_PATHS` |
+| `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` (iguais nas APIs Imobiliárias e Financeiro) | listas fixas `READ_ONLY_PATHS` e `FINANCEIRO_PATHS` |
 
 Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
 

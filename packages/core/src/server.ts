@@ -12,9 +12,36 @@ import type { ToolDefinition } from "./tool.js";
 
 export const VERSION = "0.4.0";
 
+/**
+ * Remove campos vazios (null, undefined, "", [] e {}) de forma recursiva.
+ * As APIs da Superlógica devolvem dezenas de colunas vazias por registro; tirá-las
+ * reduz muito o tamanho da resposta sem perder informação.
+ */
+export function compact(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(compact).filter((v) => !isEmpty(v));
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      const c = compact(v);
+      if (!isEmpty(c)) out[k] = c;
+    }
+    return out;
+  }
+  return value;
+}
+
+function isEmpty(v: unknown): boolean {
+  if (v === null || v === undefined || v === "") return true;
+  if (Array.isArray(v)) return v.length === 0;
+  if (typeof v === "object") return Object.keys(v as object).length === 0;
+  return false;
+}
+
 export function formatResult(data: unknown, config: Pick<CommonConfig, "maskSensitive" | "maxResponseChars">): string {
-  const safe = config.maskSensitive ? maskSensitive(data) : data;
-  const text = JSON.stringify(safe, null, 2);
+  const slim = compact(data);
+  const safe = config.maskSensitive ? maskSensitive(slim) : slim;
+  // JSON sem indentação: a indentação ocupava cerca de um terço da resposta.
+  const text = JSON.stringify(safe);
   if (text.length <= config.maxResponseChars) return text;
   const count = Array.isArray(safe) ? ` (${safe.length} registros no total)` : "";
   return (

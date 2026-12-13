@@ -3,7 +3,7 @@
  *
  * Não existe método para POST/PUT/DELETE: o servidor MCP é somente leitura por
  * construção, não apenas por convenção. Cada rota precisa estar na lista
- * READ_ONLY_PATHS para ser chamada.
+ * READ_ONLY_PATHS (API Imobiliárias) ou FINANCEIRO_PATHS (API Financeiro) para ser chamada.
  */
 
 import type { SuperlogicaConfig } from "./config.js";
@@ -12,7 +12,7 @@ import { ApiError, buildQuery, defaultFetch, type FetchLike, type QueryParams, g
 export { buildQuery, type FetchLike, type QueryParams } from "@mcp-imobiliarias/core/http.js";
 export { ApiError as SuperlogicaApiError } from "@mcp-imobiliarias/core/http.js";
 
-/** Rotas GET confirmadas na especificação oficial (SwaggerHub, v1.0.0). */
+/** Rotas GET da API Imobiliárias (especificação oficial no SwaggerHub, v1.0.0, e testes com a API real). */
 export const READ_ONLY_PATHS = [
   "/contratos",
   "/contratos/historico",
@@ -25,9 +25,18 @@ export const READ_ONLY_PATHS = [
   "/vistorias",
   "/despesas",
   "/imoveisdespesa",
+  "/cobrancas",
 ] as const;
 
 export type ReadOnlyPath = (typeof READ_ONLY_PATHS)[number];
+
+/**
+ * Rotas GET da API Financeiro (api.superlogica.net/v2/financeiro), que aceita os
+ * mesmos tokens do ERP. Confirmadas com a API real: /contabancos e /inadimplencia.
+ */
+export const FINANCEIRO_PATHS = ["/inadimplencia", "/caixa", "/caixa/saldo", "/contabancos"] as const;
+
+export type FinanceiroPath = (typeof FINANCEIRO_PATHS)[number];
 
 export class SuperlogicaClient {
   constructor(
@@ -35,14 +44,27 @@ export class SuperlogicaClient {
     private readonly fetchImpl: FetchLike = defaultFetch,
   ) {}
 
+  /** GET na API Imobiliárias. */
   async get(path: ReadOnlyPath, params: QueryParams = {}): Promise<unknown> {
     if (!(READ_ONLY_PATHS as readonly string[]).includes(path)) {
       throw new ApiError(`Rota não permitida: ${path}`);
     }
+    return this.request(this.config.baseUrl, path, params, "A Superlógica");
+  }
+
+  /** GET na API Financeiro (mesmos tokens). */
+  async getFinanceiro(path: FinanceiroPath, params: QueryParams = {}): Promise<unknown> {
+    if (!(FINANCEIRO_PATHS as readonly string[]).includes(path)) {
+      throw new ApiError(`Rota não permitida: ${path}`);
+    }
+    return this.request(this.config.financeiroBaseUrl, path, params, "A API Financeiro da Superlógica");
+  }
+
+  private request(base: string, path: string, params: QueryParams, service: string): Promise<unknown> {
     return getJson(
-      `${this.config.baseUrl}${path}${buildQuery(params)}`,
+      `${base}${path}${buildQuery(params)}`,
       { app_token: this.config.appToken, access_token: this.config.accessToken },
-      { service: "A Superlógica", timeoutMs: this.config.timeoutMs, fetchImpl: this.fetchImpl },
+      { service, timeoutMs: this.config.timeoutMs, fetchImpl: this.fetchImpl },
     );
   }
 }

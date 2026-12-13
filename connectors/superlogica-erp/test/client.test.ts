@@ -32,7 +32,7 @@ describe("SuperlogicaClient", () => {
 
   it("não expõe nenhum método de escrita", () => {
     const proto = Object.getOwnPropertyNames(SuperlogicaClient.prototype);
-    expect(proto.sort()).toEqual(["constructor", "get"]);
+    expect(proto.sort()).toEqual(["constructor", "get", "getFinanceiro", "request"]);
   });
 
   it("recusa rotas fora da lista de leitura", async () => {

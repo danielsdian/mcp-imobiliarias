@@ -27,13 +27,13 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 
 ## 3. Documentação das APIs (consulte, não adivinhe)
 
-- ERP: [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0). Datas da API em **MM/DD/AAAA** (as ferramentas convertem com `toSuperlogicaDate()`).
+- ERP: [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) e a API Financeiro (`api.superlogica.net/v2/financeiro`, mesmos tokens). Datas da API sempre em **MM/DD/AAAA**: DD/MM dá erro 500 (as ferramentas convertem com `toSuperlogicaDate()`). Algumas rotas ignoram `itensPorPagina` (ex.: `/caixa`): pagine no conector com `transform`.
 - Google Contatos: não há conector próprio; o projeto indica o [MCP oficial da People API](https://developers.google.com/people/v1/configure-mcp-server). Não recrie um conector para algo que já tem MCP oficial adequado.
 - MCP: [modelcontextprotocol.io](https://modelcontextprotocol.io) e o SDK `@modelcontextprotocol/sdk`.
 
 ## 4. Como adicionar uma ferramenta
 
-1. Para o ERP, acrescente a rota em `READ_ONLY_PATHS` (`connectors/superlogica-erp/src/client.ts`) e a especificação em `SUPERLOGICA_TOOLS` (`connectors/superlogica-erp/src/tools.ts`). Um sistema novo ganha um conector novo em `connectors/<conector>/` (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).
+1. Para o ERP, acrescente a rota em `READ_ONLY_PATHS` (API Imobiliárias) ou `FINANCEIRO_PATHS` (API Financeiro, com `api: "financeiro"` na ferramenta), em `connectors/superlogica-erp/src/client.ts`, e a especificação em `SUPERLOGICA_TOOLS` (`connectors/superlogica-erp/src/tools.ts`). Um sistema novo ganha um conector novo em `connectors/<conector>/` (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).
 2. Nome em português, no padrão `verbo_objeto[_fonte]` (`listar_contratos`, `listar_despesas_imoveis_vagos`). A descrição diz o que a ferramenta devolve e quando usá-la.
 3. Esquema de entrada com zod, com limites (`max`, `int`, `enum`) e `describe()` em cada campo.
 4. Testes com `fetch` simulado: URL e parâmetros enviados, headers de autenticação, formato da resposta e máscara.

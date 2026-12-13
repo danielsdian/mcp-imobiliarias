@@ -41,7 +41,10 @@ describe("servidor MCP", () => {
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe("/imobiliaria/api/contratos");
     expect(url.searchParams.get("comStatus")).toBe("ativos");
-    expect(url.searchParams.get("comDadosDosInquilino")).toBe("1");
+    expect(url.searchParams.get("comDadosDosInquilinos")).toBe("1");
+    // Dados não pedidos ficam desligados (a API inclui tudo por padrão).
+    expect(url.searchParams.get("comDadosDosProprietarios")).toBe("0");
+    expect(url.searchParams.get("comDadosDosImoveis")).toBe("0");
     expect(url.searchParams.get("PROPRIETARIOS")).toBe("3,4");
     expect(url.searchParams.getAll("idImoveis[]")).toEqual(["10", "11"]);
 
@@ -93,6 +96,7 @@ describe("servidor MCP", () => {
     const required: Record<string, Record<string, unknown>> = {
       historico_contrato: { id: 1 },
       listar_encargos_imovel: { idImovel: 1 },
+      consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
     };
     for (const tool of TOOLS) {
       const r = await client.callTool({ name: tool.name, arguments: required[tool.name] ?? {} });
@@ -100,6 +104,71 @@ describe("servidor MCP", () => {
     }
     expect(fetch).toHaveBeenCalledTimes(TOOLS.length);
     for (const [, init] of fetch.mock.calls) expect(init?.method).toBe("GET");
+  });
+});
+
+describe("ferramentas financeiras", () => {
+  it("listar_cobrancas filtra por contrato e cliente na API Imobiliárias", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    await client.callTool({
+      name: "listar_cobrancas",
+      arguments: { status: "pendentes", idContrato: 456, idCliente: 9, dataInicio: "2026-11-01", dataFim: "30/11/2026" },
+    });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe("https://api.exemplo.test/imobiliaria/api/cobrancas");
+    expect(url.searchParams.get("status")).toBe("pendentes");
+    expect(url.searchParams.get("idLabel")).toBe("456");
+    expect(url.searchParams.get("todasDoClienteComId")).toBe("9");
+    expect(url.searchParams.get("dtInicio")).toBe("11/01/2026");
+    expect(url.searchParams.get("dtFim")).toBe("11/30/2026");
+  });
+
+  it("listar_inadimplencia usa a API Financeiro com os mesmos tokens", async () => {
+    const fetch = mockFetch([{ st_nome_sac: "Fulano", recebimento: [{ vl_emitido_recb: "1500.00" }] }]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_inadimplencia", arguments: { pagina: 2, itensPorPagina: 5 } });
+    const [rawUrl, init] = fetch.mock.calls[0];
+    const url = new URL(rawUrl);
+    expect(url.origin + url.pathname).toBe("https://api.exemplo.test/v2/financeiro/inadimplencia");
+    expect(url.searchParams.get("apenasColunasPrincipais")).toBe("1");
+    expect(url.searchParams.get("pagina")).toBe("2");
+    expect((init?.headers as Record<string, string>).app_token).toBe(ERP_CONFIG.appToken);
+    expect(text(r)).toContain("1500.00");
+  });
+
+  it("consultar_extrato_caixa exige período e pagina localmente", async () => {
+    const lancamentos = Array.from({ length: 250 }, (_, i) => ({ id_mov: i + 1, vl_valor_mov: "10.00" }));
+    const fetch = mockFetch(lancamentos);
+    const client = await connect(fetch);
+
+    const semPeriodo = await client.callTool({ name: "consultar_extrato_caixa", arguments: {} });
+    expect(semPeriodo.isError).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+
+    const r = await client.callTool({
+      name: "consultar_extrato_caixa",
+      arguments: { dataInicio: "01/11/2026", dataFim: "30/11/2026", tipo: "debitos", idConta: 3, pagina: 3 },
+    });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/v2/financeiro/caixa");
+    expect(url.searchParams.get("flcreditodebito")).toBe("2");
+    expect(url.searchParams.get("idConta")).toBe("3");
+    expect(url.searchParams.get("dtInicio")).toBe("11/01/2026");
+    const page = JSON.parse(text(r));
+    expect(page).toMatchObject({ total: 250, pagina: 3, itensPorPagina: 100, totalDePaginas: 3 });
+    expect(page.itens).toHaveLength(50);
+    expect(page.itens[0].id_mov).toBe(201);
+  });
+
+  it("listar_contas_bancarias mascara agência e conta", async () => {
+    const fetch = mockFetch([{ id_contabanco_cb: 3, st_descricao_cb: "Banco X", st_agencia_cb: "1234", st_conta_cb: "987654-3" }]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_contas_bancarias", arguments: {} });
+    expect(new URL(fetch.mock.calls[0][0]).pathname).toBe("/v2/financeiro/contabancos");
+    const body = text(r);
+    expect(body).toContain("Banco X");
+    expect(body).not.toContain("987654-3");
   });
 });
 
