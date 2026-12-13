@@ -226,6 +226,21 @@ describe("cadastro de pessoas", () => {
     }
   });
 
+  it("traz só as colunas principais por padrão e tudo com completo=true", async () => {
+    const extra = { ...PESSOA, st_profissao_pes: "Vendedora", st_cidade_pes: "Cidade Exemplo" };
+    const resumo = JSON.parse(text(await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: {} })));
+    expect(Object.keys(resumo[0]).sort()).toEqual(
+      ["id_pessoa_pes", "st_nome_pes", "st_cnpj_pes", "st_email_pes", "st_celular_pes", "st_cidade_pes"].sort(),
+    );
+    expect(resumo[0].st_cnpj_pes).toBe("***.982.247-**");
+
+    const completo = JSON.parse(
+      text(await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: { completo: true } })),
+    );
+    expect(completo[0].st_profissao_pes).toBe("Vendedora");
+    expect(completo[0].st_rg_pes).not.toBe("12.345.678-9");
+  });
+
   it("busca uma pessoa pelo ID e rejeita pesquisa vazia", async () => {
     const fetch = mockFetch([PESSOA]);
     const client = await connect(fetch);

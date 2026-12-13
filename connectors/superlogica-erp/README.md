@@ -28,7 +28,7 @@ Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (admin
 
 ### Pessoas
 
-Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Todas aceitam `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
+Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Todas aceitam `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. Cada cadastro completo tem cerca de 7 KB, então por padrão vêm só as colunas principais (ID, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade e estado); peça `completo: true` para ver tudo de poucos cadastros. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
 
 | Ferramenta | O que faz | Rota da API |
 | :---- | :---- | :---- |

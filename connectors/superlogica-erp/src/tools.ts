@@ -113,6 +113,33 @@ export function ocultarCampos(data: unknown, padrao: RegExp): unknown {
 /** Rotas de cadastro de pessoas: mesmos filtros (ID, busca textual e paginação). */
 type PessoaPath = "/pessoas" | "/proprietarios" | "/locatarios" | "/fiadores" | "/corretores";
 
+/** Campos de pessoa devolvidos por padrão: cada cadastro completo tem cerca de 7 KB. */
+export const CAMPOS_PRINCIPAIS_PESSOA = [
+  "id_pessoa_pes",
+  "st_nome_pes",
+  "st_fantasia_pes",
+  "st_telefone_pes",
+  "st_celular_pes",
+  "st_email_pes",
+  "st_cpf_pes",
+  "st_cnpj_pes",
+  "st_cidade_pes",
+  "st_estado_pes",
+];
+
+/** Mantém só os campos pedidos de cada item de uma lista (outros formatos passam sem mudança). */
+export function selecionarCampos(data: unknown, campos: readonly string[]): unknown {
+  if (!Array.isArray(data)) return data;
+  return data.map((item) => {
+    if (item === null || typeof item !== "object") return item;
+    const out: Record<string, unknown> = {};
+    for (const campo of campos) {
+      if (campo in (item as Record<string, unknown>)) out[campo] = (item as Record<string, unknown>)[campo];
+    }
+    return out;
+  });
+}
+
 function pessoaTool(name: string, title: string, path: PessoaPath, quem: string, extra = ""): SuperlogicaToolSpec {
   return {
     name,
@@ -120,12 +147,14 @@ function pessoaTool(name: string, title: string, path: PessoaPath, quem: string,
     description:
       `Lista ${quem} cadastrados no ERP, com nome, contatos (telefone, celular, e-mail) e endereço. ` +
       "Busque por nome com pesquisa, ou traga um cadastro pelo ID (id_pessoa_pes, que aparece nos contratos). " +
-      "CPF/CNPJ, RG e dados bancários vêm mascarados." +
+      "Por padrão vêm só as colunas principais (ID, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade); use " +
+      "completo=true para todos os campos de poucos cadastros. CPF/CNPJ, RG e dados bancários vêm mascarados." +
       extra,
     path,
     inputShape: {
       id: id("ID da pessoa (id_pessoa_pes).").optional(),
       pesquisa: z.string().min(1).max(200).optional().describe("Texto livre para busca (nome, e-mail, telefone)."),
+      completo: z.boolean().optional().describe("Trazer todos os campos do cadastro (padrão: só os principais)."),
       ...pagination,
     },
     toQuery: (a) => ({
@@ -134,6 +163,7 @@ function pessoaTool(name: string, title: string, path: PessoaPath, quem: string,
       pagina: a.pagina as number | undefined,
       itensPorPagina: a.itensPorPagina as number | undefined,
     }),
+    transform: (data, a) => (a.completo === true ? data : selecionarCampos(data, CAMPOS_PRINCIPAIS_PESSOA)),
   };
 }
 

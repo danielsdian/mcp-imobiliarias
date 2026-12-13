@@ -17,6 +17,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- `superlogica-erp`: as ferramentas de pessoas passam a devolver só as colunas principais por padrão (cada cadastro completo tem cerca de 7 KB e as listas eram truncadas); `completo: true` traz todos os campos.
+
 - `superlogica-erp`: `detalhar_manutencao` (histórico, fornecedores e orçamentos), `detalhar_vistoria` (itens, modelos e histórico) e `listar_despesas_imoveis_vagos_detalhado` (`GET /imoveisdespesa/listar`), rotas GET da spec que ainda não tinham ferramenta.
 
 - `superlogica-erp`: `listar_repasses` (somente leitura, `GET /imoveisdespesa`), com os filtros conferidos na API real: não repassados, status, sem boleto, imóvel, contrato e lançamento. Nomes de proprietários de crédito e débito e o documento do pagador vêm ocultos; a máscara passa a reconhecer campos como `st_cpfcnpjpagadororiginal_imod`.
