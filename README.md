@@ -143,4 +143,6 @@ docs/         arquitetura e plano da fase 2 (servidor remoto)
 ## Próximas fases
 
 - **Fase 2:** servidor remoto na VPS (HTTPS, OAuth, Streamable HTTP), para usar no claude.ai e no celular sem instalar nada. Veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+  A primeira versão disso já roda em Docker atrás do Traefik da VPS: veja [DOCKER.md](DOCKER.md).
 - Novas ferramentas quando a Superlógica confirmar rotas de cobranças, repasses e extratos.
+- **Fase 3 (futuro próximo): escrita.** A intenção é permitir também que o Claude grave dados no ERP. Até lá o servidor continua estritamente só de leitura. Os cuidados previstos estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita).

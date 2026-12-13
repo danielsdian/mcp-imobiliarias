@@ -43,3 +43,16 @@ Itens a implementar:
 4. Tokens da Superlógica em arquivo de ambiente do systemd com permissão `600` (ou Docker secrets), nunca no repositório.
 5. Logs sem conteúdo de respostas (só ferramenta, duração e status), rate limiting por usuário.
 6. Revisar o tratamento de dados com o encarregado de LGPD da imobiliária antes de abrir para outros usuários.
+
+## Fase 3 (planejada): acesso de escrita
+
+O plano é, num futuro próximo, permitir que o Claude também **grave** no ERP (por exemplo, registrar uma manutenção ou atualizar um cadastro). Hoje nada disso existe: o cliente HTTP só tem `get()`. A escrita só entra com estes cuidados:
+
+1. **Servidor e token separados.** A escrita roda numa instância própria (ou ferramentas habilitadas por variável explícita, desligadas por padrão), com um usuário Superlógica dedicado, com permissão de escrita só nos módulos necessários. O token só de leitura continua sendo o padrão.
+2. **Lista fixa de rotas de escrita.** Cada operação permitida (`POST`/`PUT`) é declarada uma a uma, como hoje com o `GET`. Nada de rota genérica, e operações destrutivas (excluir, estornar, liquidar, invalidar) ficam de fora até decisão explícita.
+3. **Confirmação antes de gravar.** Toda ferramenta de escrita mostra primeiro o que vai mudar (valores atuais e novos) e só grava com confirmação do usuário. As ferramentas são marcadas com `destructiveHint`/`readOnlyHint: false` para o Claude pedir aprovação.
+4. **Validação forte.** Esquemas zod estritos para cada campo, datas no formato MM/DD/AAAA exigido pela API e limites de valor.
+5. **Log de auditoria.** Cada gravação registra quem pediu, quando, a rota, os campos alterados e a resposta da API, sem dados pessoais em texto aberto, em armazenamento só de acréscimo.
+6. **Testes e homologação.** Primeiro contra o ambiente de teste da Superlógica, depois em produção com um conjunto pequeno de operações.
+7. **LGPD.** Rever com o encarregado da imobiliária antes de liberar.
+
