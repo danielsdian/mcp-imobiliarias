@@ -25,7 +25,7 @@ describe("servidor MCP", () => {
   it("lista todas as ferramentas, todas somente leitura", async () => {
     const client = await connect(mockFetch([]));
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(TOOLS.map((t) => t.name).sort());
+    expect(tools.map((t) => t.name).sort()).toEqual([...TOOLS.map((t) => t.name), "situacao_imovel", "situacao_pessoa"].sort());
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
       expect(tool.annotations?.destructiveHint).toBe(false);
