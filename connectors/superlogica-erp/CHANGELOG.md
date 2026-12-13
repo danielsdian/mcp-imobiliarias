@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.5.0...superlogica-erp-v0.6.0) (2026-12-13)
+
+
+### Adicionado
+
+* **erp:** cobranças, contas a pagar, plano de contas e cadastros do financeiro ([#22](https://github.com/danielsdian/mcp-imobiliarias/issues/22)) ([4bbcf4a](https://github.com/danielsdian/mcp-imobiliarias/commit/4bbcf4afcb14080fdd63cddd5828ae894a2d265df706f99baaa6652e4c466cd6))
+
 ## [0.5.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.4.0...superlogica-erp-v0.5.0) (2026-12-13)
 
 
