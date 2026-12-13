@@ -1,0 +1,72 @@
+# Changelog
+
+Todas as mudanças relevantes deste projeto são registradas aqui.
+
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+## [0.4.0] - 2026-12-13
+
+### Alterado (incompatível)
+
+- O projeto passa a se chamar **mcp-imobiliarias** e vira um catálogo de conectores MCP para imobiliárias. O repositório anterior (`superlogica-imobiliarias-mcp`) foi importado com todo o histórico.
+- Estrutura em npm workspaces: núcleo em `packages/core` (`@mcp-imobiliarias/core`) e um pacote por conector em `connectors/<conector>`. As entradas mudaram para `connectors/<conector>/dist/index.js`: atualize o `claude_desktop_config.json`.
+- **Uma imagem Docker por conector:** `ghcr.io/danielsdian/mcp-imobiliarias/<conector>`, gerada por `docker/node.Dockerfile` com `--build-arg CONNECTOR=<conector>`. `MCP_ENTRY` deixa de ser necessário no `compose.yaml` (veja a migração no `DOCKER.md`).
+
+### Removido
+
+- Conector `superlogica-crm` (CRM Arbo): fora do escopo por enquanto, porque exige as integrações de API no plano do CRM. Continua no histórico do Git e está no `ROADMAP.md` como possível futuro.
+- Conector `google-contatos` (e `npm run google:auth`): o Google oferece um servidor MCP oficial da People API, que entra no Claude como conector personalizado. O README explica como configurá-lo. Remova o serviço `google-contatos` do `compose.yaml` e o bloco do `claude_desktop_config.json`.
+
+### Adicionado
+
+- README próprio para cada conector, com ferramentas, credenciais e configuração.
+- Regra documentada (`SECURITY.md`, `DOCKER.md`, `AGENTS.md`): a URL de um conector remoto é uma credencial e nunca vai para o repositório nem para projetos compartilhados.
+- Guia para criar um conector novo (`CONTRIBUTING.md`) e procedimento para importar o conector do WhatsApp com histórico (`docs/IMPORTAR-WHATSAPP.md`).
+
+## [0.3.0] - 2026-12-13
+
+### Alterado (incompatível)
+
+- O projeto virou um monorepo com **três servidores MCP separados**: `superlogica-erp` (`dist/erp/index.js`), `superlogica-crm` (`dist/crm/index.js`) e `google-contatos` (`dist/google/index.js`), com núcleo comum em `src/core/`. O antigo `dist/index.js`, que juntava tudo, deixou de existir: atualize o `claude_desktop_config.json` e o `MCP_ENTRY` do Docker.
+- O `Dockerfile` passa a usar `MCP_ENTRY=dist/erp/index.js` por padrão; rode um container por servidor (exemplo no `DOCKER.md`).
+- `npm run google:auth` agora executa `dist/google/auth.js`.
+
+### Adicionado
+
+- Variáveis comuns `MCP_TIMEOUT_MS`, `MCP_MAX_RESPONSE_CHARS` e `MCP_MASK_SENSITIVE` (os nomes `SUPERLOGICA_*` continuam aceitos).
+- Documentação no padrão de projeto aberto: `AGENTS.md`, guia de contribuição, política de segurança, caso de segurança, governança, roadmap, suporte, código de conduta, modelos de issue e PR, `CODEOWNERS`, Dependabot, `.editorconfig` e lint de Markdown no CI.
+- Imagem Docker multi-arquitetura (`linux/amd64` e `linux/arm64`) publicada no GHCR pelo workflow `docker.yml`, com tags `latest`, versão e `sha-<commit>`. O servidor só precisa de `docker compose pull`.
+- Indicação do servidor MCP oficial do Google para contatos como alternativa ao `google-contatos`.
+
+### Alterado
+
+- GitHub Actions fixadas por SHA completo e `setup-node` atualizado para v6.
+- Exemplos de implantação genéricos (sem domínios ou caminhos de um ambiente específico).
+
+## [0.2.0] - 2026-12-13
+
+### Adicionado
+
+- CRM Superlógica (Arbo Imóveis), API Imóveis: `buscar_imoveis_crm`, `detalhar_imovel_crm` (descrição completa e todas as fotos), `listar_condominios_crm`, `detalhar_condominio_crm`, `listar_tipos_imovel_crm`, `listar_cidades_crm`, `listar_bairros_crm` e `detalhar_proprietario_crm`.
+- CRM Superlógica, API Leads: `listar_leads_crm` e `detalhar_lead_crm`.
+- Google Contatos (somente leitura): `buscar_contatos_google`, `listar_contatos_google`, `detalhar_contato_google` e o assistente `npm run google:auth`.
+- Cada fonte de dados é opcional e liga só com as próprias variáveis de ambiente.
+
+### Corrigido
+
+- Datas do ERP enviadas em MM/DD/AAAA, o formato da API Superlógica.
+
+## [0.1.0] - 2026-12-12
+
+### Adicionado
+
+- Servidor MCP somente leitura para o ERP Superlógica Imobiliárias, com 11 ferramentas (contratos, imóveis, encargos/IPTU, manutenções, vistorias e despesas).
+- Máscara LGPD de CPF/CNPJ, RG, dados bancários e segredos.
+- Imagem Docker com ponte stdio → Streamable HTTP.
+
+[Não lançado]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/releases/tag/v0.1.0

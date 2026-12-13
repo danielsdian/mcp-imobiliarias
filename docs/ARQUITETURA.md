@@ -1,0 +1,92 @@
+# Arquitetura
+
+## Visão geral
+
+O repositório é um **monorepo de conectores MCP** independentes (npm workspaces + TypeScript project references) com um núcleo compartilhado:
+
+```text
+packages/
+  core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
+connectors/
+  superlogica-erp/       → API Superlógica Imobiliárias
+  whatsapp/              → em migração: ponte whatsmeow (Go) + MCP (Python)
+docker/
+  node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
+test-utils/              fetch simulado compartilhado pelos testes
+```
+
+Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `src/tools.ts` (ferramentas MCP), `src/config.ts` (variáveis de ambiente), `src/server.ts` (monta o servidor), `src/index.ts` (entrada stdio), `test/` e `README.md`. `npm run build` (`tsc -b`) compila o núcleo e depois cada conector em `connectors/<conector>/dist/`. Cada conector tem a própria imagem Docker (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`), gerada pelo mesmo Dockerfile com `--build-arg CONNECTOR=<conector>`.
+
+| Servidor | Cliente | Autenticação | Rotas |
+| :---- | :---- | :---- | :---- |
+| `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` | lista fixa `READ_ONLY_PATHS` |
+
+Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
+
+### Por que conectores separados
+
+| Motivo | Efeito |
+| :---- | :---- |
+| Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
+| Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
+| Escrita futura isolada | Só o servidor do ERP vai ganhar ferramentas de escrita (fase 3); os demais continuam somente leitura |
+| Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
+
+O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
+
+### Cruzamento entre sistemas
+
+Não há código que junte sistemas: com vários conectores ligados (incluindo MCPs oficiais de terceiros, como o do Google Contatos), o Claude chama um e depois o outro. As instruções de cada conector (`instructions` no `initialize`) orientam o modelo.
+
+## Fase 1 (atual): local, stdio
+
+```text
+Claude Desktop ──stdio──> superlogica-erp ────HTTPS GET──> API Superlógica
+```
+
+- O Claude Desktop inicia cada servidor como processo filho e conversa por stdin/stdout.
+- Os tokens ficam só no computador do usuário, nas variáveis de ambiente de cada processo.
+- Toda resposta passa por `maskSensitive()` antes de ir ao Claude.
+
+| Decisão | Por quê |
+| :---- | :---- |
+| `createMcpServer()` não conhece o transporte | O mesmo servidor é conectado a stdio hoje e a HTTP na fase 2 |
+| Nenhum estado, cache ou banco de dados | O servidor não guarda dados das fontes; reduz risco e escopo LGPD |
+| Clientes só com GET e rotas fixas | Mesmo que um token tenha permissão de escrita, este código não escreve |
+| Configuração só por variáveis de ambiente | Funciona igual no Claude Desktop, no systemd e no Docker |
+
+## Fase 2 (em andamento): remoto em um servidor
+
+Hoje: a imagem Docker usa o `supergateway` como ponte stdio → Streamable HTTP, um container por servidor, atrás de um proxy com HTTPS (veja [DOCKER.md](../DOCKER.md)).
+
+```text
+claude.ai / Claude Desktop / celular
+        │  HTTPS 443
+        ▼
+  Proxy reverso (TLS, domínio próprio, controle de acesso)
+        │  http://<container>:8080/mcp
+        ▼
+  superlogica-erp │ whatsapp   (um container cada)
+        │  HTTPS GET
+        ▼
+  APIs
+```
+
+Próximos passos:
+
+1. Entrada HTTP nativa (`packages/core/src/http-server.ts`) com `StreamableHTTPServerTransport` do SDK, sem estado, no lugar do `supergateway`.
+2. **OAuth 2.1** conforme a especificação de autorização do MCP: o servidor atua como *resource server*, validando tokens de um provedor (Auth0, Keycloak, Cloudflare Access, Google), com allowlist de usuários.
+3. Logs sem conteúdo de respostas (só ferramenta, duração e status) e limite de requisições por usuário.
+4. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
+
+## Fase 3 (planejada): acesso de escrita
+
+O plano é, num futuro próximo, permitir que o Claude também **grave** no ERP (por exemplo, registrar uma manutenção ou atualizar um cadastro). Hoje nada disso existe: o cliente HTTP só tem `get()`. A escrita entra **só no servidor do ERP** (`superlogica-erp`), e só com estes cuidados:
+
+1. **Servidor e token separados.** A escrita roda numa instância própria (ou ferramentas habilitadas por variável explícita, desligadas por padrão), com um usuário Superlógica dedicado, com permissão de escrita só nos módulos necessários. O token só de leitura continua sendo o padrão.
+2. **Lista fixa de rotas de escrita.** Cada operação permitida (`POST`/`PUT`) é declarada uma a uma, como hoje com o `GET`. Nada de rota genérica, e operações destrutivas (excluir, estornar, liquidar, invalidar) ficam de fora até decisão explícita.
+3. **Confirmação antes de gravar.** Toda ferramenta de escrita mostra primeiro o que vai mudar (valores atuais e novos) e só grava com confirmação do usuário. As ferramentas são marcadas com `destructiveHint`/`readOnlyHint: false` para o Claude pedir aprovação.
+4. **Validação forte.** Esquemas zod estritos para cada campo, datas no formato MM/DD/AAAA exigido pela API (já tratado por `toSuperlogicaDate()`) e limites de valor.
+5. **Log de auditoria.** Cada gravação registra quem pediu, quando, a rota, os campos alterados e a resposta da API, sem dados pessoais em texto aberto, em armazenamento só de acréscimo.
+6. **Testes e homologação.** Primeiro contra o ambiente de teste da Superlógica, depois em produção com um conjunto pequeno de operações.
+7. **LGPD.** Rever com o encarregado da imobiliária antes de liberar.

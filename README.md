@@ -1,0 +1,150 @@
+# 🏢 MCP Imobiliárias
+
+[![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Somente leitura](https://img.shields.io/badge/acesso-somente%20leitura-2E7D32)](#-segurança-e-lgpd) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
+
+Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro) e, em breve, WhatsApp. Para a agenda do Google Contatos, use o [servidor MCP oficial do Google](#-google-contatos-mcp-oficial).
+
+Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"quais imóveis estão vagos e quanto gastamos com eles?"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
+
+**Links rápidos:** [Conectores](#-conectores) · [Google Contatos](#-google-contatos-mcp-oficial) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
+
+---
+
+## 🧩 Conectores
+
+Cada conector é um servidor MCP independente, com as próprias credenciais e a própria imagem Docker. Os conectores em Node compartilham o núcleo [`packages/core`](packages/core) (HTTP somente GET, máscara LGPD, configuração). Instale só os que usar.
+
+| Conector | Sistema | Ferramentas | Situação |
+| :---- | :---- | :---- | :---- |
+| [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas | 11 | ✅ Disponível |
+| `whatsapp` | WhatsApp: conversas e contatos, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) e MCP em Python | | 🚧 Em migração ([procedimento](docs/IMPORTAR-WHATSAPP.md)) |
+
+### 👥 Google Contatos (MCP oficial)
+
+Este repositório **não tem** conector próprio para o Google Contatos: o Google oferece um [servidor MCP remoto oficial da People API](https://developers.google.com/people/v1/configure-mcp-server), que entra no Claude como conector personalizado, sem instalar nada. Ferramentas: `search_contacts` (busca por nome, telefone ou e-mail), `get_user_profile` e `search_directory_people`. Ele **busca** contatos, mas não lista a agenda inteira.
+
+Configuração, uma vez, com a conta Google que guarda os contatos (precisa de um plano Claude Pro, Max, Team ou Enterprise):
+
+1. Em [console.cloud.google.com](https://console.cloud.google.com), crie um projeto e ative a **People API** (`people.googleapis.com`).
+2. Em **Google Auth Platform**, configure a tela de consentimento (público **Externo**, com a conta como usuário de teste) e, em **Acesso a dados**, adicione os escopos `contacts.readonly`, `directory.readonly` e `userinfo.profile`.
+3. Crie um **ID do cliente OAuth** do tipo **Aplicativo da Web**, com o URI de redirecionamento `https://claude.ai/api/mcp/auth_callback`. Anote o *Client ID* e o *Client secret*.
+4. No Claude, em **Configurações > Conectores > Adicionar conector personalizado**: nome `google-contatos`, URL `https://people.googleapis.com/mcp/v1` e, em **Configurações avançadas**, o Client ID e o Client secret. Depois, entre com a conta Google.
+
+Passos atualizados e detalhes (como evitar novo login a cada hora) na [documentação do Google](https://developers.google.com/people/v1/configure-mcp-server).
+
+**Por que separados?** Cada sistema tem tokens, permissões e ritmo de mudança próprios. Separados, um token com problema não derruba os outros, dá para ligar e desligar cada sistema no Claude, e a futura escrita no ERP fica isolada num conector só (veja o [Roadmap](ROADMAP.md)).
+
+**Cruzando sistemas.** Com vários conectores ligados, o próprio Claude cruza os dados: por exemplo, busca o inquilino de um contrato no ERP e o telefone dele no MCP oficial do Google Contatos.
+
+---
+
+## 📦 Instalação
+
+Requisitos: **Node.js 22 ou superior** ([nodejs.org](https://nodejs.org)) e o **Claude Desktop** ([claude.ai/download](https://claude.ai/download)).
+
+```bash
+git clone https://github.com/danielsdian/mcp-imobiliarias.git
+cd mcp-imobiliarias
+npm install
+npm run build   # compila o núcleo e todos os conectores
+npm test        # opcional: testes com dados simulados, sem acessar nenhuma API
+```
+
+Como obter as credenciais de cada sistema está no README de cada conector.
+
+---
+
+## 💻 Configuração no Claude Desktop
+
+1. No Claude Desktop, abra **Configurações > Desenvolvedor > Editar configuração** (`claude_desktop_config.json`):
+   - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+   - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+2. Adicione um bloco por conector, apontando para `connectors/<conector>/dist/index.js` (troque o caminho pelo da sua pasta; no Windows, use `\\`):
+
+   ```json
+   {
+     "mcpServers": {
+       "superlogica-erp": {
+         "command": "node",
+         "args": ["C:\\Users\\voce\\mcp-imobiliarias\\connectors\\superlogica-erp\\dist\\index.js"],
+         "env": {
+           "SUPERLOGICA_APP_TOKEN": "...",
+           "SUPERLOGICA_ACCESS_TOKEN": "..."
+         }
+       }
+     }
+   }
+   ```
+
+   As variáveis de cada conector estão no README dele. Todos aceitam também `MCP_TIMEOUT_MS`, `MCP_MAX_RESPONSE_CHARS` e `MCP_MASK_SENSITIVE`. Modelo completo em [`.env.example`](.env.example).
+3. Feche o Claude Desktop **completamente** (inclusive na bandeja do sistema) e abra de novo. No ícone de ferramentas aparecem os conectores configurados.
+
+> Os tokens ficam em texto no `claude_desktop_config.json` do seu computador. Não compartilhe esse arquivo e nunca coloque tokens no repositório (o `.gitignore` já ignora `.env`).
+
+---
+
+## 🌐 Servidor remoto (Docker)
+
+Para usar os conectores no claude.ai e no celular, sem instalar nada em cada computador, rode-os em um servidor com Docker, atrás de um proxy com HTTPS. Cada conector tem uma imagem pronta (`ghcr.io/danielsdian/mcp-imobiliarias/<conector>`, amd64 e arm64), publicada a cada merge na `main`, então o servidor só precisa de `docker compose pull`, sem build. Passo a passo e exemplo de `compose.yaml` em [DOCKER.md](DOCKER.md).
+
+---
+
+## 🔒 Segurança e LGPD
+
+- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código.
+- **Máscara antes de chegar ao Claude**, em todos os servidores:
+  - **CPF e CNPJ** em campos próprios e no meio de textos livres. Ex.: `529.982.247-25` vira `***.982.247-**`.
+  - **RG** e outros documentos.
+  - **Dados bancários:** agência, conta, dígito, chave PIX, linha digitável, código de barras, cartão. Ex.: `987654-3` vira `****-3`.
+  - **Senhas e tokens** que venham na resposta.
+- **Nada é armazenado:** cada pergunta vai direto à API, e as fotos não são baixadas (só os links chegam ao Claude).
+- Nomes, endereços, telefones e valores continuam visíveis, porque são necessários no dia a dia.
+- **A URL de um conector remoto é uma credencial:** fica só nas configurações do Claude e no `.env` do servidor, nunca no repositório nem em projetos compartilhados.
+
+Detalhes no [caso de segurança](ASSURANCE_CASE.md) e na [política de segurança](SECURITY.md).
+
+---
+
+## 🩺 Solução de problemas
+
+- **O conector não aparece no Claude Desktop:** confira o caminho em `args`, se rodou `npm run build` e se reiniciou o app. Logs: `%APPDATA%\Claude\logs\mcp-server-<nome>.log` (Windows) ou `~/Library/Logs/Claude/mcp-server-<nome>.log` (macOS).
+- **"Erro de configuração: faltam as variáveis…":** faltou alguma variável no bloco `env` daquele servidor.
+- **HTTP 401 ou 403:** token inválido, expirado ou sem permissão.
+- **"Resposta truncada":** peça ao Claude para filtrar mais (status, imóvel, período) ou paginar.
+
+---
+
+## 🔧 Desenvolvimento
+
+O repositório é um monorepo com [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) e TypeScript com project references.
+
+```bash
+npm run typecheck
+npm test
+npm run build
+npm run lint:md
+npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-erp/dist/index.js   # testar interativamente
+```
+
+| Caminho | Conteúdo |
+| :---- | :---- |
+| `packages/core/` | Núcleo compartilhado (`@mcp-imobiliarias/core`): `http.ts` (GET, timeout, erros sem vazar tokens), `mask.ts` (LGPD), `config.ts`, `server.ts` (fábrica MCP), `stdio.ts` |
+| `connectors/<conector>/` | Um conector: `src/` (cliente, ferramentas, configuração e entrada), `test/` (com `fetch` simulado) e `README.md` |
+| `test-utils/` | Utilidades de teste compartilhadas (`fetch` simulado) |
+| `docker/node.Dockerfile` | Imagem de um conector Node (`--build-arg CONNECTOR=<conector>`) |
+| `docs/ARQUITETURA.md` | Arquitetura, decisões e fases futuras |
+| `docs/IMPORTAR-WHATSAPP.md` | Procedimento para trazer o conector do WhatsApp com histórico |
+
+Para criar um conector novo, veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector). Regras para assistentes de IA (Claude Code, Codex, Copilot, Cursor, Gemini CLI) ficam em [`AGENTS.md`](AGENTS.md).
+
+---
+
+## 🤝 Comunidade, segurança e contribuição
+
+- **Dúvidas e suporte:** veja [SUPPORT.md](SUPPORT.md).
+- **Contribuir:** leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
+- **Segurança:** reporte vulnerabilidades em particular, conforme a [política de segurança](SECURITY.md).
+- **Governança e roadmap:** [GOVERNANCE.md](GOVERNANCE.md) e [ROADMAP.md](ROADMAP.md). Mudanças em [CHANGELOG.md](CHANGELOG.md).
+- **Licença:** ainda não definida. Até lá, todos os direitos são reservados ao autor.
+
+Este projeto é independente e não tem vínculo com a Superlógica, o Google, a Meta (WhatsApp) ou a Anthropic. Os nomes são usados só para identificar os sistemas com que ele se integra.

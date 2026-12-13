@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/test
+**/.env
+**/*.env
+.git
+.github
+*.log
+coverage
+docs
+test-utils
+*.md

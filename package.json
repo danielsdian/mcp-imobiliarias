@@ -1,0 +1,28 @@
+{
+  "name": "mcp-imobiliarias",
+  "version": "0.4.0",
+  "description": "Conectores MCP para imobiliárias: ERP Superlógica e WhatsApp, com acesso somente leitura",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/core",
+    "connectors/superlogica-erp"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
+    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "lint:md": "npx -y markdownlint-cli2 \"**/*.md\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
