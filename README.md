@@ -187,7 +187,7 @@ Para revogar o acesso a qualquer momento: [myaccount.google.com/permissions](htt
 
 ## 🌐 Servidor remoto (Docker)
 
-Para usar os servidores no claude.ai e no celular, sem instalar nada em cada computador, rode-os em um servidor com Docker, atrás de um proxy com HTTPS. Passo a passo e exemplo de `compose.yaml` em [DOCKER.md](DOCKER.md).
+Para usar os servidores no claude.ai e no celular, sem instalar nada em cada computador, rode-os em um servidor com Docker, atrás de um proxy com HTTPS. A imagem pronta (`ghcr.io/danielsdian/superlogica-imobiliarias-mcp`, para amd64 e arm64) é publicada a cada merge, então o servidor só precisa de `docker compose pull`, sem build. Passo a passo e exemplo de `compose.yaml` em [DOCKER.md](DOCKER.md).
 
 ---
 

@@ -18,6 +18,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Variáveis comuns `MCP_TIMEOUT_MS`, `MCP_MAX_RESPONSE_CHARS` e `MCP_MASK_SENSITIVE` (os nomes `SUPERLOGICA_*` continuam aceitos).
 - Documentação no padrão de projeto aberto: `AGENTS.md`, guia de contribuição, política de segurança, caso de segurança, governança, roadmap, suporte, código de conduta, modelos de issue e PR, `CODEOWNERS`, Dependabot, `.editorconfig` e lint de Markdown no CI.
+- Imagem Docker multi-arquitetura (`linux/amd64` e `linux/arm64`) publicada no GHCR pelo workflow `docker.yml`, com tags `latest`, versão e `sha-<commit>`. O servidor só precisa de `docker compose pull`.
 - Indicação do servidor MCP oficial do Google para contatos como alternativa ao `google-contatos`.
 
 ### Alterado

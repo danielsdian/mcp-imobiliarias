@@ -2,7 +2,9 @@
 # O servidor do repositório fala stdio; o supergateway faz a ponte stdio -> HTTP
 # sem precisar mudar o código do MCP.
 
-FROM node:22-alpine AS build
+# O build roda na arquitetura da máquina que compila (o resultado é JavaScript puro),
+# o que evita emulação lenta ao gerar a imagem arm64.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
