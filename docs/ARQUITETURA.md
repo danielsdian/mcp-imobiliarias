@@ -9,7 +9,7 @@ packages/
   core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
 connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
-  whatsapp/              → em migração: ponte whatsmeow (Go) + MCP (Python)
+  whatsapp/              → ponte whatsmeow (Go, bridge/) + MCP somente leitura (Python, mcp/)
 docker/
   node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
 test-utils/              fetch simulado compartilhado pelos testes

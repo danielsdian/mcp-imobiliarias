@@ -9,7 +9,7 @@ Monorepo de **conectores MCP** (Model Context Protocol) que dão ao Claude **ace
 | Conector | Pasta | Sistema |
 | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/` | ERP Superlógica Imobiliárias |
-| `whatsapp` (em migração) | `connectors/whatsapp/` | WhatsApp: ponte Go (whatsmeow) + MCP Python, com regras próprias de build |
+| `whatsapp` | `connectors/whatsapp/` | WhatsApp: ponte Go (whatsmeow) que só grava + MCP Python que só lê, com testes e Dockerfiles próprios |
 
 Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index.ts`), `test/` e `README.md`. O núcleo compartilhado é o pacote `@mcp-imobiliarias/core`, em `packages/core/src/` (`http.ts`, `mask.ts`, `config.ts`, `server.ts`, `stdio.ts`, `tool.ts`). Os conectores importam o núcleo como `@mcp-imobiliarias/core/<arquivo>.js`. Veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
@@ -21,7 +21,7 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 2. **Rotas fixas.** Ferramentas chamam rotas declaradas no código. Nunca crie uma ferramenta que receba URL, caminho ou método vindos do modelo. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`).
 3. **Máscara LGPD sempre.** Toda resposta passa por `formatResult()` → `maskSensitive()`. Ao adicionar uma fonte com campos sensíveis novos, estenda `packages/core/src/mask.ts` e os testes de `packages/core/test/mask.test.ts`.
 4. **Sem segredos no repositório.** Credenciais só por variáveis de ambiente (veja `.env.example`). Não leia `.env` nem `claude_desktop_config.json`. Nunca escreva tokens reais em testes, exemplos ou commits.
-5. **Sem armazenamento.** O servidor não guarda dados das fontes (sem cache em disco, banco ou log de respostas). Logs vão para stderr e não incluem conteúdo de respostas. A única exceção prevista é a ponte do WhatsApp, que por natureza guarda a sessão e as mensagens num volume local; isso fica documentado no caso de segurança quando o conector for importado.
+5. **Sem armazenamento.** O servidor não guarda dados das fontes (sem cache em disco, banco ou log de respostas). Logs vão para stderr e não incluem conteúdo de respostas. A única exceção é a ponte do WhatsApp, que por natureza guarda a sessão e as mensagens num volume local (veja o [caso de segurança](ASSURANCE_CASE.md#whatsapp)). No WhatsApp, a ponte nunca pode chamar envio, leitura confirmada ou presença, e a máscara fica em `connectors/whatsapp/mcp/mascara.py`.
 6. **Sem dados de uma imobiliária específica.** O repositório é público e genérico: nada de domínios, nomes de empresas, telefones, contas, caminhos pessoais ou IDs de licença em arquivos versionados. Use exemplos como `mcp.exemplo.com.br`.
 7. **URLs de conectores remotos são credenciais.** Nunca escreva uma URL real de conector (com o segredo do caminho) em arquivos, issues, PRs ou logs.
 

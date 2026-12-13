@@ -5,11 +5,14 @@ Cada conector tem uma **imagem pronta**, publicada automaticamente no GitHub Con
 | Conector | Imagem |
 | :---- | :---- |
 | `superlogica-erp` | `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:latest` |
+| `whatsapp` (ponte) | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:latest` |
+| `whatsapp` (MCP) | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:latest` |
 
 No servidor não é preciso clonar o repositório nem fazer build: o `docker compose` só baixa as imagens. Para compilar uma imagem localmente, use o [`docker/node.Dockerfile`](docker/node.Dockerfile) com `--build-arg CONNECTOR=<conector>`. O [`supergateway`](https://github.com/supercorp-ai/supergateway) faz a ponte de stdio para **Streamable HTTP** na porta `8080`, sem mudar o código. Assim o Claude (web, desktop e celular) pode usar cada conector como **conector personalizado**.
 
 - Endpoint MCP: `/mcp`; verificação de saúde: `/healthz`.
 - O container roda com o usuário `node` (sem privilégios) e não grava nada em disco.
+- O WhatsApp é diferente: não usa `supergateway`, o segredo fica no próprio caminho (`/<WA_MCP_TOKEN>/mcp`) e a ponte guarda a sessão e as mensagens num volume. Veja [WhatsApp](#whatsapp).
 - Rode **um container por conector**, cada um com só as próprias credenciais.
 
 ## Tags da imagem
@@ -93,6 +96,45 @@ URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conect
 ```text
 https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/erp/mcp
 ```
+
+## WhatsApp
+
+Uma dupla ponte + MCP por número. A ponte não tem porta nem rota no proxy; o MCP lê o mesmo volume, montado só para leitura. Detalhes e o passo a passo do vínculo no [README do conector](connectors/whatsapp/README.md).
+
+```yaml
+services:
+  whatsapp-bridge:
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:latest
+    restart: unless-stopped
+    read_only: true
+    command: ["-data", "/data", "-nome", "Leitura", "-eu", "Imobiliaria"]
+    volumes:
+      - ./data/whatsapp:/data          # sessão do aparelho + messages.db: faça backup e proteja (chmod 700)
+
+  whatsapp-mcp:
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:latest
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /data/session:mode=000         # esconde as chaves da sessão do MCP
+    volumes:
+      - ./data/whatsapp:/data:ro
+    environment:
+      WA_DB: /data/messages.db
+      WA_EU: Imobiliaria
+      WA_MCP_TOKEN: ${WA_MCP_TOKEN}
+      WA_MCP_HOST: mcp.exemplo.com.br
+    networks: [proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mcp-whatsapp.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${WA_MCP_TOKEN}/`)
+      - traefik.http.routers.mcp-whatsapp.entrypoints=websecure
+      - traefik.http.routers.mcp-whatsapp.tls.certresolver=letsencrypt
+      - traefik.http.services.mcp-whatsapp.loadbalancer.server.port=8765
+```
+
+O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whatsapp`, e o do MCP (uid 10001) precisa poder ler. Sem `stripprefix`: o segredo chega ao contêiner. URL no Claude: `https://mcp.exemplo.com.br/<WA_MCP_TOKEN>/mcp`.
 
 ## Operação
 

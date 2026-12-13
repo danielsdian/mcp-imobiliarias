@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Somente leitura](https://img.shields.io/badge/acesso-somente%20leitura-2E7D32)](#-segurança-e-lgpd) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
 
-Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro) e, em breve, WhatsApp. Para a agenda do Google Contatos, use o [servidor MCP oficial do Google](#-google-contatos-mcp-oficial).
+Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro) e WhatsApp. Para a agenda do Google Contatos, use o [servidor MCP oficial do Google](#-google-contatos-mcp-oficial).
 
 Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"quais imóveis estão vagos e quanto gastamos com eles?"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
 
@@ -12,12 +12,12 @@ Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o re
 
 ## 🧩 Conectores
 
-Cada conector é um servidor MCP independente, com as próprias credenciais e a própria imagem Docker. Os conectores em Node compartilham o núcleo [`packages/core`](packages/core) (HTTP somente GET, máscara LGPD, configuração). Instale só os que usar.
+Cada conector é um servidor MCP independente, com as próprias credenciais e a própria imagem Docker. O WhatsApp tem duas imagens (ponte e MCP) e reimplementa em Python as mesmas regras de somente leitura e máscara. Os conectores em Node compartilham o núcleo [`packages/core`](packages/core) (HTTP somente GET, máscara LGPD, configuração). Instale só os que usar.
 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
 | [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças e financeiro (inadimplência, extrato e saldo do caixa, contas) | 16 | ✅ Disponível |
-| `whatsapp` | WhatsApp: conversas e contatos, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) e MCP em Python | | 🚧 Em migração ([procedimento](docs/IMPORTAR-WHATSAPP.md)) |
+| [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê | 4 | ✅ Disponível (só servidor remoto; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
 
 ### 👥 Google Contatos (MCP oficial)
 
