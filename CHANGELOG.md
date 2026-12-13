@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+
+- Máscara LGPD: campos `id_*`, `fl_*`, `dt_*` e `vl_*` não são mais mascarados (antes `id_conta_cb`, o ID usado em `idConta`, saía como `[OCULTO]`), e a agência passa a ser mascarada também em nomes colados como `st_agenciabanco_cb` e em `st_numero_agb`.
+
 ### Adicionado
 
 - Licença [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`), com cabeçalhos SPDX nos arquivos de código, sign-off (DCO) obrigatório e aviso de CLA para contribuições relevantes no `CONTRIBUTING.md`.

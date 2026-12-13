@@ -54,11 +54,27 @@ export function fieldTokens(key: string): string[] {
 
 export type SensitiveKind = "document" | "bank" | "secret";
 
+/**
+ * Prefixos da convenção da Superlógica que nunca guardam documento ou dado bancário:
+ * id_ (identificador interno), fl_ (flag), dt_ (data) e vl_ (valor). Sem isso,
+ * id_conta_cb (o ID usado nos filtros) seria mascarado por conter "conta".
+ */
+const SAFE_PREFIXES = new Set(["id", "fl", "dt", "vl"]);
+
+function isBankField(tokens: string[]): boolean {
+  if (tokens.some((t) => BANK_TOKENS.has(t))) return true;
+  // Nomes colados, como st_agenciabanco_cb.
+  if (tokens.some((t) => t.startsWith("agencia"))) return true;
+  // Tabela de agências da Superlógica (sufixo _agb): st_numero_agb é o número da agência.
+  return tokens.includes("agb") && tokens.includes("numero");
+}
+
 export function classifyField(key: string): SensitiveKind | null {
   const tokens = fieldTokens(key);
   if (tokens.some((t) => SECRET_TOKENS.has(t))) return "secret";
+  if (SAFE_PREFIXES.has(tokens[0])) return null;
   if (tokens.some((t) => DOCUMENT_TOKENS.has(t))) return "document";
-  if (tokens.some((t) => BANK_TOKENS.has(t))) return "bank";
+  if (isBankField(tokens)) return "bank";
   return null;
 }
 
