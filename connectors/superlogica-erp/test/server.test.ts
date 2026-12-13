@@ -5,6 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 import { formatResult } from "@mcp-imobiliarias/core/server.js";
 import { createErpServer } from "../src/server.js";
+import { RELATORIO_TOOL_NAMES } from "../src/relatorios.js";
 import { SUPERLOGICA_TOOLS as TOOLS, toSuperlogicaDate } from "../src/tools.js";
 import { mockFetch } from "../../../test-utils/helpers.js";
 import { ERP_CONFIG } from "./fixtures.js";
@@ -25,7 +26,7 @@ describe("servidor MCP", () => {
   it("lista todas as ferramentas, todas somente leitura", async () => {
     const client = await connect(mockFetch([]));
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([...TOOLS.map((t) => t.name), "situacao_imovel", "situacao_pessoa"].sort());
+    expect(tools.map((t) => t.name).sort()).toEqual([...TOOLS.map((t) => t.name), "situacao_imovel", "situacao_pessoa", ...RELATORIO_TOOL_NAMES].sort());
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
       expect(tool.annotations?.destructiveHint).toBe(false);
