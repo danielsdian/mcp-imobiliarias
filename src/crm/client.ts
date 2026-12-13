@@ -10,7 +10,7 @@
  */
 
 import type { ArboConfig } from "./config.js";
-import { ApiError, buildQuery, defaultFetch, type FetchLike, getJson, type QueryParams } from "./http.js";
+import { ApiError, buildQuery, defaultFetch, type FetchLike, getJson, type QueryParams } from "../core/http.js";
 
 const SERVICE = "O CRM Arbo";
 

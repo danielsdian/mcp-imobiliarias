@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildQuery, READ_ONLY_PATHS, SuperlogicaApiError, SuperlogicaClient } from "../src/client.js";
+import { buildQuery, READ_ONLY_PATHS, SuperlogicaApiError, SuperlogicaClient } from "../src/erp/client.js";
 import { mockFetch, SL } from "./helpers.js";
 
 const CFG = { ...SL, timeoutMs: 1_000 };

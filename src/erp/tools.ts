@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import type { ToolDefinition } from "../core/tool.js";
 import type { QueryParams, ReadOnlyPath, SuperlogicaClient } from "./client.js";
 
 const id = (desc: string) => z.number().int().positive().describe(desc);
@@ -42,15 +43,6 @@ const pagination = {
     .optional()
     .describe("Itens por página. Parâmetro não documentado na spec; a API pode ignorá-lo."),
 };
-
-/** Ferramenta MCP pronta para registro: todas são somente leitura. */
-export interface ToolDefinition {
-  name: string;
-  title: string;
-  description: string;
-  inputShape: z.ZodRawShape;
-  run: (args: Record<string, unknown>) => Promise<unknown>;
-}
 
 /** Ferramenta da Superlógica: mapeia 1:1 para uma rota GET. */
 export interface SuperlogicaToolSpec {
@@ -246,7 +238,7 @@ export function superlogicaTools(client: SuperlogicaClient): ToolDefinition[] {
   return SUPERLOGICA_TOOLS.map((spec) => ({
     name: spec.name,
     title: spec.title,
-    description: `[ERP Superlógica] ${spec.description}`,
+    description: spec.description,
     inputShape: spec.inputShape,
     run: (args) => client.get(spec.path, spec.toQuery ? spec.toQuery(args) : (args as QueryParams)),
   }));

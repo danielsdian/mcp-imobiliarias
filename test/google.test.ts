@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { GoogleContactsClient, simplificarContato } from "../src/google.js";
-import { googleContactsTools } from "../src/google-tools.js";
+import { GoogleContactsClient, simplificarContato } from "../src/google/client.js";
+import { googleContactsTools } from "../src/google/tools.js";
 
 const CFG = { clientId: "cid", clientSecret: "csecret", refreshToken: "rtoken", timeoutMs: 1_000 };
 
@@ -99,5 +99,32 @@ describe("ferramentas do Google Contatos", () => {
     expect(lista).toMatchObject({ total: 150, proximaPagina: "p2" });
     const det = (await tools.detalhar_contato_google.run({ id: "people/c123" })) as { nome: string };
     expect(det.nome).toBe("João Inquilino");
+  });
+});
+
+describe("servidor google-contatos", () => {
+  it("registra as 3 ferramentas, somente leitura", async () => {
+    const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+    const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+    const { createGoogleServer } = await import("../src/google/server.js");
+    const server = createGoogleServer(
+      { ...CFG, maxResponseChars: 60_000, maskSensitive: true },
+      googleFetch(),
+    );
+    const client = new Client({ name: "teste", version: "0.0.0" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "buscar_contatos_google",
+      "detalhar_contato_google",
+      "listar_contatos_google",
+    ]);
+    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+
+    const r = await client.callTool({ name: "buscar_contatos_google", arguments: { busca: "joão" } });
+    const text = (r.content as Array<{ text: string }>)[0].text;
+    expect(text).toContain("***.982.247-**");
+    expect(text).not.toContain("529.982.247-25");
   });
 });

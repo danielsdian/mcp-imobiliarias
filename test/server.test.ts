@@ -1,12 +1,13 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
-import { createServer, formatResult } from "../src/server.js";
-import { SUPERLOGICA_TOOLS as TOOLS, toSuperlogicaDate } from "../src/tools.js";
-import { mockFetch, TEST_CONFIG } from "./helpers.js";
+import { formatResult } from "../src/core/server.js";
+import { createErpServer } from "../src/erp/server.js";
+import { SUPERLOGICA_TOOLS as TOOLS, toSuperlogicaDate } from "../src/erp/tools.js";
+import { ERP_CONFIG, mockFetch } from "./helpers.js";
 
-async function connect(fetch: ReturnType<typeof mockFetch>, config = TEST_CONFIG) {
-  const server = createServer(config, fetch);
+async function connect(fetch: ReturnType<typeof mockFetch>, config = ERP_CONFIG) {
+  const server = createErpServer(config, fetch);
   const client = new Client({ name: "teste", version: "0.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);

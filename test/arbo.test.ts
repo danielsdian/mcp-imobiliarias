@@ -1,14 +1,14 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
-import { arboSearch, fotoUrls, resumirImovel } from "../src/arbo.js";
-import type { Config } from "../src/config.js";
-import type { FetchLike } from "../src/http.js";
-import { createServer } from "../src/server.js";
-import { FULL_CONFIG, routeFetch, TEST_CONFIG } from "./helpers.js";
+import type { FetchLike } from "../src/core/http.js";
+import { arboSearch, fotoUrls, resumirImovel } from "../src/crm/client.js";
+import type { CrmConfig } from "../src/crm/config.js";
+import { createCrmServer } from "../src/crm/server.js";
+import { CRM_CONFIG, routeFetch } from "./helpers.js";
 
-async function connect(fetch: FetchLike, config: Config = FULL_CONFIG) {
-  const server = createServer(config, fetch);
+async function connect(fetch: FetchLike, config: CrmConfig = CRM_CONFIG) {
+  const server = createCrmServer(config, fetch);
   const client = new Client({ name: "teste", version: "0.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -64,15 +64,17 @@ describe("funções auxiliares do CRM", () => {
 });
 
 describe("ferramentas do CRM", () => {
-  it("só aparecem quando há token do CRM", async () => {
-    const only = await connect(routeFetch([]), TEST_CONFIG);
-    const names = (await only.listTools()).tools.map((t) => t.name);
-    expect(names).toHaveLength(11);
-    expect(names.some((n) => n.endsWith("_crm"))).toBe(false);
+  it("liga só as ferramentas das APIs com token", async () => {
+    const soImoveis = await connect(routeFetch([]), { ...CRM_CONFIG, leadsToken: undefined });
+    const names = (await soImoveis.listTools()).tools.map((t) => t.name);
+    expect(names).toHaveLength(8);
+    expect(names).not.toContain("listar_leads_crm");
 
-    const full = await connect(routeFetch([]));
-    const all = (await full.listTools()).tools;
-    expect(all).toHaveLength(11 + 8 + 2 + 3);
+    const soLeads = await connect(routeFetch([]), { ...CRM_CONFIG, imoveisToken: undefined });
+    expect((await soLeads.listTools()).tools.map((t) => t.name).sort()).toEqual(["detalhar_lead_crm", "listar_leads_crm"]);
+
+    const all = (await (await connect(routeFetch([]))).listTools()).tools;
+    expect(all).toHaveLength(8 + 2);
     expect(all.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
   });
 

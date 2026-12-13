@@ -3,8 +3,8 @@
  */
 
 import { z } from "zod";
-import { type GoogleContactsClient, simplificarContato } from "./google.js";
-import type { ToolDefinition } from "./tools.js";
+import { type GoogleContactsClient, simplificarContato } from "./client.js";
+import type { ToolDefinition } from "../core/tool.js";
 
 export function googleContactsTools(client: GoogleContactsClient): ToolDefinition[] {
   return [
@@ -12,7 +12,7 @@ export function googleContactsTools(client: GoogleContactsClient): ToolDefinitio
       name: "buscar_contatos_google",
       title: "Buscar contatos no Google",
       description:
-        "[Google Contatos] Busca na agenda compartilhada da imobiliária por nome, telefone, e-mail ou empresa. " +
+        "Busca na agenda compartilhada da imobiliária por nome, telefone, e-mail ou empresa. " +
         "Útil para achar o telefone de um inquilino, proprietário ou fornecedor citado no ERP ou no CRM.",
       inputShape: {
         busca: z.string().min(1).max(200).describe("Nome, telefone, e-mail ou empresa."),
@@ -29,7 +29,7 @@ export function googleContactsTools(client: GoogleContactsClient): ToolDefinitio
       name: "listar_contatos_google",
       title: "Listar contatos do Google",
       description:
-        "[Google Contatos] Lista os contatos da agenda compartilhada, dos alterados mais recentemente para os mais antigos. " +
+        "Lista os contatos da agenda compartilhada, dos alterados mais recentemente para os mais antigos. " +
         "Use proximaPagina para continuar.",
       inputShape: {
         porPagina: z.number().int().min(1).max(200).optional().describe("Contatos por página (padrão 100)."),
@@ -50,7 +50,7 @@ export function googleContactsTools(client: GoogleContactsClient): ToolDefinitio
     {
       name: "detalhar_contato_google",
       title: "Detalhar contato do Google",
-      description: "[Google Contatos] Todos os dados de um contato, pelo id (\"people/...\") devolvido na busca.",
+      description: "Todos os dados de um contato, pelo id (\"people/...\") devolvido na busca.",
       inputShape: { id: z.string().regex(/^people\/[A-Za-z0-9_-]{1,128}$/).describe('Id no formato "people/c123..."') },
       run: async (a) => simplificarContato(await client.contato(a.id as string)),
     },

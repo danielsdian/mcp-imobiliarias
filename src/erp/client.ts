@@ -7,10 +7,10 @@
  */
 
 import type { SuperlogicaConfig } from "./config.js";
-import { ApiError, buildQuery, defaultFetch, type FetchLike, type QueryParams, getJson } from "./http.js";
+import { ApiError, buildQuery, defaultFetch, type FetchLike, type QueryParams, getJson } from "../core/http.js";
 
-export { buildQuery, type FetchLike, type QueryParams } from "./http.js";
-export { ApiError as SuperlogicaApiError } from "./http.js";
+export { buildQuery, type FetchLike, type QueryParams } from "../core/http.js";
+export { ApiError as SuperlogicaApiError } from "../core/http.js";
 
 /** Rotas GET confirmadas na especificação oficial (SwaggerHub, v1.0.0). */
 export const READ_ONLY_PATHS = [

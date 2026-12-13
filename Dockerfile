@@ -16,8 +16,8 @@ WORKDIR /app
 COPY --from=build /app/package*.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-# Caminho do ponto de entrada compilado (ajuste se o build gerar outro arquivo)
-ENV MCP_ENTRY=dist/index.js
+# Servidor a expor: dist/erp/index.js (padrão), dist/crm/index.js ou dist/google/index.js
+ENV MCP_ENTRY=dist/erp/index.js
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \

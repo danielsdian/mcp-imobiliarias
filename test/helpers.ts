@@ -1,5 +1,9 @@
 import { vi } from "vitest";
-import type { Config } from "../src/config.js";
+import type { CommonConfig } from "../src/core/config.js";
+import type { CrmConfig } from "../src/crm/config.js";
+import type { ErpConfig } from "../src/erp/config.js";
+
+export const COMMON: CommonConfig = { timeoutMs: 1_000, maxResponseChars: 60_000, maskSensitive: true };
 
 export const SL = {
   appToken: "app-token-de-teste",
@@ -7,22 +11,14 @@ export const SL = {
   baseUrl: "https://api.exemplo.test/imobiliaria/api",
 };
 
-export const TEST_CONFIG: Config = {
-  superlogica: SL,
-  timeoutMs: 1_000,
-  maxResponseChars: 60_000,
-  maskSensitive: true,
-};
+export const ERP_CONFIG: ErpConfig = { ...COMMON, ...SL };
 
-export const FULL_CONFIG: Config = {
-  ...TEST_CONFIG,
-  arbo: {
-    imoveisToken: "arbo-imoveis-token",
-    leadsToken: "arbo-leads-token",
-    imoveisBaseUrl: "https://arbo.exemplo.test/api",
-    leadsBaseUrl: "https://leads.exemplo.test/production",
-  },
-  google: { clientId: "cid", clientSecret: "csecret", refreshToken: "rtoken" },
+export const CRM_CONFIG: CrmConfig = {
+  ...COMMON,
+  imoveisToken: "arbo-imoveis-token",
+  leadsToken: "arbo-leads-token",
+  imoveisBaseUrl: "https://arbo.exemplo.test/api",
+  leadsBaseUrl: "https://leads.exemplo.test/production",
 };
 
 export function mockFetch(body: unknown, init: { status?: number } = {}) {

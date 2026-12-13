@@ -1,47 +1,62 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, DEFAULT_ARBO_IMOVEIS_URL, DEFAULT_BASE_URL, loadConfig } from "../src/config.js";
+import { ConfigError, loadCommonConfig } from "../src/core/config.js";
+import { DEFAULT_ARBO_IMOVEIS_URL, loadCrmConfig } from "../src/crm/config.js";
+import { DEFAULT_BASE_URL, loadErpConfig } from "../src/erp/config.js";
+import { loadGoogleConfig } from "../src/google/config.js";
 
-const base = { SUPERLOGICA_APP_TOKEN: "a", SUPERLOGICA_ACCESS_TOKEN: "b" };
+const erp = { SUPERLOGICA_APP_TOKEN: "a", SUPERLOGICA_ACCESS_TOKEN: "b" };
 
-describe("loadConfig", () => {
+describe("configuração comum", () => {
   it("usa valores padrão", () => {
-    const c = loadConfig(base);
-    expect(c.superlogica?.baseUrl).toBe(DEFAULT_BASE_URL);
-    expect(c.arbo).toBeUndefined();
-    expect(c.google).toBeUndefined();
-    expect(c.maskSensitive).toBe(true);
-    expect(c.timeoutMs).toBe(20_000);
+    expect(loadCommonConfig({})).toEqual({ timeoutMs: 20_000, maxResponseChars: 60_000, maskSensitive: true });
   });
 
-  it("exige pelo menos uma fonte", () => {
-    expect(() => loadConfig({})).toThrow("Nenhuma fonte de dados");
+  it("aceita MCP_* e, por compatibilidade, SUPERLOGICA_*", () => {
+    expect(loadCommonConfig({ MCP_TIMEOUT_MS: "5000" }).timeoutMs).toBe(5000);
+    expect(loadCommonConfig({ SUPERLOGICA_MASK_SENSITIVE: "false" }).maskSensitive).toBe(false);
+    expect(loadCommonConfig({ MCP_MASK_SENSITIVE: "true", SUPERLOGICA_MASK_SENSITIVE: "false" }).maskSensitive).toBe(true);
   });
 
-  it("recusa grupos incompletos", () => {
-    expect(() => loadConfig({ SUPERLOGICA_APP_TOKEN: "a" })).toThrow("SUPERLOGICA_ACCESS_TOKEN");
-    expect(() => loadConfig({ ...base, GOOGLE_CLIENT_ID: "x" })).toThrow("GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN");
+  it("recusa números inválidos", () => {
+    expect(() => loadCommonConfig({ MCP_TIMEOUT_MS: "abc" })).toThrow(ConfigError);
+  });
+});
+
+describe("ERP", () => {
+  it("lê tokens e URL padrão", () => {
+    expect(loadErpConfig(erp)).toMatchObject({ appToken: "a", accessToken: "b", baseUrl: DEFAULT_BASE_URL });
   });
 
-  it("liga só o CRM quando só ele tem token", () => {
-    const c = loadConfig({ ARBO_IMOVEIS_TOKEN: "t" });
-    expect(c.superlogica).toBeUndefined();
-    expect(c.arbo).toMatchObject({ imoveisToken: "t", leadsToken: undefined, imoveisBaseUrl: DEFAULT_ARBO_IMOVEIS_URL });
+  it("exige os dois tokens", () => {
+    expect(() => loadErpConfig({})).toThrow("SUPERLOGICA_APP_TOKEN, SUPERLOGICA_ACCESS_TOKEN");
+    expect(() => loadErpConfig({ SUPERLOGICA_APP_TOKEN: "a" })).toThrow("SUPERLOGICA_ACCESS_TOKEN");
   });
 
-  it("liga o Google com as três variáveis", () => {
-    const c = loadConfig({ GOOGLE_CLIENT_ID: "i", GOOGLE_CLIENT_SECRET: "s", GOOGLE_REFRESH_TOKEN: "r" });
-    expect(c.google).toEqual({ clientId: "i", clientSecret: "s", refreshToken: "r" });
+  it("exige HTTPS e remove barra final", () => {
+    expect(() => loadErpConfig({ ...erp, SUPERLOGICA_BASE_URL: "http://x.test" })).toThrow("HTTPS");
+    expect(loadErpConfig({ ...erp, SUPERLOGICA_BASE_URL: "https://x.test/api/" }).baseUrl).toBe("https://x.test/api");
+  });
+});
+
+describe("CRM", () => {
+  it("aceita só um dos tokens", () => {
+    const c = loadCrmConfig({ ARBO_IMOVEIS_TOKEN: "t" });
+    expect(c).toMatchObject({ imoveisToken: "t", leadsToken: undefined, imoveisBaseUrl: DEFAULT_ARBO_IMOVEIS_URL });
   });
 
-  it("exige HTTPS e números válidos", () => {
-    expect(() => loadConfig({ ...base, SUPERLOGICA_BASE_URL: "http://x.test" })).toThrow("HTTPS");
-    expect(() => loadConfig({ ARBO_LEADS_TOKEN: "t", ARBO_LEADS_BASE_URL: "http://x.test" })).toThrow("HTTPS");
-    expect(() => loadConfig({ ...base, SUPERLOGICA_TIMEOUT_MS: "abc" })).toThrow(ConfigError);
+  it("exige pelo menos um token e HTTPS", () => {
+    expect(() => loadCrmConfig({})).toThrow("ARBO_IMOVEIS_TOKEN");
+    expect(() => loadCrmConfig({ ARBO_LEADS_TOKEN: "t", ARBO_LEADS_BASE_URL: "http://x.test" })).toThrow("HTTPS");
   });
+});
 
-  it("permite desligar a máscara e remove barra final da URL", () => {
-    const c = loadConfig({ ...base, SUPERLOGICA_MASK_SENSITIVE: "false", SUPERLOGICA_BASE_URL: "https://x.test/api/" });
-    expect(c.maskSensitive).toBe(false);
-    expect(c.superlogica?.baseUrl).toBe("https://x.test/api");
+describe("Google", () => {
+  it("exige as três variáveis", () => {
+    expect(loadGoogleConfig({ GOOGLE_CLIENT_ID: "i", GOOGLE_CLIENT_SECRET: "s", GOOGLE_REFRESH_TOKEN: "r" })).toMatchObject({
+      clientId: "i",
+      clientSecret: "s",
+      refreshToken: "r",
+    });
+    expect(() => loadGoogleConfig({ GOOGLE_CLIENT_ID: "x" })).toThrow("GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN");
   });
 });

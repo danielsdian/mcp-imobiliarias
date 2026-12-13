@@ -6,7 +6,7 @@ import {
   MASK,
   maskDocumentsInText,
   maskSensitive,
-} from "../src/mask.js";
+} from "../src/core/mask.js";
 
 // Números gerados apenas para teste (dígitos verificadores válidos, não pertencem a ninguém real conhecido).
 const CPF = "529.982.247-25";

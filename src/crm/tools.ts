@@ -3,8 +3,8 @@
  */
 
 import { z } from "zod";
-import { type ArboImoveisClient, type ArboLeadsClient, arboSearch, detalharImovel, resumirImovel } from "./arbo.js";
-import type { ToolDefinition } from "./tools.js";
+import { type ArboImoveisClient, type ArboLeadsClient, arboSearch, detalharImovel, resumirImovel } from "./client.js";
+import type { ToolDefinition } from "../core/tool.js";
 
 const page = z.number().int().positive().optional().describe("Página (começa em 1).");
 const perPage = z.number().int().min(1).max(100).optional().describe("Itens por página (máximo 100).");
@@ -32,7 +32,7 @@ export function arboImoveisTools(client: ArboImoveisClient): ToolDefinition[] {
       name: "buscar_imoveis_crm",
       title: "Buscar imóveis no CRM",
       description:
-        "[CRM Arbo] Busca imóveis no CRM, que tem descrições completas e fotos. Filtra por código, endereço, bairro, cidade, " +
+        "Busca imóveis no CRM, que tem descrições completas e fotos. Filtra por código, endereço, bairro, cidade, " +
         "condomínio, quartos, valores e texto da descrição. Devolve descrição resumida e até 3 URLs de fotos por imóvel; " +
         `use detalhar_imovel_crm para tudo. ${CRUZAR}`,
       inputShape: {
@@ -97,7 +97,7 @@ export function arboImoveisTools(client: ArboImoveisClient): ToolDefinition[] {
       name: "detalhar_imovel_crm",
       title: "Detalhar imóvel do CRM",
       description:
-        "[CRM Arbo] Todos os dados de um imóvel do CRM: descrição completa, características, valores, corretor e a lista " +
+        "Todos os dados de um imóvel do CRM: descrição completa, características, valores, corretor e a lista " +
         "completa de URLs das fotos (a principal primeiro).",
       inputShape: { id: idParam("ID do imóvel no CRM (o identificador usado na URL da API, normalmente ref_id ou id).") },
       run: async (a) => {
@@ -110,7 +110,7 @@ export function arboImoveisTools(client: ArboImoveisClient): ToolDefinition[] {
     {
       name: "listar_condominios_crm",
       title: "Listar condomínios do CRM",
-      description: "[CRM Arbo] Lista condomínios cadastrados no CRM (nome, endereço, descrição, características).",
+      description: "Lista condomínios cadastrados no CRM (nome, endereço, descrição, características).",
       inputShape: {
         nome: z.string().max(200).optional().describe("Nome do condomínio."),
         page,
@@ -128,28 +128,28 @@ export function arboImoveisTools(client: ArboImoveisClient): ToolDefinition[] {
     {
       name: "detalhar_condominio_crm",
       title: "Detalhar condomínio do CRM",
-      description: "[CRM Arbo] Todos os dados de um condomínio, com URLs das fotos.",
+      description: "Todos os dados de um condomínio, com URLs das fotos.",
       inputShape: { id: idParam("ID do condomínio no CRM.") },
       run: async (a) => detalharImovel((await client.condominio(a.id as string | number)) as Record<string, unknown>),
     },
     {
       name: "listar_tipos_imovel_crm",
       title: "Tipos de imóvel do CRM",
-      description: "[CRM Arbo] Lista os tipos de imóvel cadastrados (apartamento, casa, sala...).",
+      description: "Lista os tipos de imóvel cadastrados (apartamento, casa, sala...).",
       inputShape: {},
       run: () => client.tiposImovel(),
     },
     {
       name: "listar_cidades_crm",
       title: "Cidades do CRM",
-      description: "[CRM Arbo] Cidades com imóveis no CRM e a quantidade em cada uma.",
+      description: "Cidades com imóveis no CRM e a quantidade em cada uma.",
       inputShape: {},
       run: () => client.cidades(),
     },
     {
       name: "listar_bairros_crm",
       title: "Bairros do CRM",
-      description: "[CRM Arbo] Bairros com imóveis no CRM e a quantidade em cada um. Opcionalmente, só de uma cidade.",
+      description: "Bairros com imóveis no CRM e a quantidade em cada um. Opcionalmente, só de uma cidade.",
       inputShape: { cidade: z.string().min(1).max(100).optional().describe("Nome da cidade.") },
       run: (a) => client.bairros(a.cidade as string | undefined),
     },
@@ -157,7 +157,7 @@ export function arboImoveisTools(client: ArboImoveisClient): ToolDefinition[] {
       name: "detalhar_proprietario_crm",
       title: "Proprietário de um imóvel no CRM",
       description:
-        "[CRM Arbo] Dados de contato do proprietário de um imóvel (nome, e-mail, telefones). Use o prop_id do imóvel. " +
+        "Dados de contato do proprietário de um imóvel (nome, e-mail, telefones). Use o prop_id do imóvel. " +
         "CPF e RG vêm mascarados.",
       inputShape: { propId: idParam("prop_id do imóvel (campo prop_id em buscar/detalhar imóvel).") },
       run: (a) => client.proprietario(a.propId as string | number),
@@ -171,7 +171,7 @@ export function arboLeadsTools(client: ArboLeadsClient): ToolDefinition[] {
       name: "listar_leads_crm",
       title: "Listar leads do CRM",
       description:
-        "[CRM Arbo] Lista leads (interessados) do CRM com nome, contato, corretor responsável e status. " +
+        "Lista leads (interessados) do CRM com nome, contato, corretor responsável e status. " +
         "Filtra por nome, e-mail, telefone, corretor, status e ativo.",
       inputShape: {
         nome: z.string().max(200).optional(),
@@ -200,7 +200,7 @@ export function arboLeadsTools(client: ArboLeadsClient): ToolDefinition[] {
     {
       name: "detalhar_lead_crm",
       title: "Detalhar lead do CRM",
-      description: "[CRM Arbo] Todos os dados de um lead do CRM.",
+      description: "Todos os dados de um lead do CRM.",
       inputShape: { id: idParam("Código do lead.") },
       run: (a) => client.lead(a.id as string | number),
     },

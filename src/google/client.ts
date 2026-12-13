@@ -7,7 +7,7 @@
  */
 
 import type { GoogleConfig } from "./config.js";
-import { ApiError, buildQuery, defaultFetch, type FetchLike, getJson } from "./http.js";
+import { ApiError, buildQuery, defaultFetch, type FetchLike, getJson } from "../core/http.js";
 
 export const GOOGLE_SCOPE = "https://www.googleapis.com/auth/contacts.readonly";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";

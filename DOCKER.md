@@ -1,43 +1,115 @@
-# Rodar o MCP da Superlógica em Docker na VPS
+# Rodar em Docker (servidor remoto)
 
-O `Dockerfile` deste repositório compila o MCP (stdio) e o expõe em Streamable HTTP na
-porta 8080 com o `supergateway`, sem mudar o código do servidor.
+O [`Dockerfile`](Dockerfile) gera **uma imagem** com os três servidores. A variável `MCP_ENTRY` escolhe qual deles o container expõe, e o [`supergateway`](https://github.com/supercorp-ai/supergateway) faz a ponte de stdio para **Streamable HTTP** na porta `8080`, sem mudar o código. Assim o Claude (web, desktop e celular) pode usar cada servidor como **conector personalizado**.
 
-Na VPS, o serviço faz parte da stack em `/srv/stack` (app `apps/superlogica-mcp`), publicado
-pelo Traefik com HTTPS, segredo no caminho da URL, IPs da Anthropic e log de acesso desligado.
+| Servidor | `MCP_ENTRY` |
+| :---- | :---- |
+| `superlogica-erp` | `dist/erp/index.js` (padrão) |
+| `superlogica-crm` | `dist/crm/index.js` |
+| `google-contatos` | `dist/google/index.js` |
 
-## Ligar (com os tokens reais)
+- Endpoint MCP: `/mcp`; verificação de saúde: `/healthz`.
+- O container roda com o usuário `node` (sem privilégios) e não grava nada em disco.
+- Rode **um container por servidor**, cada um com só as próprias credenciais.
 
-```bash
-git clone <este repo> /srv/superlogica-imobiliarias-mcp
-nano /srv/mcp/.env     # tokens SOMENTE LEITURA (veja abaixo)
-cd /srv/stack && docker compose --profile superlogica-mcp up -d --build
-docker compose --profile superlogica-mcp logs -f
+> **Atenção:** a porta 8080 não tem autenticação. **Nunca** a exponha direto na internet. Coloque os containers atrás de um proxy reverso com HTTPS e controle de acesso (veja [Segurança](#segurança)).
+
+## Variáveis de ambiente
+
+Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em [`.env.example`](.env.example)):
+
+| Arquivo | Servidor | Variáveis |
+| :---- | :---- | :---- |
+| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` |
+| `env/crm.env` | `superlogica-crm` | `ARBO_IMOVEIS_TOKEN` e/ou `ARBO_LEADS_TOKEN` |
+| `env/google.env` | `google-contatos` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
+
+O `GOOGLE_REFRESH_TOKEN` é gerado **no seu computador** com `npm run google:auth` (precisa de navegador) e depois copiado para o servidor. Se você usa o [MCP oficial do Google](https://developers.google.com/people/v1/configure-mcp-server) para contatos, não suba o `google-contatos`.
+
+## Exemplo com Docker Compose e Traefik
+
+[Traefik](https://doc.traefik.io/traefik/) cuidando do HTTPS (Let's Encrypt), um domínio para os três servidores e um **segredo no caminho da URL** como controle de acesso mínimo. Troque `mcp.exemplo.com.br` pelo seu domínio e remova os serviços que não for usar.
+
+```yaml
+# compose.yaml
+x-mcp: &mcp
+  build: .
+  image: superlogica-imobiliarias-mcp:local
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  networks: [proxy]
+
+services:
+  superlogica-erp:
+    <<: *mcp
+    env_file: env/erp.env
+    environment: { MCP_ENTRY: dist/erp/index.js }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mcp-erp.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/erp`)
+      - traefik.http.routers.mcp-erp.entrypoints=websecure
+      - traefik.http.routers.mcp-erp.tls.certresolver=letsencrypt
+      - traefik.http.routers.mcp-erp.middlewares=mcp-erp-strip
+      - traefik.http.middlewares.mcp-erp-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/erp
+      - traefik.http.services.mcp-erp.loadbalancer.server.port=8080
+
+  superlogica-crm:
+    <<: *mcp
+    env_file: env/crm.env
+    environment: { MCP_ENTRY: dist/crm/index.js }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mcp-crm.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/crm`)
+      - traefik.http.routers.mcp-crm.entrypoints=websecure
+      - traefik.http.routers.mcp-crm.tls.certresolver=letsencrypt
+      - traefik.http.routers.mcp-crm.middlewares=mcp-crm-strip
+      - traefik.http.middlewares.mcp-crm-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/crm
+      - traefik.http.services.mcp-crm.loadbalancer.server.port=8080
+
+  google-contatos:
+    <<: *mcp
+    env_file: env/google.env
+    environment: { MCP_ENTRY: dist/google/index.js }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mcp-google.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${MCP_PATH_TOKEN}/google`)
+      - traefik.http.routers.mcp-google.entrypoints=websecure
+      - traefik.http.routers.mcp-google.tls.certresolver=letsencrypt
+      - traefik.http.routers.mcp-google.middlewares=mcp-google-strip
+      - traefik.http.middlewares.mcp-google-strip.stripprefix.prefixes=/${MCP_PATH_TOKEN}/google
+      - traefik.http.services.mcp-google.loadbalancer.server.port=8080
+
+networks:
+  proxy:
+    external: true
 ```
 
-Variáveis do `/srv/mcp/.env` (modelo completo em [`.env.example`](.env.example)).
-Cada fonte é opcional; o servidor só liga as ferramentas das fontes configuradas:
+Gere o segredo com `openssl rand -hex 32` e coloque `MCP_PATH_TOKEN=...` no `.env` da pasta do `compose.yaml` (o Compose usa esse arquivo para substituir `${MCP_PATH_TOKEN}` nos labels; ele **não** vai para dentro dos containers).
 
-| Fonte | Variáveis |
-|---|---|
-| ERP Superlógica | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` |
-| CRM: imóveis, condomínios, proprietários | `ARBO_IMOVEIS_TOKEN` |
-| CRM: leads | `ARBO_LEADS_TOKEN` |
-| Google Contatos | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
+```bash
+docker compose up -d --build
+docker compose logs -f    # cada servidor mostra "pronto (stdio, somente leitura)"
+```
 
-O `GOOGLE_REFRESH_TOKEN` é gerado **no seu computador** com `npm run google:auth` (precisa de navegador)
-e depois copiado para o `.env` da VPS. Deixe o arquivo com `chmod 600`.
+URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conector personalizado**), um conector por servidor:
 
-Depois de mudar o `.env`, recrie o container: `docker compose --profile superlogica-mcp up -d`.
-Os logs da inicialização mostram quais fontes foram ligadas (`Fontes: ERP, CRM imóveis, ...`).
-
-Para subir junto com o resto, adicione `superlogica-mcp` em `COMPOSE_PROFILES` no `/srv/stack/.env`.
-
-URL do conector no Claude (Configurações > Conectores > Adicionar conector personalizado):
-`https://mcp.exemplo.com.br/<SUPERLOGICA_MCP_PATH_TOKEN>/mcp`
-(o segredo está em `/srv/stack/.env`).
+```text
+https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/erp/mcp
+https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/crm/mcp
+https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/google/mcp
+```
 
 ## Operação
 
-- Atualizar: `git -C /srv/superlogica-imobiliarias-mcp pull && docker compose --profile superlogica-mcp up -d --build`
-- Trocar o segredo: novo valor em `SUPERLOGICA_MCP_PATH_TOKEN` (`openssl rand -hex 32`), `up -d`, e atualizar o conector.
+- **Atualizar:** `git pull && docker compose up -d --build`
+- **Trocar tokens:** edite o `env/<servidor>.env` e rode `docker compose up -d <servidor>` (recria só aquele container).
+- **Trocar o segredo da URL:** novo `MCP_PATH_TOKEN`, `docker compose up -d` e atualize os conectores no Claude.
+- **Migrando da versão 0.2 (um container só):** o antigo `dist/index.js` não existe mais. Troque o serviço único pelos três acima e divida o `.env` em `env/erp.env`, `env/crm.env` e `env/google.env`. Sem `MCP_ENTRY`, a imagem sobe o servidor do ERP.
+
+## Segurança
+
+- **O segredo no caminho é uma proteção mínima:** quem tiver a URL acessa os dados. Não compartilhe a URL, troque o segredo periodicamente e desligue o log de acesso do proxy (a URL com o segredo apareceria nele).
+- **Restrinja a origem** quando possível, por exemplo com uma allowlist de IPs no proxy liberando só os endereços de saída da Anthropic documentados para conectores.
+- **O plano é OAuth 2.1** no próprio servidor, como prevê a especificação do MCP (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
+- Revise o uso com o encarregado de LGPD antes de expor dados de clientes pela internet (veja [SECURITY.md](SECURITY.md#lgpd)).
