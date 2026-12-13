@@ -163,6 +163,29 @@ export function filtrarPor(data: unknown, campo: string, valor: unknown): unknow
   );
 }
 
+/** Campos de manutenção devolvidos por padrão (o resto é endereço completo, cartório e HTML). */
+export const CAMPOS_PRINCIPAIS_MANUTENCAO = [
+  "id_manutencao_man",
+  "st_identificador_man",
+  "id_imovel_imo",
+  "st_identificador_imo",
+  "st_endereco_imo",
+  "st_numero_imo",
+  "st_complemento_imo",
+  "st_bairro_imo",
+  "id_contrato_con",
+  "id_proprietario_imo",
+  "id_locatario_imo",
+  "st_descricao_man",
+  "st_categoria",
+  "fl_prioridade_man",
+  "fl_situacao_man",
+  "fl_desativada_man",
+  "dt_criacao_man",
+  "dt_atualizacao_man",
+  "nm_arquivos",
+];
+
 function pessoaTool(name: string, title: string, path: PessoaPath, quem: string, extra = ""): SuperlogicaToolSpec {
   return {
     name,
@@ -290,24 +313,36 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   {
     name: "listar_manutencoes",
     title: "Listar manutenções",
-    description: "Lista chamados de manutenção, filtrando por imóvel, contrato ou status.",
+    description:
+      "Lista chamados de manutenção, filtrando por imóvel, contrato, ID ou status. A API devolve todos os chamados " +
+      "de uma vez, então o conector filtra e pagina (20 por página). Por padrão vêm as colunas principais (imóvel, " +
+      "descrição, categoria, situação, datas e IDs de proprietário, inquilino e contrato); completo=true traz tudo.",
     path: "/manutencoes",
     inputShape: {
       id: id("ID de uma manutenção específica.").optional(),
       idImovel: id("ID do imóvel.").optional(),
       idContrato: id("ID do contrato.").optional(),
       status: z.string().min(1).max(50).optional().describe("Status da manutenção (valores definidos pela Superlógica)."),
-      ...pagination,
+      completo: z.boolean().optional().describe("Trazer todos os campos de cada chamado (padrão: só os principais)."),
+      pagina: z.number().int().positive().optional().describe("Página do resultado (começa em 1)."),
+      itensPorPagina: z.number().int().min(1).max(100).optional().describe("Chamados por página (padrão: 20)."),
     },
+    // Sempre a primeira página da API, com o máximo de itens: a paginação é feita no conector.
     toQuery: (a) => ({
       id: a.id as number | undefined,
       id_imovel_imo: a.idImovel as number | undefined,
       id_contrato_con: a.idContrato as number | undefined,
       comStatus: a.status as string | undefined,
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      pagina: 1,
+      itensPorPagina: 500,
     }),
-    transform: (data, a) => paginarLocalmente(data, a, 20),
+    transform: (data, a) => {
+      let out = filtrarPor(data, "id_manutencao_man", a.id);
+      out = filtrarPor(out, "id_imovel_imo", a.idImovel);
+      out = filtrarPor(out, "id_contrato_con", a.idContrato);
+      if (a.completo !== true) out = selecionarCampos(out, CAMPOS_PRINCIPAIS_MANUTENCAO);
+      return paginarLocalmente(out, a, 20);
+    },
   },
   {
     name: "listar_vistorias",
