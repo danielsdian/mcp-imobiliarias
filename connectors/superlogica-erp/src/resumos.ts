@@ -48,6 +48,15 @@ export function escalares(item: Registro): Registro {
   return out;
 }
 
+/**
+ * Links para as telas do ERP (só abrem para quem está logado no Superlógica). Montados aqui, sem
+ * chamar a API: a rota /contratos/imprimir gera o link, mas registra uma impressão no ERP.
+ */
+export function linkErp(baseUrl: string, tela: "imoveis" | "contratos" | "pessoas", id: unknown): string | undefined {
+  if (id === undefined || id === null || !/^\d+$/.test(String(id))) return undefined;
+  return `${baseUrl.replace(/\/api\/?$/, "")}/${tela}/id/${id}`;
+}
+
 const mesmo = (a: unknown, b: unknown) => a !== undefined && a !== null && String(a) === String(b);
 
 /** Datas da Superlógica (MM/DD/AAAA, às vezes com hora) em número comparável. */
@@ -127,15 +136,25 @@ function resumoContrato(c: Registro): Registro {
   return out;
 }
 
+/**
+ * Situação das manutenções: a Superlógica não documenta fl_situacao_man. Na API real, 6 é o código
+ * da grande maioria e parece "concluída"; por isso as demais aparecem como provavelmente em aberto.
+ */
+const SITUACAO_CONCLUIDA_PROVAVEL = "6";
+
 function resumoManutencoes(todas: Registro[], max: number) {
   const ativas = todas.filter((m) => String(m.fl_desativada_man ?? "0") !== "1");
   ativas.sort((a, b) => ordemData(b.dt_criacao_man) - ordemData(a.dt_criacao_man));
+  const resumir = (m: Registro) => ({ ...campos(m, CAMPOS_PRINCIPAIS_MANUTENCAO), st_descricao_man: resumirTexto(m.st_descricao_man) });
+  const emAberto = ativas.filter((m) => String(m.fl_situacao_man ?? "") !== SITUACAO_CONCLUIDA_PROVAVEL);
   return {
     total: ativas.length,
-    recentes: ativas.slice(0, max).map((m) => ({
-      ...campos(m, CAMPOS_PRINCIPAIS_MANUTENCAO),
-      st_descricao_man: resumirTexto(m.st_descricao_man),
-    })),
+    provavelmenteEmAberto: {
+      total: emAberto.length,
+      nota: "inferido: fl_situacao_man diferente de 6 (código não documentado pela Superlógica)",
+      itens: emAberto.slice(0, max).map(resumir),
+    },
+    recentes: ativas.slice(0, max).map(resumir),
   };
 }
 
@@ -164,7 +183,7 @@ async function acharImovel(client: SuperlogicaClient, args: Registro): Promise<{
   return exato ? { imovel: exato } : { candidatos: achados.slice(0, 5).map((i) => campos(i, CAMPOS_IMOVEL)) };
 }
 
-async function situacaoImovel(client: SuperlogicaClient, args: Registro): Promise<unknown> {
+async function situacaoImovel(client: SuperlogicaClient, baseUrl: string, args: Registro): Promise<unknown> {
   if (args.id === undefined && args.codigo === undefined) throw new Error("Informe o código do imóvel (ex.: AP0038) ou o ID.");
   const { imovel, candidatos } = await acharImovel(client, args);
   if (!imovel) {
@@ -222,9 +241,13 @@ async function situacaoImovel(client: SuperlogicaClient, args: Registro): Promis
     : undefined;
 
   return {
-    imovel: campos(imovel, CAMPOS_IMOVEL),
+    imovel: { ...campos(imovel, CAMPOS_IMOVEL), link_erp: linkErp(baseUrl, "imoveis", idImovel) },
     proprietarios,
-    contratoAtivo: Array.isArray(contratos) ? (contratoAtivo ? resumoContrato(contratoAtivo) : "nenhum contrato ativo") : contratos,
+    contratoAtivo: Array.isArray(contratos)
+      ? contratoAtivo
+        ? { ...resumoContrato(contratoAtivo), link_erp: linkErp(baseUrl, "contratos", contratoAtivo.id_contrato_con) }
+        : "nenhum contrato ativo"
+      : contratos,
     ...(Array.isArray(contratos) && contratos.length > 1 ? { outrosContratosAtivos: contratos.slice(1).map(resumoContrato) } : {}),
     cobrancasPendentes: cobrancas,
     repassesPendentes: repasses,
@@ -272,7 +295,7 @@ async function contratosDa(client: SuperlogicaClient, filtro: QueryParams, idPes
   return { total: itens.length, itens };
 }
 
-async function situacaoPessoa(client: SuperlogicaClient, args: Registro): Promise<unknown> {
+async function situacaoPessoa(client: SuperlogicaClient, baseUrl: string, args: Registro): Promise<unknown> {
   if (args.id === undefined && args.cpfCnpj === undefined && args.nome === undefined) {
     throw new Error("Informe o nome, o CPF/CNPJ ou o ID da pessoa (id_pessoa_pes).");
   }
@@ -315,7 +338,7 @@ async function situacaoPessoa(client: SuperlogicaClient, args: Registro): Promis
   ]);
 
   return {
-    pessoa: campos(pessoa, CAMPOS_PESSOA),
+    pessoa: { ...campos(pessoa, CAMPOS_PESSOA), link_erp: linkErp(baseUrl, "pessoas", idPessoa) },
     contratosComoInquilino: comoInquilino,
     contratosComoProprietario: comoProprietario,
     imoveisComoProprietario: imoveis,
@@ -335,15 +358,15 @@ const maxItens = z
 /** Rotas usadas pelos resumos (todas GET e todas em READ_ONLY_PATHS); serve de documentação e para testes. */
 export const ROTAS_RESUMOS: readonly ReadOnlyPath[] = ["/imoveis", "/pessoas", "/contratos", "/cobrancas", "/imoveisdespesa", "/manutencoes", "/vistorias"];
 
-export function resumoTools(client: SuperlogicaClient): ToolDefinition[] {
+export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDefinition[] {
   return [
     {
       name: "situacao_imovel",
       title: "Situação de um imóvel",
       description:
         "Resumo de um imóvel numa chamada só: dados do imóvel e proprietários, contrato ativo com inquilinos, " +
-        "cobranças pendentes do contrato, repasses ainda não feitos, as manutenções mais recentes e a última " +
-        "vistoria. Informe o código usado na imobiliária (ex.: AP0038) ou o ID. Use para perguntas como " +
+        "cobranças pendentes do contrato, repasses ainda não feitos, manutenções (as recentes e as provavelmente em " +
+        "aberto) e a última vistoria, com links para as telas do ERP (abrem só para quem está logado). Informe o código usado na imobiliária (ex.: AP0038) ou o ID. Use para perguntas como " +
         "\"como está o AP0038?\"; para detalhes, siga com as ferramentas específicas. CPF/CNPJ vem mascarado.",
       inputShape: {
         codigo: z
@@ -354,7 +377,7 @@ export function resumoTools(client: SuperlogicaClient): ToolDefinition[] {
         id: z.number().int().positive().optional().describe("ID do imóvel (id_imovel_imo)."),
         maxItens,
       },
-      run: (args) => situacaoImovel(client, args),
+      run: (args) => situacaoImovel(client, baseUrl, args),
     },
     {
       name: "situacao_pessoa",
@@ -375,7 +398,7 @@ export function resumoTools(client: SuperlogicaClient): ToolDefinition[] {
         incluirEncerrados: z.boolean().optional().describe("Incluir contratos encerrados (padrão: só ativos)."),
         maxItens,
       },
-      run: (args) => situacaoPessoa(client, args),
+      run: (args) => situacaoPessoa(client, baseUrl, args),
     },
   ];
 }

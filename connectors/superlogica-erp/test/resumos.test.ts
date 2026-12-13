@@ -4,7 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 import { READ_ONLY_PATHS } from "../src/client.js";
-import { ROTAS_RESUMOS, ordemData } from "../src/resumos.js";
+import { ROTAS_RESUMOS, linkErp, ordemData } from "../src/resumos.js";
 import { createErpServer } from "../src/server.js";
 import { routeFetch } from "../../../test-utils/helpers.js";
 import { ERP_CONFIG } from "./fixtures.js";
@@ -48,8 +48,8 @@ const CONTRATO = {
   inquilinos: [{ id_pessoa_pes: "744", id_sacado_sac: "772", st_nomeinquilino: "Inquilino Exemplo", st_cnpj_pes: CPF, st_rg_pes: "123" }],
 };
 const MANUTENCOES = [
-  { id_manutencao_man: "1", id_imovel_imo: "183", st_descricao_man: "x".repeat(500), dt_criacao_man: "01/10/2026", fl_desativada_man: "0" },
-  { id_manutencao_man: "2", id_imovel_imo: "183", st_descricao_man: "mais nova", dt_criacao_man: "11/02/2026", fl_desativada_man: "0" },
+  { id_manutencao_man: "1", id_imovel_imo: "183", st_descricao_man: "x".repeat(500), dt_criacao_man: "01/10/2026", fl_desativada_man: "0", fl_situacao_man: "1" },
+  { id_manutencao_man: "2", id_imovel_imo: "183", st_descricao_man: "mais nova", dt_criacao_man: "11/02/2026", fl_desativada_man: "0", fl_situacao_man: "6" },
   { id_manutencao_man: "3", id_imovel_imo: "183", st_descricao_man: "desativada", dt_criacao_man: "12/01/2026", fl_desativada_man: "1" },
   { id_manutencao_man: "4", id_imovel_imo: "999", st_descricao_man: "outro imóvel", dt_criacao_man: "12/05/2026", fl_desativada_man: "0" },
 ];
@@ -99,6 +99,12 @@ describe("situacao_imovel", () => {
     expect(s.manutencoes.total).toBe(2);
     expect(s.manutencoes.recentes.map((m: { id_manutencao_man: string }) => m.id_manutencao_man)).toEqual(["2", "1"]);
     expect(s.manutencoes.recentes[1].st_descricao_man.length).toBeLessThan(310);
+    // Situação 6 parece "concluída" na API real: as demais aparecem como provavelmente em aberto.
+    expect(s.manutencoes.provavelmenteEmAberto.total).toBe(1);
+    expect(s.manutencoes.provavelmenteEmAberto.itens[0].id_manutencao_man).toBe("1");
+    // Links montados sem chamar a API (a rota de impressão registra uma impressão no ERP).
+    expect(s.imovel.link_erp).toBe("https://api.exemplo.test/imobiliaria/imoveis/id/183");
+    expect(s.contratoAtivo.link_erp).toBe("https://api.exemplo.test/imobiliaria/contratos/id/348");
     expect(s.ultimaVistoria).toMatchObject({ id_vistoria_vis: "11", st_vistoriador: "Vistoriador" });
 
     // Nenhum documento sem máscara.
@@ -171,7 +177,7 @@ describe("situacao_pessoa", () => {
     const client = await connect(fetch);
     const r = await client.callTool({ name: "situacao_pessoa", arguments: { cpfCnpj: "529.982.247-25" } });
     const s = json(r);
-    expect(s.pessoa).toMatchObject({ id_pessoa_pes: "35", st_celular_pes: "11900000000" });
+    expect(s.pessoa).toMatchObject({ id_pessoa_pes: "35", st_celular_pes: "11900000000", link_erp: "https://api.exemplo.test/imobiliaria/pessoas/id/35" });
     expect(s.contratosComoInquilino).toEqual({ total: 0 });
     // O contrato de outra pessoa (caso a API ignore o filtro) fica de fora.
     expect(s.contratosComoProprietario.itens.map((c: { id_contrato_con: string }) => c.id_contrato_con)).toEqual(["348"]);
@@ -215,6 +221,11 @@ describe("situacao_pessoa", () => {
 describe("auxiliares dos resumos", () => {
   it("só usam rotas da lista somente leitura", () => {
     for (const rota of ROTAS_RESUMOS) expect(READ_ONLY_PATHS).toContain(rota);
+  });
+
+  it("monta links do ERP só com IDs numéricos", () => {
+    expect(linkErp("https://apps.exemplo.test/imobiliaria/api", "pessoas", "35")).toBe("https://apps.exemplo.test/imobiliaria/pessoas/id/35");
+    expect(linkErp("https://apps.exemplo.test/imobiliaria/api/", "pessoas", "35/../x")).toBeUndefined();
   });
 
   it("ordena datas MM/DD/AAAA com ou sem hora", () => {

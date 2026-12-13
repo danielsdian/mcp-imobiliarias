@@ -22,7 +22,7 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike): McpSe
         "clientes e notas fiscais). Para uma visão geral de um imóvel ou de uma pessoa, comece por situacao_imovel ou " +
         "situacao_pessoa. CPF/CNPJ e dados bancários são mascarados. O código do imóvel na imobiliária (ex.: " +
         "AP0038) é o campo st_identificador_imo. Respostas grandes são truncadas: filtre e pagine.",
-      tools: [...superlogicaTools(client), ...resumoTools(client)],
+      tools: [...superlogicaTools(client), ...resumoTools(client, config.baseUrl)],
     },
     config,
   );
