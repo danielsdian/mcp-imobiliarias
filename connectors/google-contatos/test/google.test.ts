@@ -110,7 +110,7 @@ describe("servidor google-contatos", () => {
     const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
     const { createGoogleServer } = await import("../src/server.js");
     const server = createGoogleServer(
-      { ...CFG, maxResponseChars: 60_000, maskSensitive: true },
+      { ...CFG, maxResponseChars: 60_000, maskSensitive: true, escrita: false },
       googleFetch(),
     );
     const client = new Client({ name: "teste", version: "0.0.0" });

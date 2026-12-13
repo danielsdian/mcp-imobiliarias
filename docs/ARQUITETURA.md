@@ -31,7 +31,7 @@ Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. 
 | :---- | :---- |
 | Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
 | Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
-| Escrita futura isolada | Só o servidor do ERP vai ganhar ferramentas de escrita (fase 3); os demais continuam somente leitura |
+| Escrita isolada | A escrita fica restrita a conectores e variáveis próprios: hoje só o `google-contatos` (opcional); o ERP é a fase 3 |
 | Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
 
 O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
@@ -82,6 +82,8 @@ Próximos passos:
 4. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
 
 ## Fase 3 (planejada): acesso de escrita
+
+> **Google Contatos:** a escrita já existe no `google-contatos`, de forma opcional (`GOOGLE_CONTATOS_ESCRITA=true`), seguindo os itens 1 a 5 abaixo: ferramentas desligadas por padrão e token com escopo próprio, duas rotas fixas (criar e atualizar, sem exclusão), prévia com código de confirmação que expira se o contato mudar, `readOnlyHint: false`, esquemas zod com limites e uma linha de auditoria por gravação (no stderr, sem valores). Detalhes em [`connectors/google-contatos/README.md`](../connectors/google-contatos/README.md).
 
 O plano é, num futuro próximo, permitir que o Claude também **grave** no ERP (por exemplo, registrar uma manutenção ou atualizar um cadastro). Hoje nada disso existe: o cliente HTTP só tem `get()`. A escrita entra **só no servidor do ERP** (`superlogica-erp`), e só com estes cuidados:
 

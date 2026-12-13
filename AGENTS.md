@@ -18,7 +18,7 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 
 ## 2. Regras invioláveis
 
-1. **Somente leitura.** Nenhum cliente de dados pode ter método que não seja GET. Todo acesso HTTP de dados passa por `getJson()` em `packages/core/src/http.ts`. O único POST permitido é a troca do refresh token em `oauth2.googleapis.com` (`connectors/google-contatos/src/client.ts`), que não envia nem recebe dados de contatos. Escrita é uma fase futura e exige decisão explícita do mantenedor (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita)).
+1. **Somente leitura.** Nenhum cliente de dados pode ter método que não seja GET. Todo acesso HTTP de dados passa por `getJson()` em `packages/core/src/http.ts`. Exceções decididas pelo mantenedor: a troca do refresh token em `oauth2.googleapis.com` e a escrita opcional do Google Contatos (`connectors/google-contatos/src/escrita.ts`: criar e atualizar contatos, desligada por padrão, com prévia, código de confirmação e auditoria, sem exclusão). Qualquer outra escrita exige decisão explícita do mantenedor (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita)).
 2. **Rotas fixas.** Ferramentas chamam rotas declaradas no código. Nunca crie uma ferramenta que receba URL, caminho ou método vindos do modelo. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`).
 3. **Máscara LGPD sempre.** Toda resposta passa por `formatResult()` → `maskSensitive()`. Ao adicionar uma fonte com campos sensíveis novos, estenda `packages/core/src/mask.ts` e os testes de `packages/core/test/mask.test.ts`.
 4. **Sem segredos no repositório.** Credenciais só por variáveis de ambiente (veja `.env.example`). Não leia `.env` nem `claude_desktop_config.json`. Nunca escreva tokens reais em testes, exemplos ou commits.
@@ -29,7 +29,7 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 ## 3. Documentação das APIs (consulte, não adivinhe)
 
 - ERP: [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) e a API Financeiro (`api.superlogica.net/v2/financeiro`, mesmos tokens). Datas da API sempre em **MM/DD/AAAA**: DD/MM dá erro 500 (as ferramentas convertem com `toSuperlogicaDate()`). Algumas rotas ignoram `itensPorPagina` (ex.: `/caixa`): pagine no conector com `transform`.
-- Google Contatos: [People API](https://developers.google.com/people/api/rest), escopo `contacts.readonly`. O [MCP oficial](https://developers.google.com/people/v1/configure-mcp-server) só busca contatos; o conector próprio existe para listar a agenda e compará-la com o ERP. Não recrie um conector para algo que já tem MCP oficial adequado.
+- Google Contatos: [People API](https://developers.google.com/people/api/rest), escopo `contacts.readonly` (`contacts` só com a escrita ligada). O [MCP oficial](https://developers.google.com/people/v1/configure-mcp-server) só busca contatos; o conector próprio existe para listar a agenda, compará-la com o ERP e corrigi-la. Não recrie um conector para algo que já tem MCP oficial adequado.
 - MCP: [modelcontextprotocol.io](https://modelcontextprotocol.io) e o SDK `@modelcontextprotocol/sdk`.
 
 ## 4. Como adicionar uma ferramenta

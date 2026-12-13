@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
- * Cliente somente leitura do Google Contatos (People API), escopo
- * https://www.googleapis.com/auth/contacts.readonly.
+ * Cliente de leitura do Google Contatos (People API). Basta o escopo
+ * https://www.googleapis.com/auth/contacts.readonly; a escrita opcional fica em
+ * escrita.ts e exige o escopo .../auth/contacts.
  *
  * Autenticação: refresh token OAuth da conta Google, obtido uma vez com
  * `npm run google:auth`. O access token fica só em memória.
@@ -15,8 +16,13 @@ import type { GoogleConfig } from "./config.js";
 import { ApiError, buildQuery, defaultFetch, type FetchLike, getJson } from "@mcp-imobiliarias/core/http.js";
 
 export const GOOGLE_SCOPE = "https://www.googleapis.com/auth/contacts.readonly";
+/** Escopo de leitura e escrita, pedido só quando a escrita está ligada (GOOGLE_CONTATOS_ESCRITA). */
+export const GOOGLE_SCOPE_ESCRITA = "https://www.googleapis.com/auth/contacts";
+export const PEOPLE_BASE_URL = "https://people.googleapis.com/v1";
+/** Formato do resourceName de um contato: validado antes de entrar no caminho da URL. */
+export const RESOURCE_NAME = /^people\/[A-Za-z0-9_-]{1,128}$/;
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const PEOPLE_URL = "https://people.googleapis.com/v1";
+const PEOPLE_URL = PEOPLE_BASE_URL;
 const SERVICE = "O Google Contatos";
 
 export const PERSON_FIELDS = [
@@ -44,7 +50,12 @@ export class GoogleContactsClient {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Troca o refresh token por um access token (único POST do projeto, só para o OAuth do Google). */
+  /** Header de autorização com um access token válido (usado também pela escrita). */
+  async autorizacao(): Promise<Record<string, string>> {
+    return { Authorization: `Bearer ${await this.token()}` };
+  }
+
+  /** Troca o refresh token por um access token (POST numa URL fixa do OAuth do Google). */
   private async token(): Promise<string> {
     if (this.accessToken && this.now() < this.expiresAt - 60_000) return this.accessToken;
 
@@ -126,10 +137,18 @@ export class GoogleContactsClient {
   }
 
   contato(resourceName: string): Promise<unknown> {
-    if (!/^people\/[A-Za-z0-9_-]{1,128}$/.test(resourceName)) {
+    if (!RESOURCE_NAME.test(resourceName)) {
       throw new ApiError(`resourceName inválido: "${resourceName}". Use o valor "people/..." devolvido pela busca.`);
     }
     return this.get(`/${resourceName}`, { personFields: PERSON_FIELDS });
+  }
+
+  /** Lê só os campos que a escrita altera, com o etag (exigido pelo Google para atualizar). */
+  contatoParaEdicao(resourceName: string): Promise<unknown> {
+    if (!RESOURCE_NAME.test(resourceName)) {
+      throw new ApiError(`resourceName inválido: "${resourceName}". Use o valor "people/..." devolvido pela busca.`);
+    }
+    return this.get(`/${resourceName}`, { personFields: "names,phoneNumbers,emailAddresses,organizations" });
   }
 }
 

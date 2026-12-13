@@ -4,7 +4,6 @@ Intenções para os próximos meses. É uma declaração de intenção, não uma
 
 ## Planejado
 
-- **Google Contatos:** gravar no Google, uma pessoa por vez e só depois de confirmação, as correções apontadas por `comparar_contatos_erp_google` (exige escopo `contacts` e decisão do mantenedor sobre a regra de somente leitura).
 - **WhatsApp:** transcrição de áudios e um modo local (stdio) para o Claude Desktop.
 - **Mais dados do ERP** (no conector `superlogica-erp`), sempre somente leitura: rotas que devolvem documento em vez de JSON (contrato para impressão, PDF do laudo de vistoria, recibo de despesa), se a API der um link em vez do arquivo. O código de barras de despesa fica de fora de propósito: é dado de pagamento.
 - **Resumo do DRE** (no `superlogica-erp`): o relatório 111A (Demonstrativo de Receitas e Despesas) volta vazio pela API, então o conector calcularia o resultado do período a partir do plano de contas e das contas a pagar e cobranças por categoria. A outra saída é a Superlógica informar o parâmetro de exportação do relatório.

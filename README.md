@@ -17,12 +17,12 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
 | [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais) | 36 | ✅ Disponível |
-| [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API): busca e listagem da agenda e relatório de divergências com o cadastro do ERP | 4 | 🧪 Novo |
+| [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API): busca e listagem da agenda, relatório de divergências com o cadastro do ERP e, opcionalmente, criação e correção de contatos com confirmação | 4 (+2 com escrita) | 🧪 Novo |
 | [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê | 4 | ✅ Disponível (só servidor remoto; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
 
 ### 👥 Por que um conector próprio para o Google Contatos
 
-O Google tem um [servidor MCP oficial da People API](https://developers.google.com/people/v1/configure-mcp-server), mas ele só **busca** contatos (`search_contacts`), com escopo somente leitura. Não lista a agenda inteira, não compara com outro sistema e não mascara documentos. O conector [`google-contatos`](connectors/google-contatos/README.md) lê a agenda completa e compara com o cadastro do ERP, que costuma estar mais atualizado. Como o WhatsApp do celular usa a agenda do Google, alinhar os dois corrige também os nomes no WhatsApp.
+O Google tem um [servidor MCP oficial da People API](https://developers.google.com/people/v1/configure-mcp-server), mas ele só **busca** contatos (`search_contacts`), com escopo somente leitura. Não lista a agenda inteira, não compara com outro sistema e não mascara documentos. O conector [`google-contatos`](connectors/google-contatos/README.md) lê a agenda completa, compara com o cadastro do ERP, que costuma estar mais atualizado, e, se você ligar a escrita, corrige os contatos no Google depois da sua confirmação, um por vez. Como o WhatsApp do celular usa a agenda do Google, alinhar os dois corrige também os nomes no WhatsApp.
 
 **Por que separados?** Cada sistema tem tokens, permissões e ritmo de mudança próprios. Separados, um token com problema não derruba os outros, dá para ligar e desligar cada sistema no Claude, e a futura escrita no ERP fica isolada num conector só (veja o [Roadmap](ROADMAP.md)).
 
@@ -83,7 +83,7 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ## 🔒 Segurança e LGPD
 
-- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código.
+- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. A única exceção é a escrita opcional do Google Contatos (criar e corrigir contatos), desligada por padrão e sempre com prévia e confirmação.
 - **Máscara antes de chegar ao Claude**, em todos os servidores:
   - **CPF e CNPJ** em campos próprios e no meio de textos livres. Ex.: `529.982.247-25` vira `***.982.247-**`.
   - **RG** e outros documentos.

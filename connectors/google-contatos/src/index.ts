@@ -5,4 +5,11 @@ import { runStdio } from "@mcp-imobiliarias/core/stdio.js";
 import { loadGoogleConfig } from "./config.js";
 import { createGoogleServer, GOOGLE_SERVER_NAME } from "./server.js";
 
-runStdio(GOOGLE_SERVER_NAME, () => ({ server: createGoogleServer(loadGoogleConfig()), summary: "" }));
+runStdio(GOOGLE_SERVER_NAME, () => {
+  const config = loadGoogleConfig();
+  return {
+    server: createGoogleServer(config),
+    modo: config.escrita ? "leitura e escrita com confirmação" : undefined,
+    summary: config.escrita ? "Escrita no Google ligada por GOOGLE_CONTATOS_ESCRITA." : "",
+  };
+});

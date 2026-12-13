@@ -8,13 +8,19 @@
  *
  * Abre um servidor temporário em 127.0.0.1, você autoriza no navegador com a conta
  * Google dos contatos e o refresh token é exibido no terminal. Nada é salvo em disco.
- * O escopo pedido é só leitura de contatos.
+ * O escopo pedido é só leitura de contatos. Com --escrita, pede também escrita
+ * (necessário para GOOGLE_CONTATOS_ESCRITA=true):
+ *
+ *   npm run google:auth -- --escrita
  */
 
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { GOOGLE_SCOPE } from "./client.js";
+import { GOOGLE_SCOPE, GOOGLE_SCOPE_ESCRITA } from "./client.js";
+
+const escrita = process.argv.includes("--escrita");
+const scope = escrita ? GOOGLE_SCOPE_ESCRITA : GOOGLE_SCOPE;
 
 const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
@@ -63,7 +69,9 @@ const server = createServer(async (req, res) => {
   } else {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }).end("Pronto! Pode fechar esta aba e voltar ao terminal.");
     console.log("\nGOOGLE_REFRESH_TOKEN=" + data.refresh_token);
-    console.log("\nGuarde esse valor como segredo (não faça commit). Ele dá acesso de leitura aos contatos.");
+    console.log(
+      `\nGuarde esse valor como segredo (não faça commit). Ele dá acesso de ${escrita ? "leitura e escrita" : "leitura"} aos contatos.`,
+    );
   }
   server.close();
 });
@@ -78,7 +86,7 @@ server.listen(0, "127.0.0.1", () => {
     client_id: clientId,
     redirect_uri: redirectUri(),
     response_type: "code",
-    scope: GOOGLE_SCOPE,
+    scope,
     access_type: "offline",
     prompt: "consent",
     state,

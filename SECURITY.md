@@ -26,7 +26,7 @@ Inclua, se possível: a versão ou commit, a ferramenta afetada, os passos para 
 
 ## O que conta como vulnerabilidade
 
-- Qualquer caminho que permita **escrever** em uma das fontes (o projeto é somente leitura).
+- Qualquer caminho que permita **escrever** em uma das fontes (o projeto é somente leitura), ou que permita à escrita opcional do Google Contatos gravar sem a prévia e o código de confirmação, apagar contatos ou alterar outros campos.
 - Qualquer forma de fazer o servidor chamar **outra rota ou outro host** além dos declarados no código.
 - **Vazamento** de tokens em respostas, mensagens de erro ou logs.
 - **Falhas na máscara** de CPF/CNPJ, RG ou dados bancários.

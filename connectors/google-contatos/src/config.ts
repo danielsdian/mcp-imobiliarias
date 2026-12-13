@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
-import { type CommonConfig, type Env, loadCommonConfig, required } from "@mcp-imobiliarias/core/config.js";
+import { ConfigError, type CommonConfig, type Env, loadCommonConfig, required } from "@mcp-imobiliarias/core/config.js";
 
 export interface GoogleConfig {
   clientId: string;
@@ -8,7 +8,18 @@ export interface GoogleConfig {
   refreshToken: string;
 }
 
-export type GoogleServerConfig = CommonConfig & GoogleConfig;
+export type GoogleServerConfig = CommonConfig &
+  GoogleConfig & {
+    /** Liga as ferramentas de criar e atualizar contatos (GOOGLE_CONTATOS_ESCRITA). Desligado por padrão. */
+    escrita: boolean;
+  };
+
+function parseEscrita(raw: string | undefined): boolean {
+  const v = raw?.trim().toLowerCase() ?? "";
+  if (["", "0", "false", "nao", "não", "no", "off"].includes(v)) return false;
+  if (["1", "true", "sim", "yes", "on"].includes(v)) return true;
+  throw new ConfigError(`GOOGLE_CONTATOS_ESCRITA deve ser true ou false (recebido: "${raw}").`);
+}
 
 export function loadGoogleConfig(env: Env = process.env): GoogleServerConfig {
   const [clientId, clientSecret, refreshToken] = required(env, "Google Contatos", [
@@ -16,5 +27,11 @@ export function loadGoogleConfig(env: Env = process.env): GoogleServerConfig {
     "GOOGLE_CLIENT_SECRET",
     "GOOGLE_REFRESH_TOKEN",
   ]);
-  return { ...loadCommonConfig(env), clientId, clientSecret, refreshToken };
+  return {
+    ...loadCommonConfig(env),
+    clientId,
+    clientSecret,
+    refreshToken,
+    escrita: parseEscrita(env.GOOGLE_CONTATOS_ESCRITA),
+  };
 }

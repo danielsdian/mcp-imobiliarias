@@ -1,6 +1,6 @@
 # 👥 Conector MCP: Google Contatos
 
-Servidor MCP **somente leitura** para a agenda do Google Contatos (People API, escopo `contacts.readonly`). Funciona com conta Gmail comum ou Google Workspace. Além de buscar e listar, compara a agenda com o cadastro do ERP e aponta o que falta ou está diferente no Google. Como o WhatsApp do celular usa os contatos do Google, alinhar a agenda corrige também os nomes no WhatsApp.
+Servidor MCP para a agenda do Google Contatos (People API). Funciona com conta Gmail comum ou Google Workspace. Por padrão é **somente leitura** (escopo `contacts.readonly`): busca, lista e compara a agenda com o cadastro do ERP, apontando o que falta ou está diferente no Google. Com a [escrita ligada](#-escrita-opcional), também cria e corrige contatos, sempre com prévia e confirmação. Como o WhatsApp do celular usa os contatos do Google, alinhar a agenda corrige também os nomes no WhatsApp.
 
 - **Pacote:** `@mcp-imobiliarias/google-contatos`
 - **Entrada:** `connectors/google-contatos/dist/index.js`
@@ -14,6 +14,8 @@ Servidor MCP **somente leitura** para a agenda do Google Contatos (People API, e
 | `listar_contatos_google` | Lista a agenda, dos alterados mais recentemente para os mais antigos |
 | `detalhar_contato_google` | Todos os dados de um contato |
 | `comparar_contatos_erp_google` | Relatório de divergências entre as pessoas do ERP e a agenda do Google |
+| `atualizar_contato_google` | Só com escrita ligada: troca o nome e adiciona ou remove telefones e e-mails de um contato, com prévia e confirmação |
+| `criar_contato_google` | Só com escrita ligada: cria um contato com nome, telefones e e-mails, com prévia e confirmação |
 
 ### Comparar com o ERP
 
@@ -27,9 +29,25 @@ Com os conectores `superlogica-erp` e `google-contatos` ligados, peça ao Claude
 
 Os telefones são comparados sem formatação, com ou sem `+55`, com ou sem zero de tronco e com ou sem o nono dígito do celular: `(19) 9999-0000`, `+55 19 99999-0000` e `019 99999 0000` são o mesmo número. Telefones e e-mails que só existem no Google aparecem à parte (podem ser números antigos ou pessoais).
 
-O conector **não altera nada**: as correções são feitas por você no Google Contatos (ou pelo celular), a partir do relatório. A gravação no Google depois de confirmação está no [Roadmap](../../ROADMAP.md).
+A comparação **não altera nada**. Para corrigir, faça à mão no Google Contatos (ou no celular) ou ligue a [escrita](#-escrita-opcional) e peça ao Claude para aplicar as correções, uma pessoa por vez.
 
 > **Por que não o MCP oficial?** O Google oferece um [servidor MCP remoto da People API](https://developers.google.com/people/v1/configure-mcp-server), que também aceita conta Gmail, mas só **busca** contatos (`search_contacts`). Ele não lista a agenda inteira, não compara com o ERP nem mascara documentos. Se a busca bastar, ele dispensa servidor próprio.
+
+## 📝 Escrita (opcional)
+
+Desligada por padrão. Para ligar:
+
+1. No app OAuth, em **Acesso a dados**, adicione também o escopo `.../auth/contacts` (leitura e escrita).
+2. Gere um refresh token com esse escopo: `npm run google:auth -- --escrita`. O token antigo, só de leitura, não serve para gravar.
+3. Ponha `GOOGLE_CONTATOS_ESCRITA=true` na configuração e reinicie o conector. O log de início mostra "leitura e escrita com confirmação".
+
+Como funciona:
+
+- **Só criar e atualizar.** Não há ferramenta para apagar contatos. A atualização mexe só em nome, telefones e e-mails; o resto do contato (endereço, aniversário, observações, foto) fica como está.
+- **Prévia e confirmação.** A primeira chamada só lê o contato e devolve o antes e o depois, com um código. O Claude mostra a prévia e só grava se você aprovar, chamando de novo com o código. Se o contato mudar no Google entre a prévia e a confirmação, ou se o pedido for diferente da prévia, o código não vale mais e nada é gravado.
+- **Aprovação no Claude.** As duas ferramentas são marcadas como de escrita (`readOnlyHint: false`), então o Claude pede sua autorização antes de usá-las, além da confirmação da prévia.
+- **Auditoria.** Cada gravação deixa no log do conector (stderr) uma linha com data, ação, id do contato e os campos alterados, sem os valores.
+- **Telefones** novos são gravados em E.164 (`+5519999990000`); um número que já está no contato, mesmo em outro formato ou sem o nono dígito, não é duplicado.
 
 ## 🔑 Configuração (uma vez)
 
@@ -60,7 +78,8 @@ Para revogar o acesso a qualquer momento: [myaccount.google.com/permissions](htt
 | :---- | :---- | :---- |
 | `GOOGLE_CLIENT_ID` | | Client ID OAuth (App para computador) |
 | `GOOGLE_CLIENT_SECRET` | | Client secret OAuth |
-| `GOOGLE_REFRESH_TOKEN` | | Gerado com `npm run google:auth` |
+| `GOOGLE_REFRESH_TOKEN` | | Gerado com `npm run google:auth` (ou `npm run google:auth -- --escrita` para gravar) |
+| `GOOGLE_CONTATOS_ESCRITA` | `false` | `true` liga `criar_contato_google` e `atualizar_contato_google` (exige token com escopo de escrita) |
 | `MCP_TIMEOUT_MS` | `20000` | Tempo máximo de espera por resposta |
 | `MCP_MAX_RESPONSE_CHARS` | `60000` | Tamanho máximo da resposta; acima disso é truncada com aviso |
 | `MCP_MASK_SENSITIVE` | `true` | Mascara CPF/CNPJ e dados bancários |
@@ -89,6 +108,6 @@ Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/google-
 
 ## 🔒 Segurança
 
-Somente leitura (escopo `contacts.readonly`; o único POST é a troca do refresh token por um access token, que fica só em memória), com máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
+Somente leitura por padrão (escopo `contacts.readonly`; o único POST é a troca do refresh token por um access token, que fica só em memória). A escrita opcional usa só duas rotas fixas (`people:createContact` e `people/{id}:updateContact`), com prévia, confirmação e auditoria. Toda resposta passa pela máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
 
 [⬅️ Voltar ao catálogo de conectores](../../README.md)

@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { ToolDefinition } from "@mcp-imobiliarias/core/tool.js";
 import { type GoogleContactsClient, simplificarContato } from "./client.js";
 import { compararComErp, type PessoaErp } from "./comparacao.js";
+import type { GoogleContactsWriter, PedidoAtualizacao, PedidoCriacao } from "./escrita.js";
 
 /** Limites da comparação: pessoas por chamada e páginas de 1000 contatos lidas do Google. */
 export const MAX_PESSOAS_COMPARACAO = 500;
@@ -24,8 +25,8 @@ const pessoaErp = z.object({
   emails: z.array(z.string().max(200)).max(10).optional().describe("E-mails do ERP (st_email_pes)."),
 });
 
-export function googleContactsTools(client: GoogleContactsClient): ToolDefinition[] {
-  return [
+export function googleContactsTools(client: GoogleContactsClient, escrita?: GoogleContactsWriter): ToolDefinition[] {
+  const leitura: ToolDefinition[] = [
     {
       name: "buscar_contatos_google",
       title: "Buscar contatos no Google",
@@ -99,6 +100,64 @@ export function googleContactsTools(client: GoogleContactsClient): ToolDefinitio
           agendaLidaInteira: agenda.completa,
         });
       },
+    },
+  ];
+  return escrita ? [...leitura, ...ferramentasDeEscrita(escrita)] : leitura;
+}
+
+const confirmacao = z
+  .string()
+  .regex(/^[a-f0-9]{12}$/)
+  .optional()
+  .describe(
+    "Código devolvido pela prévia. Omita para ver a prévia; envie só depois que o usuário aprovar explicitamente a alteração.",
+  );
+const telefones = (o: string) => z.array(z.string().min(8).max(40)).max(5).optional().describe(o);
+const emails = (o: string) => z.array(z.string().min(3).max(200)).max(5).optional().describe(o);
+
+const REGRA_CONFIRMACAO =
+  "Funciona em duas etapas: sem confirmacao, só mostra a prévia (antes e depois) e devolve codigoConfirmacao, sem " +
+  "gravar nada; mostre a prévia ao usuário e, só se ele aprovar explicitamente, chame de novo com os mesmos " +
+  "argumentos e confirmacao. Nunca confirme por conta própria nem em lote sem aprovação de cada contato.";
+
+/** Ferramentas de escrita, registradas só com GOOGLE_CONTATOS_ESCRITA=true. */
+function ferramentasDeEscrita(escrita: GoogleContactsWriter): ToolDefinition[] {
+  return [
+    {
+      name: "atualizar_contato_google",
+      title: "Atualizar contato do Google",
+      description:
+        "Corrige um contato existente do Google: troca o nome e adiciona ou remove telefones e e-mails (os demais " +
+        "dados do contato ficam como estão). Use para aplicar as divergências de comparar_contatos_erp_google, " +
+        "trazendo para o Google os dados do ERP. Telefones são gravados em E.164 (+5519999990000). " +
+        REGRA_CONFIRMACAO,
+      escrita: { destrutiva: true },
+      inputShape: {
+        id: z.string().regex(/^people\/[A-Za-z0-9_-]{1,128}$/).describe('Id do contato ("people/c123...").'),
+        nome: z.string().min(1).max(200).optional().describe("Novo nome completo do contato."),
+        adicionarTelefones: telefones("Telefones a acrescentar."),
+        removerTelefones: telefones("Telefones a tirar do contato (comparados sem formatação)."),
+        adicionarEmails: emails("E-mails a acrescentar."),
+        removerEmails: emails("E-mails a tirar do contato."),
+        confirmacao,
+      },
+      run: async (a) => escrita.atualizar(a as unknown as PedidoAtualizacao),
+    },
+    {
+      name: "criar_contato_google",
+      title: "Criar contato no Google",
+      description:
+        "Cria um contato novo no Google com nome, telefones e e-mails, por exemplo para uma pessoa do ERP que " +
+        "comparar_contatos_erp_google apontou como ausente_no_google. " +
+        REGRA_CONFIRMACAO,
+      escrita: { destrutiva: false },
+      inputShape: {
+        nome: z.string().min(1).max(200).describe("Nome completo do contato."),
+        telefones: telefones("Telefones do contato."),
+        emails: emails("E-mails do contato."),
+        confirmacao,
+      },
+      run: async (a) => escrita.criar(a as unknown as PedidoCriacao),
     },
   ];
 }

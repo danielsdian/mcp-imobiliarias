@@ -86,9 +86,9 @@ export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServ
         inputSchema: tool.inputShape,
         annotations: {
           title: tool.title,
-          readOnlyHint: true,
-          destructiveHint: false,
-          idempotentHint: true,
+          readOnlyHint: !tool.escrita,
+          destructiveHint: tool.escrita?.destrutiva ?? false,
+          idempotentHint: !tool.escrita,
           openWorldHint: true,
         },
       },
