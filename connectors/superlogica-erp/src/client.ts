@@ -28,7 +28,6 @@ export const READ_ONLY_PATHS = [
   "/manutencoes/fornecedores",
   "/manutencoes/orcamentos",
   "/vistorias",
-  "/vistorias/item",
   "/vistorias/modelos",
   "/vistorias/historico",
   "/despesas",

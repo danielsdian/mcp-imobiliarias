@@ -100,7 +100,7 @@ describe("servidor MCP", () => {
       listar_encargos_imovel: { idImovel: 1 },
       consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
       detalhar_manutencao: { dado: "historico" },
-      detalhar_vistoria: { dado: "itens" },
+      detalhar_vistoria: { dado: "historico" },
     };
     for (const tool of TOOLS) {
       const r = await client.callTool({ name: tool.name, arguments: required[tool.name] ?? {} });
@@ -241,6 +241,16 @@ describe("cadastro de pessoas", () => {
     expect(completo[0].st_rg_pes).not.toBe("12.345.678-9");
   });
 
+  it("aplica as colunas principais também no formato embrulhado da API real ({ status, data })", async () => {
+    const fetch = mockFetch({ status: "200", session: "abc", data: [{ ...PESSOA, st_profissao_pes: "Vendedora", contratos: [{ id: 1 }] }] });
+    const r = JSON.parse(text(await (await connect(fetch)).callTool({ name: "listar_proprietarios", arguments: {} })));
+    expect(r.status).toBe("200");
+    expect(r.session).toBeUndefined();
+    expect(r.data[0].st_nome_pes).toBe("Maria Exemplo");
+    expect(r.data[0].st_profissao_pes).toBeUndefined();
+    expect(r.data[0].contratos).toBeUndefined();
+  });
+
   it("busca uma pessoa pelo ID e rejeita pesquisa vazia", async () => {
     const fetch = mockFetch([PESSOA]);
     const client = await connect(fetch);
@@ -250,6 +260,17 @@ describe("cadastro de pessoas", () => {
     const bad = await client.callTool({ name: "listar_inquilinos", arguments: { pesquisa: "" } });
     expect(bad.isError).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("listar_manutencoes", () => {
+  it("pagina no conector, porque a API ignora itensPorPagina", async () => {
+    const data = Array.from({ length: 45 }, (_, i) => ({ id_manutencao_man: String(i + 1) }));
+    const fetch = mockFetch({ status: "200", data });
+    const client = await connect(fetch);
+    const r = JSON.parse(text(await client.callTool({ name: "listar_manutencoes", arguments: { pagina: 3 } })));
+    expect(r.data).toMatchObject({ total: 45, pagina: 3, itensPorPagina: 20, totalDePaginas: 3 });
+    expect(r.data.itens).toHaveLength(5);
   });
 });
 
@@ -319,7 +340,6 @@ describe("detalhes de manutenções e vistorias", () => {
     ["detalhar_manutencao", { dado: "historico", idManutencao: 9 }, "/imobiliaria/api/manutencoes/historico"],
     ["detalhar_manutencao", { dado: "fornecedores" }, "/imobiliaria/api/manutencoes/fornecedores"],
     ["detalhar_manutencao", { dado: "orcamentos", idManutencao: 9 }, "/imobiliaria/api/manutencoes/orcamentos"],
-    ["detalhar_vistoria", { dado: "itens", idVistoria: 4 }, "/imobiliaria/api/vistorias/item"],
     ["detalhar_vistoria", { dado: "modelos" }, "/imobiliaria/api/vistorias/modelos"],
     ["detalhar_vistoria", { dado: "historico", idVistoria: 4 }, "/imobiliaria/api/vistorias/historico"],
     ["listar_despesas_imoveis_vagos_detalhado", { idImovel: 183 }, "/imobiliaria/api/imoveisdespesa/listar"],
@@ -331,6 +351,30 @@ describe("detalhes de manutenções e vistorias", () => {
     expect(url.pathname).toBe(path);
     const id = (args as Record<string, number>).idManutencao ?? (args as Record<string, number>).idVistoria;
     if (id) expect(url.searchParams.get("id")).toBe(String(id));
+  });
+
+  it("detalhar_manutencao filtra pelo ID no conector, porque a API devolve todas", async () => {
+    const fetch = mockFetch({
+      status: "200",
+      session: "abc",
+      data: [
+        { id_manutencao_man: "9", st_descricao: "Troca de torneira" },
+        { id_manutencao_man: "10", st_descricao: "Pintura" },
+      ],
+    });
+    const client = await connect(fetch);
+    const r = JSON.parse(text(await client.callTool({ name: "detalhar_manutencao", arguments: { dado: "historico", idManutencao: 9 } })));
+    expect(r.session).toBeUndefined();
+    expect(r.data.total).toBe(1);
+    expect(r.data.itens).toEqual([{ id_manutencao_man: "9", st_descricao: "Troca de torneira" }]);
+  });
+
+  it("rejeita a rota de itens de vistoria, que não existe na API", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "detalhar_vistoria", arguments: { dado: "itens" } });
+    expect(r.isError).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejeita um dado fora da lista (nada de rota vinda do modelo)", async () => {

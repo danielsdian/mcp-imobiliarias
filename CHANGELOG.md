@@ -12,6 +12,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
+- `superlogica-erp`, após teste com a API real: as colunas principais de pessoas e a paginação local agora funcionam no formato `{ status, data }` da API Imobiliárias (antes só valiam para listas sem embrulho); `listar_manutencoes` passa a ser paginada pelo conector (a API ignora `itensPorPagina`); `detalhar_manutencao` filtra pelo ID no conector (a API devolve todas); `detalhar_vistoria` perde a opção de itens, cuja rota não existe. O campo `session` deixa de ser repassado.
 - WhatsApp MCP: volta a fixar `mcp<2` (a atualização automática para 2.x quebrou o `server.py`, que usa `FastMCP`) e o Dependabot passa a ignorar versões maiores do `mcp` até a migração.
 - Máscara LGPD: campos `id_*`, `fl_*`, `dt_*` e `vl_*` não são mais mascarados (antes `id_conta_cb`, o ID usado em `idConta`, saía como `[OCULTO]`), e a agência passa a ser mascarada também em nomes colados como `st_agenciabanco_cb` e em `st_numero_agb`.
 

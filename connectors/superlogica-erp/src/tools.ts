@@ -62,11 +62,27 @@ const principais = (a: Record<string, unknown>) => (a.apenasColunasPrincipais ==
 const flag = (v: unknown) => (v === true ? 1 : 0);
 
 /**
+ * A API Imobiliárias embrulha as listas em { status, session, data: [...] }; a Financeiro devolve a lista
+ * direto. Aplica fn à lista nos dois formatos e devolve os outros sem mudança.
+ */
+export function naLista(data: unknown, fn: (lista: unknown[]) => unknown): unknown {
+  if (Array.isArray(data)) return fn(data);
+  if (data !== null && typeof data === "object" && Array.isArray((data as { data?: unknown }).data)) {
+    const { session: _session, ...resto } = data as Record<string, unknown>;
+    return { ...resto, data: fn((data as { data: unknown[] }).data) };
+  }
+  return data;
+}
+
+/**
  * Paginação feita aqui, para rotas que ignoram itensPorPagina e devolvem tudo de uma vez
  * (o extrato de um mês pode passar de 500 lançamentos).
  */
 export function paginarLocalmente(data: unknown, args: Record<string, unknown>, padrao = 100): unknown {
-  if (!Array.isArray(data)) return data;
+  return naLista(data, (lista) => paginarLista(lista, args, padrao));
+}
+
+function paginarLista(data: unknown[], args: Record<string, unknown>, padrao: number) {
   const itensPorPagina = (args.itensPorPagina as number | undefined) ?? padrao;
   const pagina = (args.pagina as number | undefined) ?? 1;
   const inicio = (pagina - 1) * itensPorPagina;
@@ -129,15 +145,22 @@ export const CAMPOS_PRINCIPAIS_PESSOA = [
 
 /** Mantém só os campos pedidos de cada item de uma lista (outros formatos passam sem mudança). */
 export function selecionarCampos(data: unknown, campos: readonly string[]): unknown {
-  if (!Array.isArray(data)) return data;
-  return data.map((item) => {
+  return naLista(data, (lista) => lista.map((item) => {
     if (item === null || typeof item !== "object") return item;
     const out: Record<string, unknown> = {};
     for (const campo of campos) {
       if (campo in (item as Record<string, unknown>)) out[campo] = (item as Record<string, unknown>)[campo];
     }
     return out;
-  });
+  }));
+}
+
+/** Filtra a lista pelo valor de um campo (rotas que ignoram o filtro de ID). */
+export function filtrarPor(data: unknown, campo: string, valor: unknown): unknown {
+  if (valor === undefined) return data;
+  return naLista(data, (lista) =>
+    lista.filter((item) => item !== null && typeof item === "object" && String((item as Record<string, unknown>)[campo]) === String(valor)),
+  );
 }
 
 function pessoaTool(name: string, title: string, path: PessoaPath, quem: string, extra = ""): SuperlogicaToolSpec {
@@ -284,6 +307,7 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
       pagina: a.pagina as number | undefined,
       itensPorPagina: a.itensPorPagina as number | undefined,
     }),
+    transform: (data, a) => paginarLocalmente(data, a, 20),
   },
   {
     name: "listar_vistorias",
@@ -311,8 +335,8 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     title: "Detalhes de manutenções",
     description:
       "Consulta dados complementares das manutenções: histórico de andamento, fornecedores ou orçamentos. " +
-      "Informe o ID da manutenção (de listar_manutencoes) para limitar a uma só. A spec não documenta os filtros " +
-      "dessas rotas; se o ID for ignorado, a resposta traz todas.",
+      "Informe o ID da manutenção (de listar_manutencoes) para limitar a uma só (filtrado pelo conector, porque a " +
+      "API devolve todas). A resposta vem paginada.",
     path: "/manutencoes/historico",
     inputShape: {
       dado: z.enum(["historico", "fornecedores", "orcamentos"]).describe("O que consultar."),
@@ -321,26 +345,22 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     },
     pathFor: (a) =>
       a.dado === "fornecedores" ? "/manutencoes/fornecedores" : a.dado === "orcamentos" ? "/manutencoes/orcamentos" : "/manutencoes/historico",
-    toQuery: (a) => ({
-      id: a.idManutencao as number | undefined,
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
-    }),
+    toQuery: (a) => ({ id: a.idManutencao as number | undefined }),
+    transform: (data, a) => paginarLocalmente(filtrarPor(data, "id_manutencao_man", a.idManutencao), a, 50),
   },
   {
     name: "detalhar_vistoria",
     title: "Detalhes de vistorias",
     description:
-      "Consulta dados complementares das vistorias: itens vistoriados (ambientes e estado), modelos de vistoria " +
-      "ou histórico. Informe o ID da vistoria (de listar_vistorias) para limitar a uma só. A spec não documenta os " +
+      "Consulta dados complementares das vistorias: histórico ou modelos de vistoria. Informe o ID da vistoria (de listar_vistorias) para limitar a uma só. A spec não documenta os " +
       "filtros dessas rotas; se o ID for ignorado, a resposta traz todas.",
-    path: "/vistorias/item",
+    path: "/vistorias/historico",
     inputShape: {
-      dado: z.enum(["itens", "modelos", "historico"]).describe("O que consultar."),
+      dado: z.enum(["historico", "modelos"]).describe("O que consultar."),
       idVistoria: id("ID da vistoria.").optional(),
       ...pagination,
     },
-    pathFor: (a) => (a.dado === "modelos" ? "/vistorias/modelos" : a.dado === "historico" ? "/vistorias/historico" : "/vistorias/item"),
+    pathFor: (a) => (a.dado === "modelos" ? "/vistorias/modelos" : "/vistorias/historico"),
     toQuery: (a) => ({
       id: a.idVistoria as number | undefined,
       pagina: a.pagina as number | undefined,
