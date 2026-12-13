@@ -4,7 +4,7 @@ Intenções para os próximos meses. É uma declaração de intenção, não uma
 
 ## Planejado
 
-- **Conector do WhatsApp:** importar a ponte whatsmeow (Go) e o MCP (Python) para `connectors/whatsapp/`, com histórico, imagem própria no GHCR e as mesmas regras de somente leitura e máscara (veja [docs/IMPORTAR-WHATSAPP.md](docs/IMPORTAR-WHATSAPP.md)).
+- **WhatsApp:** transcrição de áudios e um modo local (stdio) para o Claude Desktop.
 - **Mais dados do ERP** (no conector `superlogica-erp`): pessoas (proprietários, locatários, fiadores, corretores) e repasses, sempre somente leitura.
 - **Servidor remoto nativo:** entrypoint Streamable HTTP próprio com OAuth 2.1, substituindo a ponte stdio → HTTP (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 - **Extensões do Claude Desktop (`.mcpb`):** uma por conector, com instalação com um clique e tokens guardados no cofre do sistema operacional, em vez de texto no `claude_desktop_config.json`.

@@ -37,7 +37,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        connector: [superlogica-erp]
+        include:
+          - connector: superlogica-erp
+            context: .
+            file: docker/node.Dockerfile
+          # WhatsApp: duas imagens (ponte Go e MCP Python), cada uma com o próprio Dockerfile.
+          - connector: whatsapp-bridge
+            context: connectors/whatsapp/bridge
+            file: connectors/whatsapp/bridge/Dockerfile
+          - connector: whatsapp-mcp
+            context: connectors/whatsapp/mcp
+            file: connectors/whatsapp/mcp/Dockerfile
     env:
       IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.connector }}
     permissions:
@@ -78,8 +88,8 @@ jobs:
       - name: Build (e push fora de PR)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
-          file: docker/node.Dockerfile
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           build-args: CONNECTOR=${{ matrix.connector }}
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}

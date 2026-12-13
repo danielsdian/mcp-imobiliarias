@@ -54,9 +54,28 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 - **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, descrições de leads). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
 - **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Um segredo no caminho da URL é uma proteção mínima; o plano é OAuth 2.1 (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 
+## WhatsApp
+
+O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Python (MCP) e não usa o núcleo Node, então reimplementa as garantias acima. Ele difere dos outros em um ponto essencial: **guarda dados**.
+
+| Argumento | Como vale no WhatsApp | Teste |
+| :---- | :---- | :---- |
+| Não há como escrever no sistema | A ponte não tem chamada de envio, leitura confirmada nem presença; o build da imagem falha se aparecer uma | `TestSemChamadasDeEnvio` (Go) e `grep` no `bridge/Dockerfile` |
+| O MCP não altera dados | SQLite aberto com `mode=ro`, volume montado `:ro`, nenhuma ferramenta de envio | `test_banco_aberto_somente_leitura`, `test_sem_ferramenta_de_envio` |
+| Dados sensíveis mascarados | CPF e CNPJ no texto das mensagens, com dígito verificador para não esconder telefones (`mcp/mascara.py`, mesmas regras de `mask.ts`) | `test_mascara.py`, `test_ferramentas_mascaram_documentos` |
+| Entradas limitadas | Limites de linhas por ferramenta e datas validadas; SQL sempre parametrizado | `test_data_invalida` |
+| Conteúdo de terceiros não é instrução | As instruções do servidor dizem ao Claude para tratar as mensagens como dado | Revisão |
+
+**Riscos próprios:**
+
+- **Armazenamento local.** A ponte guarda a sessão do aparelho vinculado (que dá acesso à conta) e as mensagens (até 24 meses com o `backup.sh`). O volume deve ter permissão restrita, backup cifrado ou em local confiável, e o MCP o monta só para leitura, com a pasta da sessão escondida.
+- **Termos de Serviço.** O uso de um aparelho conectado não oficial viola os Termos do WhatsApp e pode levar ao banimento do número.
+- **Exposição.** O segredo do caminho chega ao contêiner; o log do servidor fica em `WARNING` para não gravá-lo, e o log de acesso do proxy deve ser desligado para essa rota. Restrinja a origem aos IPs da Anthropic.
+
 ## Revisões
 
 | Data | Escopo | Resultado |
 | :---- | :---- | :---- |
 | 2026-12-13 | Versão 0.3.0 (três servidores: ERP, CRM, Google Contatos) | Argumentos acima verificados pelos testes automatizados; nenhuma pendência aberta |
 | 2026-12-13 | Versão 0.4.0 (monorepo `mcp-imobiliarias`, uma imagem por conector) | Só mudou a organização do código; os conectores `superlogica-crm` e `google-contatos` foram retirados (o Google tem MCP oficial; o CRM fica para o futuro). O conector do WhatsApp terá revisão própria ao ser importado |
+| 2026-12-13 | Importação do conector `whatsapp` (ponte Go + MCP Python) | Seção [WhatsApp](#whatsapp): argumentos cobertos por testes em Go e Python; riscos de armazenamento local e Termos de Serviço documentados |

@@ -32,3 +32,28 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "deps"
+  # WhatsApp: ponte em Go, MCP em Python e as imagens base de cada um.
+  - package-ecosystem: "gomod"
+    directory: "/connectors/whatsapp/bridge"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "deps"
+  - package-ecosystem: "pip"
+    directory: "/connectors/whatsapp/mcp"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "deps"
+  - package-ecosystem: "docker"
+    directories:
+      - "/connectors/whatsapp/bridge"
+      - "/connectors/whatsapp/mcp"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "deps"
