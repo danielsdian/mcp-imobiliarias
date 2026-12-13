@@ -54,10 +54,6 @@ updates:
     directory: "/connectors/whatsapp/mcp"
     schedule:
       interval: "weekly"
-    # mcp 2.x quebra o server.py (FastMCP → MCPServer); liberar depois da migração.
-    ignore:
-      - dependency-name: "mcp"
-        update-types: ["version-update:semver-major"]
     cooldown:
       default-days: 3
     commit-message:

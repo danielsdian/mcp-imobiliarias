@@ -104,7 +104,7 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | Não há como escrever no sistema | A ponte não tem chamada de envio, leitura confirmada nem presença; o build da imagem falha se aparecer uma | `TestSemChamadasDeEnvio` (Go) e `grep` no `bridge/Dockerfile` |
 | O MCP não altera dados | SQLite aberto com `mode=ro`, volume montado `:ro`, nenhuma ferramenta de envio | `test_banco_aberto_somente_leitura`, `test_sem_ferramenta_de_envio` |
 | Dados sensíveis mascarados | CPF e CNPJ no texto das mensagens, com dígito verificador para não esconder telefones (`mcp/mascara.py`, mesmas regras de `mask.ts`) | `test_mascara.py`, `test_ferramentas_mascaram_documentos` |
-| Entradas limitadas | Limites de linhas por ferramenta e datas validadas; SQL sempre parametrizado | `test_data_invalida` |
+| Entradas limitadas | Limites de linhas por ferramenta, no máximo 50 telefones por busca, datas e telefones validados; SQL sempre parametrizado | `test_data_invalida`, `test_busca_por_telefone_limites`, `test_telefone.py` |
 | Conteúdo de terceiros não é instrução | As instruções do servidor dizem ao Claude para tratar as mensagens como dado | Revisão |
 
 **Riscos próprios:**
