@@ -1,6 +1,6 @@
 # 🏢 Conector MCP: ERP Superlógica Imobiliárias
 
-Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas, cobranças e o cadastro de pessoas (proprietários, inquilinos, fiadores e corretores), mais o **financeiro** (inadimplência, extrato e saldo do caixa, contas bancárias) pela API Financeiro da Superlógica, com os mesmos tokens.
+Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas, cobranças e o cadastro de pessoas (proprietários, inquilinos, fiadores e corretores), mais o **financeiro** (inadimplência, cobranças, contas a pagar, extrato e saldo do caixa, contas bancárias, plano de contas, fornecedores, clientes e notas fiscais) pela API Financeiro da Superlógica, com os mesmos tokens.
 
 - **Pacote:** `@mcp-imobiliarias/superlogica-erp`
 - **Entrada:** `connectors/superlogica-erp/dist/index.js`
@@ -46,6 +46,19 @@ Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Toda
 | `consultar_extrato_caixa` | Lançamentos do caixa num período (obrigatório), créditos e/ou débitos, por conta. Paginado pelo conector | `GET /caixa` |
 | `consultar_saldo_caixa` | Saldo atual, geral ou de uma conta | `GET /caixa/saldo` |
 | `listar_contas_bancarias` | Contas bancárias e de caixa, com os IDs usados nos filtros (agência e conta mascaradas) | `GET /contabancos` |
+| `listar_cobrancas_financeiro` | Cobranças do financeiro por status, período (vencimento ou crédito), cliente ou conta, com colunas principais | `GET /cobranca` |
+| `listar_contas_a_pagar` | Contas a pagar por status e período, com fornecedor, valor, histórico e forma de pagamento | `GET /despesas` |
+| `listar_plano_de_contas` | Planos de contas e, com `id`, as categorias de receita e despesa de um plano | `GET /planocontas` |
+| `listar_centros_custo` | Centros de custo | `GET /centrocustos` |
+| `listar_fornecedores` | Fornecedores, com CNPJ, RG, conta, agência e Pix mascarados | `GET /fornecedores` |
+| `listar_clientes_financeiro` | Clientes do financeiro (quem recebe cobrança), com CPF/CNPJ e RG mascarados | `GET /clientes` |
+| `listar_clientes_inadimplentes` | Inadimplentes numa data (`posicaoEm`), com as cobranças em aberto | `GET /clientes/inadimplencia` |
+| `listar_clientes_adimplentes` | Clientes em dia numa data | `GET /clientes/adimplentes` |
+| `listar_receitas_avulsas` | Receitas eventuais (composições), inclusive as que ainda não entraram em cobrança | `GET /composicao` |
+| `listar_notas_fiscais` | Notas fiscais de serviço por período e cliente, sem o XML | `GET /notafiscal` |
+| `listar_formas_pagamento` | Tabela para traduzir o `id_forma_pag` | `GET /formasdepagamento` |
+
+As rotas `/despesas`, `/planocontas` e `/formasdepagamento` não estão na documentação pública, mas respondem com os mesmos tokens. Cobranças, contas a pagar, fornecedores, clientes, composições e notas fiscais trazem as colunas principais por padrão (uma cobrança completa tem 182 campos e cerca de 6,5 KB); `completo: true` traz o resto. Tokens, cartão e Pix das cobranças e o XML das notas fiscais são removidos sempre. Telefone e e-mail dos clientes e fornecedores ficam visíveis, como nas pessoas do ERP.
 
 Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) (v1.0.0) e da API Financeiro, conferidas com a API real (as de pessoas, os detalhes de manutenções e vistorias e a listagem detalhada ainda precisam dessa conferência: a spec não documenta os filtros delas). Datas podem ser informadas em DD/MM/AAAA ou AAAA-MM-DD; o conector converte para MM/DD/AAAA, o único formato que a API aceita.
 
@@ -55,6 +68,8 @@ Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/a
 - **Código do imóvel:** o código usado na imobiliária (ex.: `AP0038`) é o campo `st_identificador_imo`. Para achar um imóvel pelo código, use `listar_imoveis` com `pesquisa`.
 - **Respostas grandes:** cada contrato tem mais de 160 campos. Por padrão, `listar_contratos` não traz os dados embutidos de proprietários, inquilinos e imóveis (peça com `incluirProprietarios`, `incluirInquilinos` ou `incluirImoveis`), e cabem cerca de 10 contratos por resposta. O conector também remove campos vazios e envia JSON compacto.
 - **Extrato do caixa:** a API devolve o período inteiro de uma vez (um mês pode ter mais de 500 lançamentos), então o conector pagina a resposta (`pagina`, `itensPorPagina`, padrão 100).
+- **Despesas da imobiliária:** prefira `listar_contas_a_pagar`, que a API pagina. O extrato do caixa filtrado por categoria (`contasCategorias`) ignora a paginação e passa de 700 KB num mês.
+- **DRE:** o relatório de receitas e despesas (111A) não sai pela API (volta vazio). Para um resultado do período, cruze `listar_plano_de_contas` com `listar_contas_a_pagar` e `listar_cobrancas_financeiro`.
 
 ## 🔑 Credenciais
 
