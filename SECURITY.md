@@ -48,8 +48,8 @@ Vale também para alertas do Dependabot nas dependências npm, nas GitHub Action
 
 - **Onde ficam:** só em variáveis de ambiente de quem roda o servidor (configuração do Claude Desktop, `.env` com permissão `600` no servidor, ou secrets do orquestrador). Nunca em arquivos versionados, issues, PRs ou logs. O `.gitignore` ignora `.env`.
 - **URL do conector remoto:** quando o conector roda num servidor com um segredo no caminho da URL, **a URL inteira é uma credencial**. Ela fica só nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, PRs, capturas de tela, documentos ou projetos compartilhados. Se vazar, troque o segredo (veja [DOCKER.md](DOCKER.md#operação)).
-- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**.
-- **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano.
+- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. No Google, o escopo é `contacts.readonly`.
+- **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano. No Google, revogue em <https://myaccount.google.com/permissions>.
 - **Repositório:** o CI não usa segredos. Ative o *secret scanning* com *push protection* nas configurações do GitHub.
 
 ## LGPD

@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Somente leitura](https://img.shields.io/badge/acesso-somente%20leitura-2E7D32)](#-segurança-e-lgpd) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
 
-Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro) e WhatsApp. Para a agenda do Google Contatos, use o [servidor MCP oficial do Google](#-google-contatos-mcp-oficial).
+Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro), agenda do Google Contatos e WhatsApp.
 
 Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"quais imóveis estão vagos e quanto gastamos com eles?"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
 
-**Links rápidos:** [Conectores](#-conectores) · [Google Contatos](#-google-contatos-mcp-oficial) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
+**Links rápidos:** [Conectores](#-conectores) · [Google Contatos](#-por-que-um-conector-próprio-para-o-google-contatos) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
 
 ---
 
@@ -17,24 +17,16 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
 | [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais) | 36 | ✅ Disponível |
+| [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API): busca e listagem da agenda e relatório de divergências com o cadastro do ERP | 4 | 🧪 Novo |
 | [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê | 4 | ✅ Disponível (só servidor remoto; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
 
-### 👥 Google Contatos (MCP oficial)
+### 👥 Por que um conector próprio para o Google Contatos
 
-Este repositório **não tem** conector próprio para o Google Contatos: o Google oferece um [servidor MCP remoto oficial da People API](https://developers.google.com/people/v1/configure-mcp-server), que entra no Claude como conector personalizado, sem instalar nada. Ferramentas: `search_contacts` (busca por nome, telefone ou e-mail), `get_user_profile` e `search_directory_people`. Ele **busca** contatos, mas não lista a agenda inteira.
-
-Configuração, uma vez, com a conta Google que guarda os contatos (precisa de um plano Claude Pro, Max, Team ou Enterprise):
-
-1. Em [console.cloud.google.com](https://console.cloud.google.com), crie um projeto e ative a **People API** (`people.googleapis.com`).
-2. Em **Google Auth Platform**, configure a tela de consentimento (público **Externo**, com a conta como usuário de teste) e, em **Acesso a dados**, adicione os escopos `contacts.readonly`, `directory.readonly` e `userinfo.profile`.
-3. Crie um **ID do cliente OAuth** do tipo **Aplicativo da Web**, com o URI de redirecionamento `https://claude.ai/api/mcp/auth_callback`. Anote o *Client ID* e o *Client secret*.
-4. No Claude, em **Configurações > Conectores > Adicionar conector personalizado**: nome `google-contatos`, URL `https://people.googleapis.com/mcp/v1` e, em **Configurações avançadas**, o Client ID e o Client secret. Depois, entre com a conta Google.
-
-Passos atualizados e detalhes (como evitar novo login a cada hora) na [documentação do Google](https://developers.google.com/people/v1/configure-mcp-server).
+O Google tem um [servidor MCP oficial da People API](https://developers.google.com/people/v1/configure-mcp-server), mas ele só **busca** contatos (`search_contacts`), com escopo somente leitura. Não lista a agenda inteira, não compara com outro sistema e não mascara documentos. O conector [`google-contatos`](connectors/google-contatos/README.md) lê a agenda completa e compara com o cadastro do ERP, que costuma estar mais atualizado. Como o WhatsApp do celular usa a agenda do Google, alinhar os dois corrige também os nomes no WhatsApp.
 
 **Por que separados?** Cada sistema tem tokens, permissões e ritmo de mudança próprios. Separados, um token com problema não derruba os outros, dá para ligar e desligar cada sistema no Claude, e a futura escrita no ERP fica isolada num conector só (veja o [Roadmap](ROADMAP.md)).
 
-**Cruzando sistemas.** Com vários conectores ligados, o próprio Claude cruza os dados: por exemplo, busca o inquilino de um contrato no ERP e o telefone dele no MCP oficial do Google Contatos.
+**Cruzando sistemas.** Com vários conectores ligados, o próprio Claude cruza os dados: por exemplo, busca o inquilino de um contrato no ERP e o telefone dele no Google Contatos, ou lê as pessoas do ERP e pede ao `google-contatos` o relatório do que falta ou está diferente na agenda.
 
 ---
 

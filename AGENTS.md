@@ -9,6 +9,7 @@ Monorepo de **conectores MCP** (Model Context Protocol) que dão ao Claude **ace
 | Conector | Pasta | Sistema |
 | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/` | ERP Superlógica Imobiliárias |
+| `google-contatos` | `connectors/google-contatos/src/` | Google Contatos (People API) |
 | `whatsapp` | `connectors/whatsapp/` | WhatsApp: ponte Go (whatsmeow) que só grava + MCP Python que só lê, com testes e Dockerfiles próprios |
 
 Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index.ts`), `test/` e `README.md`. O núcleo compartilhado é o pacote `@mcp-imobiliarias/core`, em `packages/core/src/` (`http.ts`, `mask.ts`, `config.ts`, `server.ts`, `stdio.ts`, `tool.ts`). Os conectores importam o núcleo como `@mcp-imobiliarias/core/<arquivo>.js`. Veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
@@ -17,7 +18,7 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 
 ## 2. Regras invioláveis
 
-1. **Somente leitura.** Nenhum cliente de dados pode ter método que não seja GET. Todo acesso HTTP de dados passa por `getJson()` em `packages/core/src/http.ts`. Escrita é uma fase futura e exige decisão explícita do mantenedor (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita)).
+1. **Somente leitura.** Nenhum cliente de dados pode ter método que não seja GET. Todo acesso HTTP de dados passa por `getJson()` em `packages/core/src/http.ts`. O único POST permitido é a troca do refresh token em `oauth2.googleapis.com` (`connectors/google-contatos/src/client.ts`), que não envia nem recebe dados de contatos. Escrita é uma fase futura e exige decisão explícita do mantenedor (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita)).
 2. **Rotas fixas.** Ferramentas chamam rotas declaradas no código. Nunca crie uma ferramenta que receba URL, caminho ou método vindos do modelo. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`).
 3. **Máscara LGPD sempre.** Toda resposta passa por `formatResult()` → `maskSensitive()`. Ao adicionar uma fonte com campos sensíveis novos, estenda `packages/core/src/mask.ts` e os testes de `packages/core/test/mask.test.ts`.
 4. **Sem segredos no repositório.** Credenciais só por variáveis de ambiente (veja `.env.example`). Não leia `.env` nem `claude_desktop_config.json`. Nunca escreva tokens reais em testes, exemplos ou commits.
@@ -28,12 +29,12 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 ## 3. Documentação das APIs (consulte, não adivinhe)
 
 - ERP: [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) e a API Financeiro (`api.superlogica.net/v2/financeiro`, mesmos tokens). Datas da API sempre em **MM/DD/AAAA**: DD/MM dá erro 500 (as ferramentas convertem com `toSuperlogicaDate()`). Algumas rotas ignoram `itensPorPagina` (ex.: `/caixa`): pagine no conector com `transform`.
-- Google Contatos: não há conector próprio; o projeto indica o [MCP oficial da People API](https://developers.google.com/people/v1/configure-mcp-server). Não recrie um conector para algo que já tem MCP oficial adequado.
+- Google Contatos: [People API](https://developers.google.com/people/api/rest), escopo `contacts.readonly`. O [MCP oficial](https://developers.google.com/people/v1/configure-mcp-server) só busca contatos; o conector próprio existe para listar a agenda e compará-la com o ERP. Não recrie um conector para algo que já tem MCP oficial adequado.
 - MCP: [modelcontextprotocol.io](https://modelcontextprotocol.io) e o SDK `@modelcontextprotocol/sdk`.
 
 ## 4. Como adicionar uma ferramenta
 
-1. Para o ERP, acrescente a rota em `READ_ONLY_PATHS` (API Imobiliárias) ou `FINANCEIRO_PATHS` (API Financeiro, com `api: "financeiro"` na ferramenta), em `connectors/superlogica-erp/src/client.ts`, e a especificação em `SUPERLOGICA_TOOLS` (`connectors/superlogica-erp/src/tools.ts`). Um sistema novo ganha um conector novo em `connectors/<conector>/` (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).
+1. Para o ERP, acrescente a rota em `READ_ONLY_PATHS` (API Imobiliárias) ou `FINANCEIRO_PATHS` (API Financeiro, com `api: "financeiro"` na ferramenta), em `connectors/superlogica-erp/src/client.ts`, e a especificação em `SUPERLOGICA_TOOLS` (`connectors/superlogica-erp/src/tools.ts`). Para o Google, adicione o método no `client.ts` e a ferramenta no `tools.ts` da pasta. Um sistema novo ganha um conector novo em `connectors/<conector>/` (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).
 2. Nome em português, no padrão `verbo_objeto[_fonte]` (`listar_contratos`, `listar_despesas_imoveis_vagos`). A descrição diz o que a ferramenta devolve e quando usá-la.
 3. Esquema de entrada com zod, com limites (`max`, `int`, `enum`) e `describe()` em cada campo.
 4. Testes com `fetch` simulado: URL e parâmetros enviados, headers de autenticação, formato da resposta e máscara.
@@ -54,7 +55,7 @@ O CI (`.github/workflows/ci.yml`) roda as mesmas verificações em Node 22 e 24.
 
 - Títulos de commit e de PR no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com o conector no escopo quando couber (`feat(erp): ...`, `fix(whatsapp): ...`, `docs:`, `ci:`, `deps:`). O merge é por squash, então o **título do PR** vira o commit que o release-please lê.
 - Um assunto por PR, preenchendo o modelo de PR. Agentes nunca fazem merge; toda mudança passa por revisão humana.
-- **Versões e changelogs são automáticos** ([release-please](https://github.com/googleapis/release-please), `release-please-config.json`): `feat` sobe a versão menor e `fix`/`deps` a correção (antes da 1.0, mudança incompatível com `!` sobe a menor). Não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json` nem a versão nos `package.json`/`version.txt`: o PR de release faz isso. Mudanças em `packages/core/` e `docker/` contam como mudanças do `superlogica-erp`.
+- **Versões e changelogs são automáticos** ([release-please](https://github.com/googleapis/release-please), `release-please-config.json`): `feat` sobe a versão menor e `fix`/`deps` a correção (antes da 1.0, mudança incompatível com `!` sobe a menor). Não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json` nem a versão nos `package.json`/`version.txt`: o PR de release faz isso. Mudanças em `packages/core/` e `docker/` contam como mudanças do `superlogica-erp`; as do núcleo, do `node.Dockerfile` e do `supergateway` contam também para o `google-contatos`.
 
 ## 7. Roteamento por domínio
 
@@ -63,6 +64,7 @@ Leia só o `AGENTS.md` do domínio que você está editando, além deste; não c
 | Área | Regras do domínio | Arquivo de instruções | Subagente (Claude Code) |
 | :---- | :---- | :---- | :---- |
 | `connectors/superlogica-erp/` | [`connectors/superlogica-erp/AGENTS.md`](connectors/superlogica-erp/AGENTS.md) | `superlogica-erp.instructions.md` | `superlogica-erp` |
+| `connectors/google-contatos/` | [`connectors/google-contatos/AGENTS.md`](connectors/google-contatos/AGENTS.md) | `google-contatos.instructions.md` | `google-contatos` |
 | `connectors/whatsapp/` | [`connectors/whatsapp/AGENTS.md`](connectors/whatsapp/AGENTS.md) | `whatsapp.instructions.md` | `whatsapp` |
 | `packages/core/` | [`packages/core/AGENTS.md`](packages/core/AGENTS.md) | `core.instructions.md` | `core` |
 | `docker/`, Dockerfiles | [`docker/AGENTS.md`](docker/AGENTS.md) | `docker.instructions.md` | `infra` |

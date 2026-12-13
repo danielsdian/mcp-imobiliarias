@@ -9,6 +9,7 @@ packages/
   core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
 connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
+  google-contatos/       → Google People API (agenda e comparação com o ERP)
   whatsapp/              → ponte whatsmeow (Go, bridge/) + MCP somente leitura (Python, mcp/)
 docker/
   node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
@@ -20,8 +21,9 @@ Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `s
 | Servidor | Cliente | Autenticação | Rotas |
 | :---- | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` (iguais nas APIs Imobiliárias e Financeiro) | listas fixas `READ_ONLY_PATHS` e `FINANCEIRO_PATHS` |
+| `google-contatos` | `connectors/google-contatos/src/client.ts` | OAuth 2.0, refresh token, escopo `contacts.readonly` | métodos fixos da People API |
 
-Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
+Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. A única outra chamada HTTP é a troca do refresh token do Google por um access token (POST numa URL fixa do OAuth, sem dados de contatos). Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
 
 ### Por que conectores separados
 
@@ -36,7 +38,7 @@ O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam
 
 ### Cruzamento entre sistemas
 
-Não há código que junte sistemas: com vários conectores ligados (incluindo MCPs oficiais de terceiros, como o do Google Contatos), o Claude chama um e depois o outro. As instruções de cada conector (`instructions` no `initialize`) orientam o modelo.
+Não há código que junte sistemas: com vários conectores ligados, o Claude chama um e depois o outro. Na comparação de contatos, o Claude lê as pessoas no `superlogica-erp` e as envia ao `google-contatos` (`comparar_contatos_erp_google`), que lê a agenda e casa telefones e e-mails; nenhum conector chama o outro. As instruções de cada conector (`instructions` no `initialize`) orientam o modelo.
 
 ## Fase 1 (atual): local, stdio
 

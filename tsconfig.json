@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "packages/core" },
-    { "path": "connectors/superlogica-erp" }
+    { "path": "connectors/superlogica-erp" },
+    { "path": "connectors/google-contatos" }
   ]
 }
