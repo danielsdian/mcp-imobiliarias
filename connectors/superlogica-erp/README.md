@@ -16,10 +16,10 @@ Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (admin
 | `listar_cidades` / `listar_bairros` | Cidades e bairros com imóveis | `GET /imoveis/cidades`, `/imoveis/bairros` |
 | `listar_encargos_imovel` | Encargos (IPTU, condomínio etc.) de um imóvel | `GET /imoveis/encargos` |
 | `listar_lancamentos_iptu` | Lançamentos de IPTU | `GET /imoveis/lancamentosiptu` |
-| `listar_manutencoes` | Chamados de manutenção | `GET /manutencoes` |
-| `detalhar_manutencao` | Histórico, fornecedores ou orçamentos das manutenções | `GET /manutencoes/historico`, `/fornecedores`, `/orcamentos` |
+| `listar_manutencoes` | Chamados de manutenção (paginados pelo conector, 20 por página) | `GET /manutencoes` |
+| `detalhar_manutencao` | Histórico, fornecedores ou orçamentos das manutenções (filtrados pelo ID no conector) | `GET /manutencoes/historico`, `/fornecedores`, `/orcamentos` |
 | `listar_vistorias` | Vistorias de entrada, saída ou periódicas | `GET /vistorias` |
-| `detalhar_vistoria` | Itens vistoriados, modelos ou histórico das vistorias | `GET /vistorias/item`, `/modelos`, `/historico` |
+| `detalhar_vistoria` | Histórico ou modelos das vistorias | `GET /vistorias/historico`, `/modelos` |
 | `listar_despesas_contrato` | Despesas de contratos por período | `GET /despesas` |
 | `listar_despesas_imoveis_vagos` | Despesas de imóveis desocupados | `GET /imoveisdespesa` |
 | `listar_despesas_imoveis_vagos_detalhado` | Listagem detalhada das mesmas despesas | `GET /imoveisdespesa/listar` |
