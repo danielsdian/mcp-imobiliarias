@@ -89,11 +89,56 @@ export type SuperlogicaToolSpec = {
   toQuery?: (args: Record<string, unknown>) => QueryParams;
   /** Pós-processamento da resposta (ex.: paginação local quando a API ignora itensPorPagina). */
   transform?: (data: unknown, args: Record<string, unknown>) => unknown;
+  /** Escolhe entre rotas fixas conforme os argumentos (ex.: histórico, fornecedores ou orçamentos). */
+  pathFor?: (args: Record<string, unknown>) => ReadOnlyPath;
 } & ({ api?: "imobiliaria"; path: ReadOnlyPath } | { api: "financeiro"; path: FinanceiroPath });
 
 
+/**
+ * Oculta campos que identificam terceiros pelo nome (ex.: nome_proprietariocredito_imod) em
+ * respostas onde o ID basta para cruzar com listar_proprietarios.
+ */
+export function ocultarCampos(data: unknown, padrao: RegExp): unknown {
+  if (Array.isArray(data)) return data.map((item) => ocultarCampos(item, padrao));
+  if (data !== null && typeof data === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+      out[k] = padrao.test(k) && v !== null && v !== "" && typeof v !== "object" ? "[OCULTO]" : ocultarCampos(v, padrao);
+    }
+    return out;
+  }
+  return data;
+}
+
 /** Rotas de cadastro de pessoas: mesmos filtros (ID, busca textual e paginação). */
 type PessoaPath = "/pessoas" | "/proprietarios" | "/locatarios" | "/fiadores" | "/corretores";
+
+/** Campos de pessoa devolvidos por padrão: cada cadastro completo tem cerca de 7 KB. */
+export const CAMPOS_PRINCIPAIS_PESSOA = [
+  "id_pessoa_pes",
+  "st_nome_pes",
+  "st_fantasia_pes",
+  "st_telefone_pes",
+  "st_celular_pes",
+  "st_email_pes",
+  "st_cpf_pes",
+  "st_cnpj_pes",
+  "st_cidade_pes",
+  "st_estado_pes",
+];
+
+/** Mantém só os campos pedidos de cada item de uma lista (outros formatos passam sem mudança). */
+export function selecionarCampos(data: unknown, campos: readonly string[]): unknown {
+  if (!Array.isArray(data)) return data;
+  return data.map((item) => {
+    if (item === null || typeof item !== "object") return item;
+    const out: Record<string, unknown> = {};
+    for (const campo of campos) {
+      if (campo in (item as Record<string, unknown>)) out[campo] = (item as Record<string, unknown>)[campo];
+    }
+    return out;
+  });
+}
 
 function pessoaTool(name: string, title: string, path: PessoaPath, quem: string, extra = ""): SuperlogicaToolSpec {
   return {
@@ -102,12 +147,14 @@ function pessoaTool(name: string, title: string, path: PessoaPath, quem: string,
     description:
       `Lista ${quem} cadastrados no ERP, com nome, contatos (telefone, celular, e-mail) e endereço. ` +
       "Busque por nome com pesquisa, ou traga um cadastro pelo ID (id_pessoa_pes, que aparece nos contratos). " +
-      "CPF/CNPJ, RG e dados bancários vêm mascarados." +
+      "Por padrão vêm só as colunas principais (ID, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade); use " +
+      "completo=true para todos os campos de poucos cadastros. CPF/CNPJ, RG e dados bancários vêm mascarados." +
       extra,
     path,
     inputShape: {
       id: id("ID da pessoa (id_pessoa_pes).").optional(),
       pesquisa: z.string().min(1).max(200).optional().describe("Texto livre para busca (nome, e-mail, telefone)."),
+      completo: z.boolean().optional().describe("Trazer todos os campos do cadastro (padrão: só os principais)."),
       ...pagination,
     },
     toQuery: (a) => ({
@@ -116,6 +163,7 @@ function pessoaTool(name: string, title: string, path: PessoaPath, quem: string,
       pagina: a.pagina as number | undefined,
       itensPorPagina: a.itensPorPagina as number | undefined,
     }),
+    transform: (data, a) => (a.completo === true ? data : selecionarCampos(data, CAMPOS_PRINCIPAIS_PESSOA)),
   };
 }
 
@@ -259,6 +307,47 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     }),
   },
   {
+    name: "detalhar_manutencao",
+    title: "Detalhes de manutenções",
+    description:
+      "Consulta dados complementares das manutenções: histórico de andamento, fornecedores ou orçamentos. " +
+      "Informe o ID da manutenção (de listar_manutencoes) para limitar a uma só. A spec não documenta os filtros " +
+      "dessas rotas; se o ID for ignorado, a resposta traz todas.",
+    path: "/manutencoes/historico",
+    inputShape: {
+      dado: z.enum(["historico", "fornecedores", "orcamentos"]).describe("O que consultar."),
+      idManutencao: id("ID da manutenção.").optional(),
+      ...pagination,
+    },
+    pathFor: (a) =>
+      a.dado === "fornecedores" ? "/manutencoes/fornecedores" : a.dado === "orcamentos" ? "/manutencoes/orcamentos" : "/manutencoes/historico",
+    toQuery: (a) => ({
+      id: a.idManutencao as number | undefined,
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+  },
+  {
+    name: "detalhar_vistoria",
+    title: "Detalhes de vistorias",
+    description:
+      "Consulta dados complementares das vistorias: itens vistoriados (ambientes e estado), modelos de vistoria " +
+      "ou histórico. Informe o ID da vistoria (de listar_vistorias) para limitar a uma só. A spec não documenta os " +
+      "filtros dessas rotas; se o ID for ignorado, a resposta traz todas.",
+    path: "/vistorias/item",
+    inputShape: {
+      dado: z.enum(["itens", "modelos", "historico"]).describe("O que consultar."),
+      idVistoria: id("ID da vistoria.").optional(),
+      ...pagination,
+    },
+    pathFor: (a) => (a.dado === "modelos" ? "/vistorias/modelos" : a.dado === "historico" ? "/vistorias/historico" : "/vistorias/item"),
+    toQuery: (a) => ({
+      id: a.idVistoria as number | undefined,
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+  },
+  {
     name: "listar_despesas_contrato",
     title: "Listar despesas de contrato",
     description: "Lista despesas lançadas em contratos de locação, por contrato e período.",
@@ -343,6 +432,71 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   pessoaTool("listar_fiadores", "Listar fiadores", "/fiadores", "os fiadores de contratos"),
   pessoaTool("listar_corretores", "Listar corretores", "/corretores", "os corretores"),
   {
+    name: "listar_despesas_imoveis_vagos_detalhado",
+    title: "Listagem detalhada de despesas de imóveis vagos",
+    description:
+      "Versão detalhada de listar_despesas_imoveis_vagos (GET /imoveisdespesa/listar), com mais campos por " +
+      "lançamento. Use quando a listagem simples não trouxer o que precisa; filtre por imóvel e pagine.",
+    path: "/imoveisdespesa/listar",
+    inputShape: {
+      idImovel: id("ID do imóvel.").optional(),
+      dataInicio: date("Data inicial do período.").optional(),
+      dataFim: date("Data final do período.").optional(),
+      ...pagination,
+    },
+    toQuery: (a) => ({
+      id_imovel_imo: a.idImovel as number | undefined,
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+    transform: (data) => ocultarCampos(data, /^nome_proprietario(credito|debito)/),
+  },
+  {
+    name: "listar_repasses",
+    title: "Listar repasses aos proprietários",
+    description:
+      "Lista os lançamentos de repasse aos proprietários (aluguel recebido, descontos e créditos), pela rota de " +
+      "despesas de imóveis. Use apenasNaoRepassados para ver o que ainda falta repassar; id_repasse_rep preenchido " +
+      "indica que o item já foi repassado. fl_status_imod: 0 = pendente, 2 = faturado. Os proprietários vêm por ID " +
+      "(id_proprietariocredito_imod e id_proprietariodebito_imod): use listar_proprietarios para os dados de contato.",
+    path: "/imoveisdespesa",
+    inputShape: {
+      apenasNaoRepassados: z.boolean().optional().describe("Só os itens ainda não repassados (padrão: todos)."),
+      status: z.enum(["pendentes", "faturados", "ativos"]).optional().describe("Status do lançamento."),
+      semBoleto: z.boolean().optional().describe("Só os lançamentos sem boleto emitido."),
+      idImovel: id("ID do imóvel (id_imovel_imo).").optional(),
+      idContrato: id("ID do contrato (id_contrato_con).").optional(),
+      idImovelSemContrato: id("ID de um imóvel sem contrato ativo.").optional(),
+      idLancamento: id("ID de um lançamento específico.").optional(),
+      proprietariosSemContrato: z
+        .array(z.number().int().positive())
+        .max(50)
+        .optional()
+        .describe("IDs de proprietários de imóveis sem contrato."),
+      dataInicio: date("Início do período (efeito na API ainda não confirmado).").optional(),
+      dataFim: date("Fim do período (efeito na API ainda não confirmado).").optional(),
+      pagina: z.number().int().positive().optional().describe("Página do resultado (começa em 1)."),
+      itensPorPagina: z.number().int().min(1).max(100).optional().describe("Itens por página (ex.: 50)."),
+    },
+    toQuery: (a) => ({
+      apenasNaoRepassadas: a.apenasNaoRepassados === true ? 1 : undefined,
+      status: a.status as string | undefined,
+      SOMENTE_SEM_BOLETO: a.semBoleto === true ? 1 : undefined,
+      ID_IMOVEL_IMO: a.idImovel as number | undefined,
+      ID_CONTRATO_CON: a.idContrato as number | undefined,
+      ID_IMOVEL_SEM_CONTRATO: a.idImovelSemContrato as number | undefined,
+      idLancamento: a.idLancamento as number | undefined,
+      IDS_PROPRIETARIOS_SEM_CONTRATO: (a.proprietariosSemContrato as number[] | undefined)?.join(","),
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+    transform: (data) => ocultarCampos(data, /^nome_proprietario(credito|debito)/),
+  },
+  {
     name: "listar_inadimplencia",
     title: "Listar inadimplência",
     description:
@@ -416,7 +570,9 @@ export function superlogicaTools(client: SuperlogicaClient): ToolDefinition[] {
     run: async (args) => {
       const query = spec.toQuery ? spec.toQuery(args) : (args as QueryParams);
       const data =
-        spec.api === "financeiro" ? await client.getFinanceiro(spec.path, query) : await client.get(spec.path, query);
+        spec.api === "financeiro"
+          ? await client.getFinanceiro(spec.path, query)
+          : await client.get(spec.pathFor ? spec.pathFor(args) : spec.path, query);
       return spec.transform ? spec.transform(data, args) : data;
     },
   }));

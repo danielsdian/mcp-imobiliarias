@@ -17,6 +17,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- `superlogica-erp`: as ferramentas de pessoas passam a devolver só as colunas principais por padrão (cada cadastro completo tem cerca de 7 KB e as listas eram truncadas); `completo: true` traz todos os campos.
+
+- `superlogica-erp`: `detalhar_manutencao` (histórico, fornecedores e orçamentos), `detalhar_vistoria` (itens, modelos e histórico) e `listar_despesas_imoveis_vagos_detalhado` (`GET /imoveisdespesa/listar`), rotas GET da spec que ainda não tinham ferramenta.
+
+- `superlogica-erp`: `listar_repasses` (somente leitura, `GET /imoveisdespesa`), com os filtros conferidos na API real: não repassados, status, sem boleto, imóvel, contrato e lançamento. Nomes de proprietários de crédito e débito e o documento do pagador vêm ocultos; a máscara passa a reconhecer campos como `st_cpfcnpjpagadororiginal_imod`.
+
 - `superlogica-erp`: cadastro de pessoas somente leitura: `listar_pessoas`, `listar_proprietarios`, `listar_inquilinos`, `listar_fiadores` e `listar_corretores` (busca por texto, ID e paginação), com CPF/CNPJ, RG e dados bancários mascarados.
 
 - Conector `whatsapp` importado com o histórico (sanitizado e convertido para SHA-256) em `connectors/whatsapp/`: ponte whatsmeow em Go que só grava as mensagens e MCP em Python somente leitura (`listar_conversas`, `ler_conversa`, `buscar_mensagens`, `mensagens_recentes`). Novidades na importação: máscara de CPF/CNPJ no texto das mensagens (`MCP_MASK_SENSITIVE`), testes em Go e Python no CI, imagens `whatsapp-bridge` e `whatsapp-mcp` no GHCR (amd64 e arm64), MCP com usuário sem privilégios e Dependabot para Go, pip e as imagens base.

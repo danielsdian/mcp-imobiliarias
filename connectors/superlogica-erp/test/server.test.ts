@@ -99,6 +99,8 @@ describe("servidor MCP", () => {
       historico_contrato: { id: 1 },
       listar_encargos_imovel: { idImovel: 1 },
       consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
+      detalhar_manutencao: { dado: "historico" },
+      detalhar_vistoria: { dado: "itens" },
     };
     for (const tool of TOOLS) {
       const r = await client.callTool({ name: tool.name, arguments: required[tool.name] ?? {} });
@@ -224,6 +226,21 @@ describe("cadastro de pessoas", () => {
     }
   });
 
+  it("traz só as colunas principais por padrão e tudo com completo=true", async () => {
+    const extra = { ...PESSOA, st_profissao_pes: "Vendedora", st_cidade_pes: "Cidade Exemplo" };
+    const resumo = JSON.parse(text(await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: {} })));
+    expect(Object.keys(resumo[0]).sort()).toEqual(
+      ["id_pessoa_pes", "st_nome_pes", "st_cnpj_pes", "st_email_pes", "st_celular_pes", "st_cidade_pes"].sort(),
+    );
+    expect(resumo[0].st_cnpj_pes).toBe("***.982.247-**");
+
+    const completo = JSON.parse(
+      text(await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: { completo: true } })),
+    );
+    expect(completo[0].st_profissao_pes).toBe("Vendedora");
+    expect(completo[0].st_rg_pes).not.toBe("12.345.678-9");
+  });
+
   it("busca uma pessoa pelo ID e rejeita pesquisa vazia", async () => {
     const fetch = mockFetch([PESSOA]);
     const client = await connect(fetch);
@@ -233,6 +250,95 @@ describe("cadastro de pessoas", () => {
     const bad = await client.callTool({ name: "listar_inquilinos", arguments: { pesquisa: "" } });
     expect(bad.isError).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("listar_repasses", () => {
+  it("traduz os filtros testados com a API real e oculta nomes e documento do pagador", async () => {
+    const fetch = mockFetch([
+      {
+        id_imovel_imo: "183",
+        st_identificador_imo: "AP0038",
+        vl_valor_imod: "1500.00",
+        fl_status_imod: "0",
+        id_repasse_rep: "",
+        id_proprietariocredito_imod: "35",
+        nome_proprietariocredito_imod: "Maria Exemplo",
+        nome_proprietariodebito_imod: "João Exemplo",
+        st_cpfcnpjpagadororiginal_imod: "11444777000161",
+      },
+    ]);
+    const client = await connect(fetch);
+    const r = await client.callTool({
+      name: "listar_repasses",
+      arguments: {
+        apenasNaoRepassados: true,
+        status: "pendentes",
+        semBoleto: true,
+        idImovel: 183,
+        idContrato: 348,
+        proprietariosSemContrato: [3, 4],
+        dataInicio: "01/12/2026",
+        itensPorPagina: 50,
+      },
+    });
+
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe("/imobiliaria/api/imoveisdespesa");
+    expect(url.searchParams.get("apenasNaoRepassadas")).toBe("1");
+    expect(url.searchParams.get("status")).toBe("pendentes");
+    expect(url.searchParams.get("SOMENTE_SEM_BOLETO")).toBe("1");
+    expect(url.searchParams.get("ID_IMOVEL_IMO")).toBe("183");
+    expect(url.searchParams.get("ID_CONTRATO_CON")).toBe("348");
+    expect(url.searchParams.get("IDS_PROPRIETARIOS_SEM_CONTRATO")).toBe("3,4");
+    expect(url.searchParams.get("dtInicio")).toBe("12/01/2026");
+    expect(url.searchParams.get("itensPorPagina")).toBe("50");
+    // Filtro sem efeito na API real: não deve ser enviado.
+    expect(url.searchParams.has("SOMENTE_PENDENTE_REPASSAR")).toBe(false);
+
+    const body = text(r);
+    expect(body).toContain("AP0038");
+    expect(body).toContain('"id_proprietariocredito_imod":"35"');
+    for (const oculto of ["Maria Exemplo", "João Exemplo", "11444777000161"]) {
+      expect(body).not.toContain(oculto);
+    }
+  });
+
+  it("sem filtros não envia apenasNaoRepassadas nem SOMENTE_SEM_BOLETO", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    await client.callTool({ name: "listar_repasses", arguments: { apenasNaoRepassados: false } });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.has("apenasNaoRepassadas")).toBe(false);
+    expect(url.searchParams.has("SOMENTE_SEM_BOLETO")).toBe(false);
+  });
+});
+
+describe("detalhes de manutenções e vistorias", () => {
+  it.each([
+    ["detalhar_manutencao", { dado: "historico", idManutencao: 9 }, "/imobiliaria/api/manutencoes/historico"],
+    ["detalhar_manutencao", { dado: "fornecedores" }, "/imobiliaria/api/manutencoes/fornecedores"],
+    ["detalhar_manutencao", { dado: "orcamentos", idManutencao: 9 }, "/imobiliaria/api/manutencoes/orcamentos"],
+    ["detalhar_vistoria", { dado: "itens", idVistoria: 4 }, "/imobiliaria/api/vistorias/item"],
+    ["detalhar_vistoria", { dado: "modelos" }, "/imobiliaria/api/vistorias/modelos"],
+    ["detalhar_vistoria", { dado: "historico", idVistoria: 4 }, "/imobiliaria/api/vistorias/historico"],
+    ["listar_despesas_imoveis_vagos_detalhado", { idImovel: 183 }, "/imobiliaria/api/imoveisdespesa/listar"],
+  ])("%s %j chama %s", async (name, args, path) => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    await client.callTool({ name, arguments: args });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe(path);
+    const id = (args as Record<string, number>).idManutencao ?? (args as Record<string, number>).idVistoria;
+    if (id) expect(url.searchParams.get("id")).toBe(String(id));
+  });
+
+  it("rejeita um dado fora da lista (nada de rota vinda do modelo)", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "detalhar_vistoria", arguments: { dado: "../contratos" } });
+    expect(r.isError).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 
