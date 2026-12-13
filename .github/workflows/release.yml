@@ -30,6 +30,9 @@ jobs:
       erp: ${{ steps.rp.outputs['connectors/superlogica-erp--release_created'] }}
       erp_versao: ${{ steps.rp.outputs['connectors/superlogica-erp--version'] }}
       erp_tag: ${{ steps.rp.outputs['connectors/superlogica-erp--tag_name'] }}
+      google: ${{ steps.rp.outputs['connectors/google-contatos--release_created'] }}
+      google_versao: ${{ steps.rp.outputs['connectors/google-contatos--version'] }}
+      google_tag: ${{ steps.rp.outputs['connectors/google-contatos--tag_name'] }}
       whatsapp: ${{ steps.rp.outputs['connectors/whatsapp--release_created'] }}
       whatsapp_versao: ${{ steps.rp.outputs['connectors/whatsapp--version'] }}
       whatsapp_tag: ${{ steps.rp.outputs['connectors/whatsapp--tag_name'] }}
@@ -55,6 +58,19 @@ jobs:
       alvo: superlogica-erp
       versao: ${{ needs.release-please.outputs.erp_versao }}
       ref: ${{ needs.release-please.outputs.erp_tag }}
+
+  imagens-google:
+    name: imagens google-contatos
+    needs: release-please
+    if: needs.release-please.outputs.google == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      alvo: google-contatos
+      versao: ${{ needs.release-please.outputs.google_versao }}
+      ref: ${{ needs.release-please.outputs.google_tag }}
 
   imagens-whatsapp:
     name: imagens whatsapp

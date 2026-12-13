@@ -9,6 +9,7 @@ Carregue só as regras do domínio que você está editando; nunca todos os dom�
 | Domínio | Arquivos | Regras |
 | :---- | :---- | :---- |
 | **ERP Superlógica** | `connectors/superlogica-erp/**` | [`connectors/superlogica-erp/AGENTS.md`](../../connectors/superlogica-erp/AGENTS.md) |
+| **Google Contatos** | `connectors/google-contatos/**` | [`connectors/google-contatos/AGENTS.md`](../../connectors/google-contatos/AGENTS.md) |
 | **WhatsApp** | `connectors/whatsapp/**` | [`connectors/whatsapp/AGENTS.md`](../../connectors/whatsapp/AGENTS.md) |
 | **Núcleo** | `packages/core/**` | [`packages/core/AGENTS.md`](../../packages/core/AGENTS.md) |
 | **Docker** | `docker/**`, `**/Dockerfile`, `.github/workflows/docker.yml` | [`docker/AGENTS.md`](../../docker/AGENTS.md) |

@@ -26,7 +26,9 @@ Inclua, se possível: a versão ou commit, a ferramenta afetada, os passos para 
 
 ## O que conta como vulnerabilidade
 
-- Qualquer caminho que permita **escrever** em uma das fontes (o projeto é somente leitura).
+- Qualquer caminho que permita **escrever** em uma das fontes com a escrita desligada (o padrão), ou, com ela ligada, gravar fora das rotas fixas do conector (no ERP, `ROTAS_ESCRITA`), sem prévia ou sem confirmação válida.
+- No Google Contatos, qualquer forma de apagar contatos ou alterar campos além de nome, telefones e e-mails.
+- Qualquer forma de reaproveitar, forjar ou estender a validade de um `idPrevia`, ou de gravar sem que a tentativa seja auditada.
 - Qualquer forma de fazer o servidor chamar **outra rota ou outro host** além dos declarados no código.
 - **Vazamento** de tokens em respostas, mensagens de erro ou logs.
 - **Falhas na máscara** de CPF/CNPJ, RG ou dados bancários.
@@ -48,10 +50,22 @@ Vale também para alertas do Dependabot nas dependências npm, nas GitHub Action
 
 - **Onde ficam:** só em variáveis de ambiente de quem roda o servidor (configuração do Claude Desktop, `.env` com permissão `600` no servidor, ou secrets do orquestrador). Nunca em arquivos versionados, issues, PRs ou logs. O `.gitignore` ignora `.env`.
 - **URL do conector remoto:** quando o conector roda num servidor com um segredo no caminho da URL, **a URL inteira é uma credencial**. Ela fica só nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, PRs, capturas de tela, documentos ou projetos compartilhados. Se vazar, troque o segredo (veja [DOCKER.md](DOCKER.md#operação)).
-- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**.
-- **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano.
+- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos de contratos e manutenções. No Google, o escopo é `contacts.readonly` (ou `contacts`, só se for ligar a escrita).
+- **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano. No Google, revogue em <https://myaccount.google.com/permissions>.
 - **Repositório:** o CI não usa segredos. Ative o *secret scanning* com *push protection* nas configurações do GitHub.
+
+## Escrita no ERP
+
+A escrita é opcional e fica desligada por padrão. Antes de ligar (`SUPERLOGICA_ESCRITA`):
+
+- Ligue só as operações necessárias (a variável aceita uma lista).
+- Use um token próprio para a escrita e defina `SUPERLOGICA_AUDITORIA_ARQUIVO` num volume com backup.
+- Teste cada operação com um registro de homologação.
+- Mantenha as ferramentas de escrita com "Pedir permissão" no Claude.
+- Lembre que o modelo pode ser induzido por texto de terceiros (uma observação no ERP, uma mensagem de WhatsApp). A prévia e a confirmação existem para que a decisão final seja sempre de uma pessoa.
+
+Detalhes no [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão) e no [caso de segurança](ASSURANCE_CASE.md#escrita-no-erp).
 
 ## LGPD
 
-Os conectores não armazenam dados das fontes; ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet.
+Os conectores não armazenam dados das fontes (a auditoria opcional da escrita guarda só IDs, códigos e hashes, sem texto livre); ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet.

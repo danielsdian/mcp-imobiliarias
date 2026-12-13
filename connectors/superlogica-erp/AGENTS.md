@@ -1,6 +1,6 @@
 # Regras do conector `superlogica-erp`
 
-Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
+Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita separadas, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
 
 ## APIs
 
@@ -15,13 +15,21 @@ Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, má
 - **Paginação:** `pagina` e `itensPorPagina` não estão na spec, e algumas rotas os ignoram (ex.: `/caixa`). Nesses casos (inclusive `/manutencoes`), pagine no conector com `transform: paginarLocalmente`. `/manutencoes` respeita `pagina` mas não `itensPorPagina` nem os filtros de imóvel e contrato: peça `pagina=1&itensPorPagina=500` e filtre e pagine no conector. As rotas de detalhes de manutenção ignoram o `id`: filtre com `filtrarPor()`.
 - **Tamanho:** cada contrato tem mais de 160 campos. Mantenha `comDadosDos*=0` por padrão e `apenasColunasPrincipais=1` onde a rota aceitar.
 - **Repasses (`/imoveisdespesa`):** filtros conferidos com a API real: `apenasNaoRepassadas=1`, `status` (pendentes, faturados, ativos), `SOMENTE_SEM_BOLETO=1`, `ID_IMOVEL_IMO`, `ID_CONTRATO_CON`, `ID_IMOVEL_SEM_CONTRATO` e `idLancamento`. `SOMENTE_PENDENTE_REPASSAR` não tem efeito: não use.
-- **API Financeiro:** respeita `pagina` e `itensPorPagina`, mas `apenasColunasPrincipais` não reduz `/cobranca` (182 campos por item): recorte com `selecionarCampos()` e remova tokens, cartão, Pix e XML com `removerCampos()`. `/caixa` com `contasCategorias` ignora a paginação; para despesas use `/despesas`. O relatório DRE (`/relatorios?id=111A`) volta vazio. `st_cgc_sac` guarda CPF ou CNPJ.
+- **API Financeiro:** respeita `pagina` e `itensPorPagina`, mas só pagina se `pagina` vier (sem ela devolve tudo): envie sempre, como `paginaQuery()`. `/despesas` filtra por `flstatus` (0 todas, 1 liquidadas, 2 pendentes) e ignora `status`. Também: `apenasColunasPrincipais` não reduz `/cobranca` (182 campos por item): recorte com `selecionarCampos()` e remova tokens, cartão, Pix e XML com `removerCampos()`. `/caixa` com `contasCategorias` ignora a paginação; para despesas use `/despesas`. O relatório DRE (`/relatorios?id=111A`) volta vazio. `st_cgc_sac` guarda CPF ou CNPJ.
 - **Relatórios calculados:** o DRE e o fluxo de caixa ficam em `src/relatorios.ts`, fora de `SUPERLOGICA_TOOLS`, porque cada ferramenta faz várias chamadas (o `/caixa` mês a mês, `/cobranca` e `/despesas` página a página, `/planocontas`). As datas das respostas também vêm em MM/DD/AAAA (`diaDaApi()`). O formato das apropriações (`comApropriacoes=1`) ainda não foi conferido com a API real.
 - **Campos:** convenção `<tipo>_<nome>_<tabela>` (`st_` texto, `id_` identificador, `fl_` flag, `dt_` data, `vl_` valor). O código do imóvel na imobiliária é `st_identificador_imo`; a pessoa é `id_pessoa_pes`. CPF/CNPJ pode vir em `st_cnpj_pes`, e a máscara cobre isso pelo conteúdo.
+
+## Escrita
+
+- Fica em `src/escrita/` e é **desligada por padrão**. Não mova código de escrita para `client.ts` nem `tools.ts`: o cliente de leitura continua só com `get()` e `getFinanceiro()`.
+- Toda operação é uma entrada de `OPERACOES` (`escrita/ferramentas.ts`), um nome em `OPERACOES_ESCRITA` (`escrita/config.ts`) e um par em `ROTAS_ESCRITA` (`escrita/cliente.ts`). Nada de `DELETE`, nada que mexa com dinheiro (liquidar, estornar, reajustar, lançar despesa) sem decisão explícita do mantenedor.
+- Toda ferramenta de escrita passa pelo fluxo prévia → `confirmar: true` + `idPrevia`, tem `annotations` corretas e audita cada etapa. Atualizações (`PUT`) leem o registro e enviam todos os campos, mudando só os pedidos.
+- Teste em `test/escrita.test.ts`: prévia sem envio, confirmação, recusa com argumentos trocados, corpo enviado e auditoria.
 
 ## Ferramentas
 
 - Cada ferramenta é uma entrada de `SUPERLOGICA_TOOLS` em `src/tools.ts`: nome em português (`verbo_objeto`), descrição que diz o que volta e quando usar, esquema zod com limites e `describe()`, e `toQuery` que traduz para os nomes da API.
+- Exceção: as ferramentas de resumo (`situacao_imovel`, `situacao_pessoa`) ficam em `src/resumos.ts`, porque chamam várias rotas. Elas só usam rotas de `READ_ONLY_PATHS` (lista `ROTAS_RESUMOS`), filtram no conector o que a API ignora e devolvem cada parte de forma independente (`parte()`), para um erro não derrubar o resumo. Teste em `test/resumos.test.ts` com `routeFetch`.
 - Teste em `test/server.test.ts` com `mockFetch`: caminho, parâmetros enviados, máscara da resposta e rejeição de entrada inválida.
 - Atualize a tabela do [README](README.md) e a contagem no [catálogo](../../README.md). O [CHANGELOG](CHANGELOG.md) é gerado pelo release-please a partir do título do PR (`feat(erp): ...`).
 

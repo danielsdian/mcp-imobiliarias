@@ -26,7 +26,7 @@ describe("servidor MCP", () => {
   it("lista todas as ferramentas, todas somente leitura", async () => {
     const client = await connect(mockFetch([]));
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([...TOOLS.map((t) => t.name), ...RELATORIO_TOOL_NAMES].sort());
+    expect(tools.map((t) => t.name).sort()).toEqual([...TOOLS.map((t) => t.name), "situacao_imovel", "situacao_pessoa", ...RELATORIO_TOOL_NAMES].sort());
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
       expect(tool.annotations?.destructiveHint).toBe(false);
@@ -236,10 +236,32 @@ describe("financeiro ampliado", () => {
     expect(body).not.toContain(CPF);
   });
 
-  it("rejeita status com caracteres fora do padrão", async () => {
+  it("envia sempre a página 1 por padrão, porque sem ela a API devolve tudo", async () => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
-    const r = await client.callTool({ name: "listar_cobrancas_financeiro", arguments: { status: "pendentes&x=1" } });
+    for (const name of ["listar_fornecedores", "listar_clientes_financeiro", "listar_clientes_adimplentes", "listar_receitas_avulsas", "listar_cobrancas_financeiro"]) {
+      await client.callTool({ name, arguments: {} });
+    }
+    for (const [u] of fetch.mock.calls) {
+      const url = new URL(u);
+      expect(url.searchParams.get("pagina"), url.pathname).toBe("1");
+      expect(url.searchParams.get("itensPorPagina"), url.pathname).toBe("50");
+    }
+  });
+
+  it("rejeita data em MM/DD antes de chamar a API", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_contas_a_pagar", arguments: { dataInicio: "11/30/2026" } });
+    expect(r.isError).toBe(true);
+    expect(JSON.stringify(r.content)).toContain("dia antes do mês");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejeita status que a API não aceita", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "listar_cobrancas_financeiro", arguments: { status: "creditadas" } });
     expect(r.isError).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -257,9 +279,17 @@ describe("financeiro ampliado", () => {
     expect(url.origin + url.pathname).toBe("https://api.exemplo.test/v2/financeiro/despesas");
     expect(url.searchParams.get("dtFim")).toBe("12/31/2026");
     expect(url.searchParams.get("pagina")).toBe("2");
+    // A API ignora "status": o filtro é flstatus (2 = pendentes).
+    expect(url.searchParams.get("flstatus")).toBe("2");
+    expect(url.searchParams.has("status")).toBe(false);
     expect(JSON.parse(text(r))[0]).toEqual({ id_contabanco_mov: 5, fornecedor_formatado: "Elétrica X", vl_valor_mov: "320.00" });
 
     const completo = text(await client.callTool({ name: "listar_contas_a_pagar", arguments: { completo: true } }));
+    // Sem página, a API devolve o período inteiro: a primeira página vai sempre.
+    const padrao = new URL(fetch.mock.calls[1][0]);
+    expect(padrao.searchParams.get("pagina")).toBe("1");
+    expect(padrao.searchParams.get("itensPorPagina")).toBe("50");
+    expect(padrao.searchParams.has("flstatus")).toBe(false);
     expect(completo).not.toContain("123456-7");
     expect(completo).not.toContain("0001");
   });

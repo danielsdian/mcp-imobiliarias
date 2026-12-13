@@ -68,6 +68,7 @@ describe("classificação de campos", () => {
     ["st_numerocartao_recb", "bank"],
     ["st_pixqrcode_recb", "bank"],
     ["st_tokendaconta_recb", "secret"],
+    ["st_nossonumero_recb", "bank"],
     ["st_telefone_sac", null],
     ["st_email_fav", null],
     ["id_sacado_sac", null],

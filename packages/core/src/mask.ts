@@ -27,6 +27,7 @@ const BANK_TOKENS = new Set([
   "codigobarras",
   "codbarras",
   "linhadigitavel",
+  "nossonumero",
   "digitavel",
   "cartao",
   "iban",
