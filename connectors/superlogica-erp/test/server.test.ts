@@ -99,6 +99,8 @@ describe("servidor MCP", () => {
       historico_contrato: { id: 1 },
       listar_encargos_imovel: { idImovel: 1 },
       consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
+      detalhar_manutencao: { dado: "historico" },
+      detalhar_vistoria: { dado: "itens" },
     };
     for (const tool of TOOLS) {
       const r = await client.callTool({ name: tool.name, arguments: required[tool.name] ?? {} });
@@ -294,6 +296,34 @@ describe("listar_repasses", () => {
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.searchParams.has("apenasNaoRepassadas")).toBe(false);
     expect(url.searchParams.has("SOMENTE_SEM_BOLETO")).toBe(false);
+  });
+});
+
+describe("detalhes de manutenções e vistorias", () => {
+  it.each([
+    ["detalhar_manutencao", { dado: "historico", idManutencao: 9 }, "/imobiliaria/api/manutencoes/historico"],
+    ["detalhar_manutencao", { dado: "fornecedores" }, "/imobiliaria/api/manutencoes/fornecedores"],
+    ["detalhar_manutencao", { dado: "orcamentos", idManutencao: 9 }, "/imobiliaria/api/manutencoes/orcamentos"],
+    ["detalhar_vistoria", { dado: "itens", idVistoria: 4 }, "/imobiliaria/api/vistorias/item"],
+    ["detalhar_vistoria", { dado: "modelos" }, "/imobiliaria/api/vistorias/modelos"],
+    ["detalhar_vistoria", { dado: "historico", idVistoria: 4 }, "/imobiliaria/api/vistorias/historico"],
+    ["listar_despesas_imoveis_vagos_detalhado", { idImovel: 183 }, "/imobiliaria/api/imoveisdespesa/listar"],
+  ])("%s %j chama %s", async (name, args, path) => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    await client.callTool({ name, arguments: args });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.pathname).toBe(path);
+    const id = (args as Record<string, number>).idManutencao ?? (args as Record<string, number>).idVistoria;
+    if (id) expect(url.searchParams.get("id")).toBe(String(id));
+  });
+
+  it("rejeita um dado fora da lista (nada de rota vinda do modelo)", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "detalhar_vistoria", arguments: { dado: "../contratos" } });
+    expect(r.isError).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

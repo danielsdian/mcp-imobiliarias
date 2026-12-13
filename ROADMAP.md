@@ -5,7 +5,7 @@ Intenções para os próximos meses. É uma declaração de intenção, não uma
 ## Planejado
 
 - **WhatsApp:** transcrição de áudios e um modo local (stdio) para o Claude Desktop.
-- **Mais dados do ERP** (no conector `superlogica-erp`), sempre somente leitura: listagem detalhada de despesas de imóveis vagos (`/imoveisdespesa/listar`), recibo de despesa e código de barras, ainda não explorados com a API real.
+- **Mais dados do ERP** (no conector `superlogica-erp`), sempre somente leitura: rotas que devolvem documento em vez de JSON (contrato para impressão, PDF do laudo de vistoria, recibo de despesa), se a API der um link em vez do arquivo. O código de barras de despesa fica de fora de propósito: é dado de pagamento.
 - **Servidor remoto nativo:** entrypoint Streamable HTTP próprio com OAuth 2.1, substituindo a ponte stdio → HTTP (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 - **Extensões do Claude Desktop (`.mcpb`):** uma por conector, com instalação com um clique e tokens guardados no cofre do sistema operacional, em vez de texto no `claude_desktop_config.json`.
 - **Escrita com salvaguardas:** só depois de tudo acima, só no conector do ERP e com token próprio, com confirmação e auditoria (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita)).

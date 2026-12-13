@@ -89,6 +89,8 @@ export type SuperlogicaToolSpec = {
   toQuery?: (args: Record<string, unknown>) => QueryParams;
   /** Pós-processamento da resposta (ex.: paginação local quando a API ignora itensPorPagina). */
   transform?: (data: unknown, args: Record<string, unknown>) => unknown;
+  /** Escolhe entre rotas fixas conforme os argumentos (ex.: histórico, fornecedores ou orçamentos). */
+  pathFor?: (args: Record<string, unknown>) => ReadOnlyPath;
 } & ({ api?: "imobiliaria"; path: ReadOnlyPath } | { api: "financeiro"; path: FinanceiroPath });
 
 
@@ -275,6 +277,47 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
     }),
   },
   {
+    name: "detalhar_manutencao",
+    title: "Detalhes de manutenções",
+    description:
+      "Consulta dados complementares das manutenções: histórico de andamento, fornecedores ou orçamentos. " +
+      "Informe o ID da manutenção (de listar_manutencoes) para limitar a uma só. A spec não documenta os filtros " +
+      "dessas rotas; se o ID for ignorado, a resposta traz todas.",
+    path: "/manutencoes/historico",
+    inputShape: {
+      dado: z.enum(["historico", "fornecedores", "orcamentos"]).describe("O que consultar."),
+      idManutencao: id("ID da manutenção.").optional(),
+      ...pagination,
+    },
+    pathFor: (a) =>
+      a.dado === "fornecedores" ? "/manutencoes/fornecedores" : a.dado === "orcamentos" ? "/manutencoes/orcamentos" : "/manutencoes/historico",
+    toQuery: (a) => ({
+      id: a.idManutencao as number | undefined,
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+  },
+  {
+    name: "detalhar_vistoria",
+    title: "Detalhes de vistorias",
+    description:
+      "Consulta dados complementares das vistorias: itens vistoriados (ambientes e estado), modelos de vistoria " +
+      "ou histórico. Informe o ID da vistoria (de listar_vistorias) para limitar a uma só. A spec não documenta os " +
+      "filtros dessas rotas; se o ID for ignorado, a resposta traz todas.",
+    path: "/vistorias/item",
+    inputShape: {
+      dado: z.enum(["itens", "modelos", "historico"]).describe("O que consultar."),
+      idVistoria: id("ID da vistoria.").optional(),
+      ...pagination,
+    },
+    pathFor: (a) => (a.dado === "modelos" ? "/vistorias/modelos" : a.dado === "historico" ? "/vistorias/historico" : "/vistorias/item"),
+    toQuery: (a) => ({
+      id: a.idVistoria as number | undefined,
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+  },
+  {
     name: "listar_despesas_contrato",
     title: "Listar despesas de contrato",
     description: "Lista despesas lançadas em contratos de locação, por contrato e período.",
@@ -358,6 +401,28 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   pessoaTool("listar_inquilinos", "Listar inquilinos", "/locatarios", "os inquilinos (locatários)"),
   pessoaTool("listar_fiadores", "Listar fiadores", "/fiadores", "os fiadores de contratos"),
   pessoaTool("listar_corretores", "Listar corretores", "/corretores", "os corretores"),
+  {
+    name: "listar_despesas_imoveis_vagos_detalhado",
+    title: "Listagem detalhada de despesas de imóveis vagos",
+    description:
+      "Versão detalhada de listar_despesas_imoveis_vagos (GET /imoveisdespesa/listar), com mais campos por " +
+      "lançamento. Use quando a listagem simples não trouxer o que precisa; filtre por imóvel e pagine.",
+    path: "/imoveisdespesa/listar",
+    inputShape: {
+      idImovel: id("ID do imóvel.").optional(),
+      dataInicio: date("Data inicial do período.").optional(),
+      dataFim: date("Data final do período.").optional(),
+      ...pagination,
+    },
+    toQuery: (a) => ({
+      id_imovel_imo: a.idImovel as number | undefined,
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
+      pagina: a.pagina as number | undefined,
+      itensPorPagina: a.itensPorPagina as number | undefined,
+    }),
+    transform: (data) => ocultarCampos(data, /^nome_proprietario(credito|debito)/),
+  },
   {
     name: "listar_repasses",
     title: "Listar repasses aos proprietários",
@@ -475,7 +540,9 @@ export function superlogicaTools(client: SuperlogicaClient): ToolDefinition[] {
     run: async (args) => {
       const query = spec.toQuery ? spec.toQuery(args) : (args as QueryParams);
       const data =
-        spec.api === "financeiro" ? await client.getFinanceiro(spec.path, query) : await client.get(spec.path, query);
+        spec.api === "financeiro"
+          ? await client.getFinanceiro(spec.path, query)
+          : await client.get(spec.pathFor ? spec.pathFor(args) : spec.path, query);
       return spec.transform ? spec.transform(data, args) : data;
     },
   }));
