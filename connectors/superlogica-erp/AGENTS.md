@@ -1,6 +1,6 @@
 # Regras do conector `superlogica-erp`
 
-Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
+Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita separadas, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
 
 ## APIs
 
@@ -17,6 +17,13 @@ Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, má
 - **Repasses (`/imoveisdespesa`):** filtros conferidos com a API real: `apenasNaoRepassadas=1`, `status` (pendentes, faturados, ativos), `SOMENTE_SEM_BOLETO=1`, `ID_IMOVEL_IMO`, `ID_CONTRATO_CON`, `ID_IMOVEL_SEM_CONTRATO` e `idLancamento`. `SOMENTE_PENDENTE_REPASSAR` não tem efeito: não use.
 - **API Financeiro:** respeita `pagina` e `itensPorPagina`, mas só pagina se `pagina` vier (sem ela devolve tudo): envie sempre, como `paginaQuery()`. `/despesas` filtra por `flstatus` (0 todas, 1 liquidadas, 2 pendentes) e ignora `status`. Também: `apenasColunasPrincipais` não reduz `/cobranca` (182 campos por item): recorte com `selecionarCampos()` e remova tokens, cartão, Pix e XML com `removerCampos()`. `/caixa` com `contasCategorias` ignora a paginação; para despesas use `/despesas`. O relatório DRE (`/relatorios?id=111A`) volta vazio. `st_cgc_sac` guarda CPF ou CNPJ.
 - **Campos:** convenção `<tipo>_<nome>_<tabela>` (`st_` texto, `id_` identificador, `fl_` flag, `dt_` data, `vl_` valor). O código do imóvel na imobiliária é `st_identificador_imo`; a pessoa é `id_pessoa_pes`. CPF/CNPJ pode vir em `st_cnpj_pes`, e a máscara cobre isso pelo conteúdo.
+
+## Escrita
+
+- Fica em `src/escrita/` e é **desligada por padrão**. Não mova código de escrita para `client.ts` nem `tools.ts`: o cliente de leitura continua só com `get()` e `getFinanceiro()`.
+- Toda operação é uma entrada de `OPERACOES` (`escrita/ferramentas.ts`), um nome em `OPERACOES_ESCRITA` (`escrita/config.ts`) e um par em `ROTAS_ESCRITA` (`escrita/cliente.ts`). Nada de `DELETE`, nada que mexa com dinheiro (liquidar, estornar, reajustar, lançar despesa) sem decisão explícita do mantenedor.
+- Toda ferramenta de escrita passa pelo fluxo prévia → `confirmar: true` + `idPrevia`, tem `annotations` corretas e audita cada etapa. Atualizações (`PUT`) leem o registro e enviam todos os campos, mudando só os pedidos.
+- Teste em `test/escrita.test.ts`: prévia sem envio, confirmação, recusa com argumentos trocados, corpo enviado e auditoria.
 
 ## Ferramentas
 

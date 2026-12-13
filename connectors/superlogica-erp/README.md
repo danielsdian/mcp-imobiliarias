@@ -1,6 +1,6 @@
 # 🏢 Conector MCP: ERP Superlógica Imobiliárias
 
-Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas, cobranças e o cadastro de pessoas (proprietários, inquilinos, fiadores e corretores), mais o **financeiro** (inadimplência, cobranças, contas a pagar, extrato e saldo do caixa, contas bancárias, plano de contas, fornecedores, clientes e notas fiscais) pela API Financeiro da Superlógica, com os mesmos tokens.
+Servidor MCP **somente leitura por padrão** (com [escrita opcional e desligada](#-escrita-opcional-desligada-por-padrão)) para o ERP da Superlógica Imobiliárias (administração de locação): contratos, imóveis administrados, encargos e IPTU, manutenções, vistorias, despesas, cobranças e o cadastro de pessoas (proprietários, inquilinos, fiadores e corretores), mais o **financeiro** (inadimplência, cobranças, contas a pagar, extrato e saldo do caixa, contas bancárias, plano de contas, fornecedores, clientes e notas fiscais) pela API Financeiro da Superlógica, com os mesmos tokens.
 
 - **Pacote:** `@mcp-imobiliarias/superlogica-erp`
 - **Entrada:** `connectors/superlogica-erp/dist/index.js`
@@ -88,6 +88,40 @@ Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/a
 - **Despesas da imobiliária:** prefira `listar_contas_a_pagar`, que a API pagina. O extrato do caixa filtrado por categoria (`contasCategorias`) ignora a paginação e passa de 700 KB num mês.
 - **DRE:** o relatório de receitas e despesas (111A) não sai pela API (volta vazio). Para um resultado do período, cruze `listar_plano_de_contas` com `listar_contas_a_pagar` e `listar_cobrancas_financeiro`.
 
+## 📝 Escrita (opcional, desligada por padrão)
+
+Sem configuração extra, o conector **só lê**: nenhuma ferramenta de escrita é registrada. Com `SUPERLOGICA_ESCRITA`, ele ganha estas ferramentas, todas de baixo risco (nada que envolva dinheiro, e nenhum DELETE):
+
+| Ferramenta | O que grava | Rota da API | Anotações MCP |
+| :---- | :---- | :---- | :---- |
+| `adicionar_historico_contrato` | Uma anotação no histórico do contrato | `POST /contratos/historico` | não destrutiva, não idempotente |
+| `cadastrar_manutencao` | Um chamado de manutenção novo | `POST /manutencoes` | não destrutiva, não idempotente |
+| `atualizar_manutencao` | Situação, prioridade, categoria, previsão ou descrição de um chamado (substituir ou acrescentar uma linha) | `PUT /manutencoes` | destrutiva, idempotente |
+
+**Como funciona uma gravação:**
+
+1. O Claude chama a ferramenta **sem** `confirmar`. O conector valida os argumentos, monta o corpo exato que seria enviado e devolve uma **prévia** com um `idPrevia`. Nada é gravado. Em `atualizar_manutencao`, o conector lê o chamado atual e a prévia mostra os valores atuais dos campos que mudam.
+2. O Claude mostra a prévia ao usuário. Só com a aprovação dele chama de novo com os **mesmos argumentos**, `confirmar: true` e o `idPrevia`.
+3. O conector monta o corpo de novo e confere que é idêntico ao da prévia. O `idPrevia` é assinado (HMAC-SHA256), expira em 10 minutos e vale uma vez só. Se os argumentos mudaram, ou se o chamado foi alterado no ERP entre a prévia e a confirmação, a gravação é recusada e é preciso gerar outra prévia.
+
+`atualizar_manutencao` envia o chamado inteiro (a API usa `PUT`), com os valores atuais e só as mudanças pedidas, para nenhum campo ser apagado. Os códigos de situação, prioridade, categoria e solicitante são os da Superlógica; veja os usados com `listar_manutencoes` e `completo: true`.
+
+**Auditoria:** cada prévia, tentativa, sucesso, falha ou recusa gera uma linha JSON em stderr (prefixo `[auditoria]`) e, se `SUPERLOGICA_AUDITORIA_ARQUIVO` estiver definida, no fim desse arquivo (JSON Lines, permissão 600). Cada linha tem data e hora, operador, ferramenta, método, rota, o fim do `idPrevia`, o hash do corpo e os campos enviados. Textos livres (descrição, anotação) não são gravados: vão só o tamanho e o hash, e documentos passam pela máscara. Se a linha da tentativa não puder ser escrita no arquivo, nada é enviado à API.
+
+> **Não conferido com a API real:** a especificação do SwaggerHub documenta o corpo de `/manutencoes` (`ManutencoesPostRequest` e `ManutencoesPutRequest`), mas não o de `POST /contratos/historico`. O conector envia `ID_CONTRATO_CON` e `ST_TEXTO_HCO`, os nomes dos campos que a leitura do histórico devolve. Teste com um contrato de homologação antes de usar em produção.
+
+| Variável | Padrão | Descrição |
+| :---- | :---- | :---- |
+| `SUPERLOGICA_ESCRITA` | vazio (desligada) | `1` liga todas as operações; uma lista separada por vírgulas liga só as citadas (ex.: `cadastrar_manutencao,atualizar_manutencao`). Nome desconhecido impede o servidor de iniciar |
+| `SUPERLOGICA_ESCRITA_ACCESS_TOKEN` | o token de leitura | Token de um usuário **próprio para a escrita**, com permissão só nos módulos necessários. Sem ele, o conector usa o token de leitura e avisa no log |
+| `SUPERLOGICA_ESCRITA_APP_TOKEN` | o `SUPERLOGICA_APP_TOKEN` | Token da aplicação para a escrita, se for outro |
+| `SUPERLOGICA_AUDITORIA_ARQUIVO` | vazio (só stderr) | Arquivo JSON Lines de auditoria. No Docker, aponte para um volume |
+| `SUPERLOGICA_ESCRITA_OPERADOR` | `nao-informado` | Quem opera o conector, gravado na auditoria (ex.: `atendimento`) |
+| `SUPERLOGICA_ESCRITA_SEGREDO` | aleatório a cada início | Chave das prévias (32+ caracteres, `openssl rand -hex 32`). Só é necessária com mais de uma instância |
+| `SUPERLOGICA_ESCRITA_VALIDADE_MIN` | `10` | Validade de uma prévia, em minutos (1 a 60) |
+
+No Claude, deixe as ferramentas de escrita com **"Pedir permissão"** (o padrão para ferramentas que não são somente leitura): assim cada gravação também passa pela aprovação do próprio Claude, além da prévia.
+
 ## 🔑 Credenciais
 
 Gere o `app_token` e o `access_token` no Superlógica. Crie um **usuário dedicado, só de consulta**: o token herda as permissões de quem o gerou. A Superlógica cobra por integrações via API desde 01/07/2026; confirme com o suporte se a sua integração entra nessa cobrança.
@@ -127,6 +161,6 @@ Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/superlo
 
 ## 🔒 Segurança
 
-Somente leitura, com máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
+Somente leitura por padrão (escrita só com `SUPERLOGICA_ESCRITA`, com prévia, confirmação e auditoria), com máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
 
 [⬅️ Voltar ao catálogo de conectores](../../README.md)

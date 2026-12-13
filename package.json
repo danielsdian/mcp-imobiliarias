@@ -1,7 +1,7 @@
 {
   "name": "mcp-imobiliarias",
   "version": "0.4.0",
-  "description": "Conectores MCP para imobiliárias: ERP Superlógica, Google Contatos e WhatsApp, com acesso somente leitura",
+  "description": "Conectores MCP para imobiliárias: ERP Superlógica, Google Contatos e WhatsApp, com leitura e escrita controlada",
   "type": "module",
   "private": true,
   "license": "AGPL-3.0-only",

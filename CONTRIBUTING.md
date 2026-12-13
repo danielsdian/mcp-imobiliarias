@@ -40,7 +40,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 1. Faça um fork e crie um branch a partir de `main` (`fix/mascara-cnpj`, `feat/ferramenta-repasses`).
 2. Siga as convenções:
    - **TypeScript estrito**, módulos ES, indentação de 2 espaços (veja `.editorconfig`).
-   - **Somente GET**, rotas fixas e esquemas zod com limites (detalhes em [`AGENTS.md`](AGENTS.md#4-como-adicionar-uma-ferramenta)).
+   - Leitura **só por GET**, escrita só pelo módulo `escrita/` (com prévia, confirmação e auditoria), rotas fixas e esquemas zod com limites (detalhes em [`AGENTS.md`](AGENTS.md#4-como-adicionar-uma-ferramenta)).
    - Textos para o usuário e descrições de ferramentas em **português**.
 3. Valide localmente:
 
@@ -83,7 +83,7 @@ Conectores em outra linguagem (como o do WhatsApp, em Go e Python) ficam em `con
 Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [GOVERNANCE.md](GOVERNANCE.md)). Um PR está pronto quando:
 
 - **O CI está verde** no último commit.
-- **É seguro:** continua somente leitura, não enfraquece a máscara, não registra dados das respostas e não introduz segredos (veja o [caso de segurança](ASSURANCE_CASE.md)).
+- **É seguro:** leitura só por GET; escrita só com rotas fixas, prévia, confirmação e auditoria; não enfraquece a máscara, não registra dados das respostas e não introduz segredos (veja o [caso de segurança](ASSURANCE_CASE.md)).
 - **Está completo:** testes e documentação acompanham a mudança, e o título do PR segue Conventional Commits.
 - **É focado:** um assunto por PR.
 

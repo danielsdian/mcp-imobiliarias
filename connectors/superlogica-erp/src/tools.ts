@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
- * Definição das ferramentas MCP. Todas são somente leitura e mapeiam 1:1 para
+ * Definição das ferramentas MCP de leitura (as de escrita ficam em escrita/). Mapeiam 1:1 para
  * rotas GET da API Superlógica Imobiliárias ou da API Financeiro (mesmos tokens).
  */
 

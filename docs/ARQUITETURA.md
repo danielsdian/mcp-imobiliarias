@@ -31,7 +31,7 @@ Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. 
 | :---- | :---- |
 | Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
 | Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
-| Escrita isolada | A escrita fica restrita a conectores e variáveis próprios: hoje só o `google-contatos` (opcional); o ERP é a fase 3 |
+| Escrita isolada por conector | Cada conector liga a própria escrita com variável e token próprios; um problema na escrita de um sistema não afeta os outros |
 | Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
 
 O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam iguais em todos os conectores Node. Conectores em outra linguagem (WhatsApp) reimplementam as mesmas garantias e têm testes próprios.
@@ -81,16 +81,18 @@ Próximos passos:
 3. Logs sem conteúdo de respostas (só ferramenta, duração e status) e limite de requisições por usuário.
 4. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
 
-## Fase 3 (planejada): acesso de escrita
+## Fase 3 (em andamento): acesso de escrita
 
 > **Google Contatos:** a escrita já existe no `google-contatos`, de forma opcional (`GOOGLE_CONTATOS_ESCRITA=true`), seguindo os itens 1 a 5 abaixo: ferramentas desligadas por padrão e token com escopo próprio, duas rotas fixas (criar e atualizar, sem exclusão), prévia com `idPrevia` assinado (`confirmar: true`), que expira, vale uma vez e deixa de valer se o contato mudar, `readOnlyHint: false`, esquemas zod com limites e auditoria de prévia, tentativa e resultado (stderr e arquivo opcional, sem valores). Detalhes em [`connectors/google-contatos/README.md`](../connectors/google-contatos/README.md).
 
-O plano é, num futuro próximo, permitir que o Claude também **grave** no ERP (por exemplo, registrar uma manutenção ou atualizar um cadastro). Hoje nada disso existe: o cliente HTTP só tem `get()`. A escrita entra **só no servidor do ERP** (`superlogica-erp`), e só com estes cuidados:
+No ERP (`superlogica-erp`), a escrita fica em `connectors/superlogica-erp/src/escrita/` e é **desligada por padrão**. Os cuidados planejados e como foram atendidos:
 
-1. **Servidor e token separados.** A escrita roda numa instância própria (ou ferramentas habilitadas por variável explícita, desligadas por padrão), com um usuário Superlógica dedicado, com permissão de escrita só nos módulos necessários. O token só de leitura continua sendo o padrão.
-2. **Lista fixa de rotas de escrita.** Cada operação permitida (`POST`/`PUT`) é declarada uma a uma, como hoje com o `GET`. Nada de rota genérica, e operações destrutivas (excluir, estornar, liquidar, invalidar) ficam de fora até decisão explícita.
-3. **Confirmação antes de gravar.** Toda ferramenta de escrita mostra primeiro o que vai mudar (valores atuais e novos) e só grava com confirmação do usuário. As ferramentas são marcadas com `destructiveHint`/`readOnlyHint: false` para o Claude pedir aprovação.
-4. **Validação forte.** Esquemas zod estritos para cada campo, datas no formato MM/DD/AAAA exigido pela API (já tratado por `toSuperlogicaDate()`) e limites de valor.
-5. **Log de auditoria.** Cada gravação registra quem pediu, quando, a rota, os campos alterados e a resposta da API, sem dados pessoais em texto aberto, em armazenamento só de acréscimo.
-6. **Testes e homologação.** Primeiro contra o ambiente de teste da Superlógica, depois em produção com um conjunto pequeno de operações.
+1. **Ligada só por variável explícita, com token próprio.** Sem `SUPERLOGICA_ESCRITA`, nenhuma ferramenta de escrita é registrada. Ela aceita `1` ou a lista das operações ligadas. `SUPERLOGICA_ESCRITA_ACCESS_TOKEN` permite um usuário Superlógica dedicado, com permissão só nos módulos necessários; sem ele, o log de inicialização avisa que o token de leitura está sendo usado.
+2. **Lista fixa de rotas de escrita.** `ROTAS_ESCRITA` (`escrita/cliente.ts`) declara cada par método e rota: `POST /contratos/historico`, `POST /manutencoes` e `PUT /manutencoes`. Não há `DELETE`, rota genérica nem nada que mexa com dinheiro. O cliente de leitura (`client.ts`) continua só com `get()`.
+3. **Prévia e confirmação.** Toda ferramenta de escrita devolve primeiro uma prévia com o corpo exato e, nas atualizações, os valores atuais. Só grava com `confirmar: true` e o `idPrevia`, um HMAC do corpo com validade e uso único (`escrita/previa.ts`). Como o corpo é recalculado na confirmação, uma mudança nos argumentos ou no registro do ERP invalida a prévia. As ferramentas têm `readOnlyHint: false` e `destructiveHint`/`idempotentHint` conforme a operação, para o Claude pedir aprovação.
+4. **Validação forte.** Esquemas zod com limites em cada campo, datas convertidas para MM/DD/AAAA por `toSuperlogicaDate()` e corpo em JSON, como na especificação.
+5. **Log de auditoria.** `escrita/auditoria.ts` registra prévia, tentativa, sucesso, falha e recusa em stderr e, opcionalmente, num arquivo só de acréscimo (`SUPERLOGICA_AUDITORIA_ARQUIVO`). Textos livres viram tamanho e hash; documentos passam pela máscara. Se a tentativa não puder ser registrada, nada é enviado.
+6. **Testes e homologação.** Os testes (`test/escrita.test.ts`) usam `fetch` simulado. Antes de ligar em produção, cada operação deve ser testada com um registro de homologação; o corpo de `POST /contratos/historico` não está documentado na especificação.
 7. **LGPD.** Rever com o encarregado da imobiliária antes de liberar.
+
+Próximas operações e as que ficam de fora estão no [ROADMAP](../ROADMAP.md).

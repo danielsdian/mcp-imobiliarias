@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Somente leitura](https://img.shields.io/badge/acesso-somente%20leitura-2E7D32)](#-segurança-e-lgpd) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
 
-Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso **somente leitura** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro), agenda do Google Contatos e WhatsApp.
+Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso de **leitura e, com salvaguardas, de escrita** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro), agenda do Google Contatos e WhatsApp.
 
 Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"quais imóveis estão vagos e quanto gastamos com eles?"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
 
@@ -12,11 +12,11 @@ Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o re
 
 ## 🧩 Conectores
 
-Cada conector é um servidor MCP independente, com as próprias credenciais e a própria imagem Docker. O WhatsApp tem duas imagens (ponte e MCP) e reimplementa em Python as mesmas regras de somente leitura e máscara. Os conectores em Node compartilham o núcleo [`packages/core`](packages/core) (HTTP somente GET, máscara LGPD, configuração). Instale só os que usar.
+Cada conector é um servidor MCP independente, com as próprias credenciais e a própria imagem Docker. O WhatsApp tem duas imagens (ponte e MCP) e reimplementa em Python as mesmas regras de segurança e máscara. Os conectores em Node compartilham o núcleo [`packages/core`](packages/core) (HTTP de leitura, máscara LGPD, configuração). Instale só os que usar.
 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
-| [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais) e resumos de imóvel e de pessoa | 38 | ✅ Disponível |
+| [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais) e resumos de imóvel e de pessoa | 38 (+3 de escrita, desligadas por padrão) | ✅ Disponível |
 | [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API): busca e listagem da agenda, relatório de divergências com o cadastro do ERP e, opcionalmente, criação e correção de contatos com confirmação | 4 (+2 com escrita) | 🧪 Novo |
 | [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê | 4 | ✅ Disponível (só servidor remoto; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
 
@@ -83,7 +83,7 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ## 🔒 Segurança e LGPD
 
-- **Somente leitura por construção.** Nos conectores Node, todo acesso de dados passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. A única exceção é a escrita opcional do Google Contatos (criar e corrigir contatos), desligada por padrão e sempre com prévia e confirmação.
+- **Leitura e escrita separadas.** A leitura passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. A escrita é ligada por conector, com variável própria, e segue sempre o mesmo modelo: operações e rotas fixas no código, prévia do que vai mudar, gravação só depois da confirmação do usuário e registro de auditoria. Hoje têm escrita o ERP ([chamados de manutenção e histórico de contrato](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão)) e o Google Contatos (criar e corrigir contatos), ambos desligados por padrão.
 - **Máscara antes de chegar ao Claude**, em todos os servidores:
   - **CPF e CNPJ** em campos próprios e no meio de textos livres. Ex.: `529.982.247-25` vira `***.982.247-**`.
   - **RG** e outros documentos.

@@ -1,12 +1,13 @@
 # Caso de Segurança
 
-Este documento explica por que os conectores Node (`superlogica-erp` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária sem expor credenciais nem dados pessoais além do necessário.
+Este documento explica por que os conectores Node (`superlogica-erp` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. A escrita tem argumentos próprios nas seções [Escrita no ERP](#escrita-no-erp) e [Google Contatos: escrita opcional](#google-contatos-escrita-opcional).
 
 ## Modelo de ameaças
 
 | Ativo | Ameaça | Exemplo |
 | :---- | :---- | :---- |
 | Dados do ERP | Alteração ou exclusão indevida | Um prompt malicioso num campo de observação induz o modelo a "cancelar um contrato" |
+| Dados do ERP (escrita ligada) | Gravação sem aprovação humana, ou diferente da aprovada | O modelo confirma por conta própria, ou troca o texto entre a prévia e a confirmação |
 | Dados pessoais (CPF, RG, conta bancária) | Exposição desnecessária ao modelo | Uma lista de contratos traz o CPF de todos os inquilinos |
 | Tokens das APIs | Vazamento | Um erro da API ecoa os headers numa mensagem de erro |
 | Servidor | Uso como proxy para outros hosts | Um argumento com `../` ou uma URL redireciona a chamada |
@@ -28,11 +29,11 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 
 ## Argumentos de segurança
 
-1. **Não há como escrever.** O código não tem cliente de dados com método diferente de GET (`getJson()` em `packages/core/src/http.ts`). Mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` verifica que toda chamada é GET. No Google, o único POST é a troca do refresh token numa URL fixa do OAuth; `google.test.ts` e `comparacao.test.ts` verificam que as chamadas de dados são GET.
+1. **Não há como escrever com a configuração padrão.** O cliente de leitura não tem método diferente de GET (`getJson()` em `packages/core/src/http.ts`). As ferramentas de escrita só são registradas com `SUPERLOGICA_ESCRITA`; sem ela, mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` verifica que toda chamada é GET; `escrita.test.ts` verifica que, sem a variável, todas as ferramentas são somente leitura. No Google, o único POST de leitura é a troca do refresh token numa URL fixa do OAuth; `google.test.ts` e `comparacao.test.ts` verificam que as chamadas de dados são GET.
 2. **Não há como escolher a rota.** As rotas do ERP vêm de listas fixas (`READ_ONLY_PATHS` e `FINANCEIRO_PATHS`). Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
 3. **Dados sensíveis são mascarados antes de sair.** `maskSensitive()` age por nome de campo (CPF, CNPJ, RG, agência, conta, PIX, linha digitável, senha, token) e por conteúdo (CPF/CNPJ em texto livre, com dígito verificador para não esconder telefones). Teste: `mask.test.ts`.
 4. **Tokens não vazam.** Mensagens de erro incluem só o status e um trecho do corpo da resposta, nunca os headers enviados. Teste: `client.test.ts` confere que o token não aparece no erro.
-5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. O único estado em memória é o access token temporário do Google; a comparação com o ERP lê a agenda a cada chamada e descarta tudo ao responder.
+5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. A única gravação em disco possível é o arquivo opcional de auditoria da escrita, com IDs, códigos e hashes, sem texto livre. O único estado em memória é o access token temporário do Google; a comparação com o ERP lê a agenda a cada chamada e descarta tudo ao responder.
 6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `perPage` máximo, formatos de data), e respostas grandes são truncadas.
 7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP e o escopo `contacts.readonly` no Google.
 8. **Isolamento entre sistemas.** Cada servidor roda em processo (ou container) próprio e recebe só as credenciais do seu sistema. Um problema num deles não expõe os tokens dos outros.
@@ -47,12 +48,38 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 | CWE-532: dados sensíveis em logs | Logs só em stderr, sem conteúdo de respostas nem tokens |
 | CWE-798: credenciais no código | Credenciais só por variáveis de ambiente; `.env` no `.gitignore` |
 | CWE-20: validação de entrada | Esquemas zod com limites em todas as ferramentas |
+| CWE-352 / CWE-345: ação não autorizada pelo usuário | Escrita em duas etapas com `idPrevia` assinado (HMAC), de uso único e com validade |
+| CWE-778: registro insuficiente | Auditoria de toda prévia, tentativa e resultado de escrita; sem registro, sem envio |
 
 ## Riscos conhecidos
 
 - **Nomes, telefones e e-mails continuam visíveis**, porque são necessários para o trabalho. Quem implanta decide se isso é adequado ao seu caso.
 - **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, descrições de leads). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
 - **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Um segredo no caminho da URL é uma proteção mínima; o plano é OAuth 2.1 (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
+
+## Escrita no ERP
+
+Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha até três ferramentas de escrita (`connectors/superlogica-erp/src/escrita/`). O modelo continua não confiável: ele pode ser induzido por texto de terceiros a tentar gravar. Os argumentos abaixo garantem que toda gravação seja a que uma pessoa viu e aprovou.
+
+| Argumento | Como é garantido | Teste (`escrita.test.ts`) |
+| :---- | :---- | :---- |
+| Desligada por padrão | Sem a variável (ou com `0`/`false`), nenhuma ferramenta de escrita é registrada; nome de operação desconhecido impede o início | "fica desligada por padrão", "1 liga todas; uma lista liga só as citadas" |
+| Só rotas declaradas, sem `DELETE` e sem dinheiro | `ROTAS_ESCRITA` lista três pares (método, rota); o cliente recusa qualquer outro sem chamar a rede e não segue redirecionamentos | "só tem as rotas declaradas", "recusa combinações fora da lista" |
+| Nada é gravado sem prévia | A primeira chamada nunca envia nada: devolve o corpo exato e um `idPrevia` | "primeira chamada só devolve a prévia" |
+| A confirmação vale só para o que foi mostrado | O `idPrevia` é um HMAC-SHA256 do corpo, da ferramenta e da validade, com chave que o modelo não conhece; o corpo é recalculado na confirmação | "recusa confirmar sem prévia, com argumentos diferentes ou com id inventado" |
+| Sem repetição nem prévia velha | Uso único por processo e validade de 10 minutos (configurável até 60) | "aceita uma vez, recusa reutilização", "expira" |
+| Atualização não apaga campos nem sobrescreve mudança alheia | `atualizar_manutencao` lê o chamado, envia todos os campos com só as mudanças e recusa se o chamado mudou depois da prévia | "envia o chamado inteiro", "recusa se o chamado mudou no ERP" |
+| Toda tentativa é auditada | A tentativa é registrada antes do envio; se o arquivo falhar, nada é enviado. Textos livres viram tamanho e hash | "se a auditoria em arquivo falhar, nada é enviado", "textos livres viram tamanho e hash" |
+| Erros da API não passam por sucesso | `status` de erro no corpo com HTTP 200 vira erro e é auditado como falha | "status de erro no corpo" |
+| Anotações MCP corretas | `readOnlyHint: false`; `destructiveHint: true` e `idempotentHint: true` só em `atualizar_manutencao` | "registra as ferramentas de escrita com as anotações certas" |
+
+**Riscos próprios:**
+
+- **A pessoa aprova o que não leu.** A prévia só protege se alguém a lê. As instruções do servidor mandam o Claude mostrar a prévia e esperar um "sim" explícito, e a documentação recomenda manter "Pedir permissão" no Claude, mas isso depende do cliente.
+- **Token compartilhado.** Sem `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, a escrita usa o token de leitura. O log de inicialização avisa.
+- **Chave das prévias por processo.** Sem `SUPERLOGICA_ESCRITA_SEGREDO`, a chave é aleatória a cada início, e o controle de uso único vale por processo. Com várias instâncias e a mesma chave, um `idPrevia` poderia ser usado uma vez em cada uma dentro da validade.
+- **Timeout ambíguo.** Se a API não responder, não dá para saber se gravou; a mensagem pede para conferir no ERP antes de tentar de novo.
+- **Corpo não documentado.** O corpo de `POST /contratos/historico` não está na especificação; os nomes dos campos vêm da leitura do histórico. Exige teste de homologação.
 
 ## Google Contatos: escrita opcional
 
@@ -94,3 +121,4 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | 2026-12-13 | Versão 0.4.0 (monorepo `mcp-imobiliarias`, uma imagem por conector) | Só mudou a organização do código; os conectores `superlogica-crm` e `google-contatos` foram retirados (o Google tem MCP oficial; o CRM fica para o futuro). O conector do WhatsApp terá revisão própria ao ser importado |
 | 2026-12-13 | Volta do conector `google-contatos` (o MCP oficial só busca) com a comparação ERP x Google e escrita opcional | Mesmos argumentos dos conectores Node na leitura; a escrita é tratada na seção [Google Contatos: escrita opcional](#google-contatos-escrita-opcional) |
 | 2026-12-13 | Importação do conector `whatsapp` (ponte Go + MCP Python) | Seção [WhatsApp](#whatsapp): argumentos cobertos por testes em Go e Python; riscos de armazenamento local e Termos de Serviço documentados |
+| 2026-12-13 | Escrita opcional no ERP (histórico de contrato e chamados de manutenção) | Seção [Escrita no ERP](#escrita-no-erp): desligada por padrão, rotas fixas, prévia assinada, auditoria; riscos próprios documentados |

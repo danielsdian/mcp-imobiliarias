@@ -4,7 +4,7 @@ Este arquivo define arquitetura, convenções e limites para assistentes de cód
 
 ## 1. O que é o projeto
 
-Monorepo de **conectores MCP** (Model Context Protocol) que dão ao Claude **acesso somente leitura** aos sistemas de uma imobiliária. Usa npm workspaces e TypeScript com project references:
+Monorepo de **conectores MCP** (Model Context Protocol) que dão ao Claude acesso de **leitura e escrita controlada** aos sistemas de uma imobiliária. Usa npm workspaces e TypeScript com project references:
 
 | Conector | Pasta | Sistema |
 | :---- | :---- | :---- |
@@ -18,11 +18,11 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 
 ## 2. Regras invioláveis
 
-1. **Somente leitura.** Nenhum cliente de dados pode ter método que não seja GET. Todo acesso HTTP de dados passa por `getJson()` em `packages/core/src/http.ts`. Exceções decididas pelo mantenedor: a troca do refresh token em `oauth2.googleapis.com` e a escrita opcional do Google Contatos (`connectors/google-contatos/src/escrita/`: criar e atualizar contatos, desligada por padrão, rotas fixas, prévia, gravação só com `confirmar` + `idPrevia`, anotações `readOnlyHint: false` e auditoria, sem exclusão). Qualquer outra escrita exige decisão explícita do mantenedor (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-planejada-acesso-de-escrita)).
+1. **Leitura e escrita separadas, escrita sempre com salvaguardas.** Leitura e escrita ficam em clientes e módulos separados. Toda leitura HTTP passa por `getJson()` em `packages/core/src/http.ts` (só GET); a única outra chamada de leitura que não é GET é a troca do refresh token numa URL fixa do OAuth do Google. Toda escrita (ERP, WhatsApp ou outro conector) segue o mesmo modelo, cujos exemplos são `connectors/superlogica-erp/src/escrita/` e `connectors/google-contatos/src/escrita/`: ligada por variável de ambiente própria, operações e pares método/rota fixos no código, prévia do que vai mudar, gravação só com confirmação explícita do usuário (`confirmar` + id de prévia), anotações MCP corretas (`readOnlyHint: false`, `destructiveHint`, `idempotentHint`) e registro de auditoria. `DELETE` e operações que envolvam dinheiro exigem decisão explícita do mantenedor (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-em-andamento-acesso-de-escrita)).
 2. **Rotas fixas.** Ferramentas chamam rotas declaradas no código. Nunca crie uma ferramenta que receba URL, caminho ou método vindos do modelo. Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`).
 3. **Máscara LGPD sempre.** Toda resposta passa por `formatResult()` → `maskSensitive()`. Ao adicionar uma fonte com campos sensíveis novos, estenda `packages/core/src/mask.ts` e os testes de `packages/core/test/mask.test.ts`.
 4. **Sem segredos no repositório.** Credenciais só por variáveis de ambiente (veja `.env.example`). Não leia `.env` nem `claude_desktop_config.json`. Nunca escreva tokens reais em testes, exemplos ou commits.
-5. **Sem armazenamento.** O servidor não guarda dados das fontes (sem cache em disco, banco ou log de respostas). Logs vão para stderr e não incluem conteúdo de respostas. A única exceção é a ponte do WhatsApp, que por natureza guarda a sessão e as mensagens num volume local (veja o [caso de segurança](ASSURANCE_CASE.md#whatsapp)). No WhatsApp, a ponte nunca pode chamar envio, leitura confirmada ou presença, e a máscara fica em `connectors/whatsapp/mcp/mascara.py`.
+5. **Sem armazenamento.** O servidor não guarda dados das fontes (sem cache em disco, banco ou log de respostas). Logs vão para stderr e não incluem conteúdo de respostas. A auditoria das escritas grava em arquivo só IDs, códigos e hashes, nunca texto livre. A única exceção é a ponte do WhatsApp, que por natureza guarda a sessão e as mensagens num volume local (veja o [caso de segurança](ASSURANCE_CASE.md#whatsapp)). No WhatsApp, o que a ponte pode fazer (envio, leitura confirmada, presença) é definido em [`connectors/whatsapp/AGENTS.md`](connectors/whatsapp/AGENTS.md), e a máscara fica em `connectors/whatsapp/mcp/mascara.py`.
 6. **Sem dados de uma imobiliária específica.** O repositório é público e genérico: nada de domínios, nomes de empresas, telefones, contas, caminhos pessoais ou IDs de licença em arquivos versionados. Use exemplos como `mcp.exemplo.com.br`.
 7. **URLs de conectores remotos são credenciais.** Nunca escreva uma URL real de conector (com o segredo do caminho) em arquivos, issues, PRs ou logs.
 
