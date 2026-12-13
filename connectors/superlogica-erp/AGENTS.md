@@ -21,6 +21,7 @@ Valem para todos os arquivos desta pasta. As regras gerais (somente leitura, má
 ## Ferramentas
 
 - Cada ferramenta é uma entrada de `SUPERLOGICA_TOOLS` em `src/tools.ts`: nome em português (`verbo_objeto`), descrição que diz o que volta e quando usar, esquema zod com limites e `describe()`, e `toQuery` que traduz para os nomes da API.
+- Exceção: as ferramentas de resumo (`situacao_imovel`, `situacao_pessoa`) ficam em `src/resumos.ts`, porque chamam várias rotas. Elas só usam rotas de `READ_ONLY_PATHS` (lista `ROTAS_RESUMOS`), filtram no conector o que a API ignora e devolvem cada parte de forma independente (`parte()`), para um erro não derrubar o resumo. Teste em `test/resumos.test.ts` com `routeFetch`.
 - Teste em `test/server.test.ts` com `mockFetch`: caminho, parâmetros enviados, máscara da resposta e rejeição de entrada inválida.
 - Atualize a tabela do [README](README.md) e a contagem no [catálogo](../../README.md). O [CHANGELOG](CHANGELOG.md) é gerado pelo release-please a partir do título do PR (`feat(erp): ...`).
 
