@@ -26,6 +26,21 @@ Servidor MCP **somente leitura** para o ERP da Superlógica Imobiliárias (admin
 | `listar_cobrancas` | Cobranças de aluguel por status, período, contrato ou cliente | `GET /cobrancas` |
 | `listar_repasses` | Lançamentos de repasse aos proprietários: o que falta repassar (`apenasNaoRepassados`), por status, imóvel, contrato ou lançamento | `GET /imoveisdespesa` |
 
+### Resumos
+
+Juntam várias consultas numa resposta só, para as perguntas do dia a dia. Cada parte é consultada à parte: se uma falhar, o resumo mostra o erro dela e traz o resto.
+
+| Ferramenta | O que faz | Rotas da API |
+| :---- | :---- | :---- |
+| `situacao_imovel` | Pelo código (ex.: `AP0038`) ou ID: imóvel e proprietários, contrato ativo com inquilinos, cobranças pendentes do contrato, repasses não feitos, as 5 manutenções mais recentes e a última vistoria | `GET /imoveis`, `/contratos`, `/cobrancas`, `/imoveisdespesa`, `/manutencoes`, `/vistorias` |
+| `situacao_pessoa` | Pelo nome, CPF/CNPJ ou ID: contatos, contratos como inquilino e como proprietário, imóveis, cobranças pendentes e repasses não feitos. Se o nome achar várias pessoas, lista as candidatas | `GET /pessoas`, `/contratos`, `/imoveis`, `/cobrancas`, `/imoveisdespesa` |
+
+- **Manutenções:** o significado de `fl_situacao_man` não está documentado. Na API real, `6` é o código da grande maioria e parece ser "concluída", então o resumo traz as mais recentes (sem as desativadas) e, à parte, as **provavelmente em aberto** (situação diferente de 6), com essa ressalva na resposta.
+- **Links do ERP:** imóvel, contrato e pessoa vêm com `link_erp`, a tela correspondente no Superlógica. O link só abre para quem está logado. O conector monta o link sem chamar a API.
+- **CPF/CNPJ:** o documento informado em `situacao_pessoa` só serve para a busca e nunca volta na resposta.
+
+**Documentos (contrato para impressão, laudo, recibo):** ficaram de fora depois do teste com a API real. `GET /contratos/imprimir?ID_CONTRATO_CON=` devolve só um link que exige login e registra uma impressão no ERP, então não é uma leitura pura; o `link_erp` do contrato cumpre o mesmo papel. `/vistorias/gerarpdflaudo` devolve o catálogo de relatórios, não o laudo, e `/despesas/recibo` não gera recibo com nenhum parâmetro testado.
+
 ### Pessoas
 
 Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Todas aceitam `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. Cada cadastro completo tem cerca de 7 KB, então por padrão vêm só as colunas principais (ID, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade e estado); peça `completo: true` para ver tudo de poucos cadastros. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
