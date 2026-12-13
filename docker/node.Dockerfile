@@ -9,7 +9,7 @@ ARG CONNECTOR=superlogica-erp
 
 # O build roda na arquitetura da máquina que compila (o resultado é JavaScript puro),
 # o que evita emulação lenta ao gerar a imagem arm64.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 ARG CONNECTOR
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
@@ -21,7 +21,7 @@ COPY connectors/${CONNECTOR} connectors/${CONNECTOR}
 RUN npx tsc -b connectors/${CONNECTOR} \
   && npm prune --omit=dev
 
-FROM node:22-alpine
+FROM node:26-alpine
 ARG CONNECTOR
 ENV NODE_ENV=production
 RUN npm install -g supergateway@4.4.0 && npm cache clean --force
