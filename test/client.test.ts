@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildQuery, READ_ONLY_PATHS, SuperlogicaApiError, SuperlogicaClient } from "../src/client.js";
-import { mockFetch, TEST_CONFIG } from "./helpers.js";
+import { mockFetch, SL } from "./helpers.js";
+
+const CFG = { ...SL, timeoutMs: 1_000 };
 
 describe("buildQuery", () => {
   it("ignora vazios, converte booleanos e arrays no padrão PHP", () => {
@@ -14,7 +16,7 @@ describe("buildQuery", () => {
 describe("SuperlogicaClient", () => {
   it("faz GET com os headers de autenticação", async () => {
     const fetch = mockFetch([{ id: 1 }]);
-    const client = new SuperlogicaClient(TEST_CONFIG, fetch);
+    const client = new SuperlogicaClient(CFG, fetch);
     const data = await client.get("/contratos", { comStatus: "ativos" });
 
     expect(data).toEqual([{ id: 1 }]);
@@ -33,13 +35,13 @@ describe("SuperlogicaClient", () => {
   });
 
   it("recusa rotas fora da lista de leitura", async () => {
-    const client = new SuperlogicaClient(TEST_CONFIG, mockFetch({}));
+    const client = new SuperlogicaClient(CFG, mockFetch({}));
     await expect(client.get("/contratos/reajustar" as never)).rejects.toThrow("Rota não permitida");
     expect(READ_ONLY_PATHS).not.toContain("/contratos/reajustar");
   });
 
   it("explica erros de autenticação sem vazar tokens", async () => {
-    const client = new SuperlogicaClient(TEST_CONFIG, mockFetch({ msg: "Token inválido" }, { status: 401 }));
+    const client = new SuperlogicaClient(CFG, mockFetch({ msg: "Token inválido" }, { status: 401 }));
     const err = (await client.get("/imoveis").catch((e: unknown) => e)) as SuperlogicaApiError;
     expect(err).toBeInstanceOf(SuperlogicaApiError);
     expect(err.status).toBe(401);
@@ -50,8 +52,8 @@ describe("SuperlogicaClient", () => {
   });
 
   it("trata resposta vazia e resposta não JSON", async () => {
-    expect(await new SuperlogicaClient(TEST_CONFIG, mockFetch("")).get("/imoveis")).toEqual([]);
-    await expect(new SuperlogicaClient(TEST_CONFIG, mockFetch("<html>")).get("/imoveis")).rejects.toThrow("não é JSON");
+    expect(await new SuperlogicaClient(CFG, mockFetch("")).get("/imoveis")).toEqual([]);
+    await expect(new SuperlogicaClient(CFG, mockFetch("<html>")).get("/imoveis")).rejects.toThrow("não é JSON");
   });
 
   it("aplica timeout", async () => {
@@ -61,7 +63,7 @@ describe("SuperlogicaClient", () => {
           init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
         }),
     );
-    const client = new SuperlogicaClient({ ...TEST_CONFIG, timeoutMs: 20 }, slow);
+    const client = new SuperlogicaClient({ ...CFG, timeoutMs: 20 }, slow);
     await expect(client.get("/imoveis")).rejects.toThrow("não respondeu em 20 ms");
   });
 
@@ -69,6 +71,6 @@ describe("SuperlogicaClient", () => {
     const broken = vi.fn(async () => {
       throw new Error("ECONNREFUSED");
     });
-    await expect(new SuperlogicaClient(TEST_CONFIG, broken).get("/imoveis")).rejects.toThrow("ECONNREFUSED");
+    await expect(new SuperlogicaClient(CFG, broken).get("/imoveis")).rejects.toThrow("ECONNREFUSED");
   });
 });

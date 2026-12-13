@@ -1,7 +1,7 @@
 {
   "name": "superlogica-imobiliarias-mcp",
-  "version": "0.1.0",
-  "description": "Servidor MCP somente leitura para o Claude consultar o ERP Superlógica Imobiliárias",
+  "version": "0.2.0",
+  "description": "Servidor MCP somente leitura para o Claude consultar o ERP e o CRM Superlógica Imobiliárias e o Google Contatos",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
@@ -20,7 +20,8 @@
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "google:auth": "node dist/google-auth.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

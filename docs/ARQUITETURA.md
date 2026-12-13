@@ -1,5 +1,17 @@
 # Arquitetura
 
+## Fontes de dados
+
+| Fonte | Cliente | Autenticação | Rotas |
+|---|---|---|---|
+| ERP Superlógica | `src/client.ts` | headers `app_token` + `access_token` | lista fixa `READ_ONLY_PATHS` |
+| CRM Arbo, imóveis | `src/arbo.ts` (`ArboImoveisClient`) | header `Authorization: <token>` | métodos fixos por rota |
+| CRM Arbo, leads | `src/arbo.ts` (`ArboLeadsClient`) | header `Authorization: <token>` (token próprio) | `/leads`, `/leads/:id` |
+| Google Contatos | `src/google.ts` | OAuth 2.0, refresh token, escopo `contacts.readonly` | People API |
+
+Todas usam o mesmo `getJson()` de `src/http.ts`, que só faz `GET`. Identificadores que entram no caminho da URL são validados
+(`[A-Za-z0-9_-]`) para impedir que um argumento mude a rota chamada. Cada fonte só é ligada quando todas as variáveis dela existem.
+
 ## Fase 1 (este repositório): local, stdio
 
 ```

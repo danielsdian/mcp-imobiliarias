@@ -4,14 +4,27 @@
  */
 
 import { z } from "zod";
-import type { QueryParams, ReadOnlyPath } from "./client.js";
+import type { QueryParams, ReadOnlyPath, SuperlogicaClient } from "./client.js";
 
 const id = (desc: string) => z.number().int().positive().describe(desc);
 const date = (desc: string) =>
   z
     .string()
     .regex(/^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/, "Use DD/MM/AAAA ou AAAA-MM-DD")
-    .describe(desc);
+    .describe(`${desc} Formato DD/MM/AAAA ou AAAA-MM-DD.`);
+
+/**
+ * A API da Superlógica espera datas em MM/DD/AAAA (padrão americano).
+ * As ferramentas aceitam DD/MM/AAAA (brasileiro) ou AAAA-MM-DD e convertem aqui.
+ */
+export function toSuperlogicaDate(value: unknown): string | undefined {
+  if (typeof value !== "string" || value === "") return undefined;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (iso) return `${iso[2]}/${iso[3]}/${iso[1]}`;
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  if (br) return `${br[2]}/${br[1]}/${br[3]}`;
+  return value;
+}
 
 /** Paginação: padrão das APIs Superlógica, mas não descrita na spec v1.0.0. */
 const pagination = {
@@ -30,7 +43,17 @@ const pagination = {
     .describe("Itens por página. Parâmetro não documentado na spec; a API pode ignorá-lo."),
 };
 
+/** Ferramenta MCP pronta para registro: todas são somente leitura. */
 export interface ToolDefinition {
+  name: string;
+  title: string;
+  description: string;
+  inputShape: z.ZodRawShape;
+  run: (args: Record<string, unknown>) => Promise<unknown>;
+}
+
+/** Ferramenta da Superlógica: mapeia 1:1 para uma rota GET. */
+export interface SuperlogicaToolSpec {
   name: string;
   title: string;
   description: string;
@@ -40,7 +63,7 @@ export interface ToolDefinition {
   toQuery?: (args: Record<string, unknown>) => QueryParams;
 }
 
-export const TOOLS: ToolDefinition[] = [
+export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   {
     name: "listar_contratos",
     title: "Listar contratos de locação",
@@ -190,8 +213,8 @@ export const TOOLS: ToolDefinition[] = [
     toQuery: (a) => ({
       id: a.id as number | undefined,
       id_contrato_con: a.idContrato as number | undefined,
-      dtInicio: a.dataInicio as string | undefined,
-      dtFim: a.dataFim as string | undefined,
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
       pagina: a.pagina as number | undefined,
       itensPorPagina: a.itensPorPagina as number | undefined,
     }),
@@ -211,10 +234,20 @@ export const TOOLS: ToolDefinition[] = [
     toQuery: (a) => ({
       id: a.id as number | undefined,
       id_imovel_imo: a.idImovel as number | undefined,
-      dtInicio: a.dataInicio as string | undefined,
-      dtFim: a.dataFim as string | undefined,
+      dtInicio: toSuperlogicaDate(a.dataInicio),
+      dtFim: toSuperlogicaDate(a.dataFim),
       pagina: a.pagina as number | undefined,
       itensPorPagina: a.itensPorPagina as number | undefined,
     }),
   },
 ];
+
+export function superlogicaTools(client: SuperlogicaClient): ToolDefinition[] {
+  return SUPERLOGICA_TOOLS.map((spec) => ({
+    name: spec.name,
+    title: spec.title,
+    description: `[ERP Superlógica] ${spec.description}`,
+    inputShape: spec.inputShape,
+    run: (args) => client.get(spec.path, spec.toQuery ? spec.toQuery(args) : (args as QueryParams)),
+  }));
+}

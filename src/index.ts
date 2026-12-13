@@ -12,7 +12,8 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const server = createServer(config);
   await server.connect(new StdioServerTransport());
-  console.error(`${SERVER_NAME} v${SERVER_VERSION} pronto (stdio, somente leitura).`);
+  const fontes = [config.superlogica && "ERP", config.arbo?.imoveisToken && "CRM imóveis", config.arbo?.leadsToken && "CRM leads", config.google && "Google Contatos"].filter(Boolean);
+  console.error(`${SERVER_NAME} v${SERVER_VERSION} pronto (stdio, somente leitura). Fontes: ${fontes.join(", ")}.`);
 }
 
 main().catch((err) => {

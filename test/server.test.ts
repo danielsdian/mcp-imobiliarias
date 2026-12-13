@@ -1,13 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
-import { SuperlogicaClient } from "../src/client.js";
 import { createServer, formatResult } from "../src/server.js";
-import { TOOLS } from "../src/tools.js";
+import { SUPERLOGICA_TOOLS as TOOLS, toSuperlogicaDate } from "../src/tools.js";
 import { mockFetch, TEST_CONFIG } from "./helpers.js";
 
 async function connect(fetch: ReturnType<typeof mockFetch>, config = TEST_CONFIG) {
-  const server = createServer(config, new SuperlogicaClient(config, fetch));
+  const server = createServer(config, fetch);
   const client = new Client({ name: "teste", version: "0.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -73,7 +72,8 @@ describe("servidor MCP", () => {
     });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe("/imobiliaria/api/despesas");
-    expect(url.searchParams.get("dtInicio")).toBe("01/11/2026");
+    expect(url.searchParams.get("dtInicio")).toBe("11/01/2026");
+    expect(url.searchParams.get("dtFim")).toBe("11/30/2026");
     expect(url.searchParams.get("id_contrato_con")).toBe("5");
   });
 
@@ -98,6 +98,14 @@ describe("servidor MCP", () => {
     }
     expect(fetch).toHaveBeenCalledTimes(TOOLS.length);
     for (const [, init] of fetch.mock.calls) expect(init?.method).toBe("GET");
+  });
+});
+
+describe("toSuperlogicaDate", () => {
+  it("converte para MM/DD/AAAA", () => {
+    expect(toSuperlogicaDate("2026-11-05")).toBe("11/05/2026");
+    expect(toSuperlogicaDate("05/11/2026")).toBe("11/05/2026");
+    expect(toSuperlogicaDate(undefined)).toBeUndefined();
   });
 });
 
