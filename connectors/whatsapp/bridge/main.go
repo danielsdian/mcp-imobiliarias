@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+
 // wa-bridge: ponte SOMENTE LEITURA entre o WhatsApp e um banco SQLite.
 //
 // Este programa se vincula ao número como um "aparelho conectado" (igual ao

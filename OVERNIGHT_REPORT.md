@@ -30,7 +30,7 @@ Branch: `chore/overnight-improvements` (a partir de `main`). Nada foi enviado pa
 ### Desvios
 
 - **`codeql.yml` não foi criado.** O CodeQL já está em modo *default setup* (memória do projeto). Um workflow avançado com o setup padrão ligado dá erro no upload de resultados. Se a intenção é usar um workflow próprio, primeiro é preciso desligar o setup padrão em *Settings → Code security*.
-- **Badge `bestpractices.dev`:** só há um comentário HTML no `README`. Falta o cadastro em https://www.bestpractices.dev.
+- **Badge `bestpractices.dev`:** só há um comentário HTML no `README`. Falta o cadastro em <https://www.bestpractices.dev>.
 - **`docs/IMPORTAR-WHATSAPP.md`:** não há menção à imagem `whatsapp-mcp` na nota histórica. Nada foi alterado.
 - **Workflows, push:** ver a seção de push abaixo.
 
@@ -38,6 +38,29 @@ Branch: `chore/overnight-improvements` (a partir de `main`). Nada foi enviado pa
 
 - PR #33 (escrita no ERP) já está na `main`, então `superlogica-erp/src/escrita/` e `tools.ts` podem ser tocados nas próximas etapas.
 - `AGENTS.md` foi editado nesta etapa. A thread paralela "Reduzir consumo de tokens" também mexe em docs. Antes de reabrir o trabalho, convém rebasear sobre esta branch.
+
+## Etapa 2: segurança e testes do núcleo
+
+**Status:** concluída. **Commit:** hash no histórico da branch (`git log -1`).
+
+### Verificações
+
+- `npm run typecheck`, `npm test` (todos os arquivos passam), `npm run build` e `npm run lint:md` passaram.
+- `go vet` não pôde baixar módulos no sandbox; `gofmt -l` limpo. A única mudança em Go é o cabeçalho de `main.go`.
+
+### Feito
+
+- `http.ts`: `getJson()` usa `redirect: "error"` (sem seguir redirecionamentos) e `redactSecrets()` troca `access_token`, `app_token`, `token`, `secret` e `key` por `[OCULTO]` nas mensagens de erro de rede e no detalhe do corpo de erro.
+- `mask.ts`: a travessia ignora `__proto__`, `constructor` e `prototype`. Regras e prefixos `id_`, `fl_`, `dt_`, `vl_` intactos.
+- SPDX: faltava só em `connectors/whatsapp/bridge/main.go` (corrigido). `index.ts` dos dois conectores Node e `backup.sh` têm shebang, então o SPDX fica na linha 2, o que o teste aceita.
+- Testes novos no núcleo: `http`, `server`, `stdio`, `tool` e bordas em `mask` (chaves em caixa mista, aninhamento, pollution, prefixos com valor de 11 dígitos).
+- `packages/core/test/arquitetura.test.ts`: SPDX, isolamento de imports, escrita HTTP só em `escrita/` (exceção: troca de token OAuth, URL fixa), Dockerfiles (digest, sem root, sem credenciais em ENV/ARG), anti-vazamento (chaves, tokens, IPs, `.env`, `*.db`) e links relativos dos `.md`.
+- `google-contatos`: `auth.test.ts` (PKCE, state, escopo, troca de código) e `tools.test.ts` (esquemas, limites, paginação, escrita condicional). `google.test.ts` ficou como estava.
+
+### Avisos
+
+- `connectors/whatsapp/bridge/Dockerfile` não tem `USER`: usa `distroless/static:nonroot`. O teste aceita `:nonroot` na imagem final.
+- O teste de IPs e o de `*.test.*` excluem `test-utils/fixtures-seguranca.json`, que só nasce na etapa 3.
 
 ## Ações manuais do mantenedor
 
