@@ -4,12 +4,13 @@
 # Confere o sign-off (DCO) de commits. Uso: `conferir-dco.sh <base> <head>`.
 #
 # Modo padrão (PR): cada commit sem merge precisa de `Signed-off-by: Nome <email>` com o e-mail do
-# autor ou de quem commitou. Sign-off de IA não vale: o DCO é uma declaração de uma pessoa.
-# Modo DCO_MODO=presenca (uso manual, o CI não o usa): só exige um Signed-off-by de pessoa no commit, para
-# garantir que o merge por squash preservou o sign-off dos commits do PR.
-# Commit de IA sem sign-off (trailer Co-Authored-By de assistente): aceito no PR com aviso, porque a
-# IA não assina o DCO. O mantenedor pode acrescentar, no squash pelo botão do GitHub, o
-# Signed-off-by dele, se quiser. Não há conferência depois do merge.
+# autor ou de quem commitou. Sign-off em nome de IA não vale: o DCO é uma declaração de uma pessoa.
+# Autorização do mantenedor: em `.github/dco-autorizados.txt` (lida da BASE do PR, nunca do PR) ficam
+# as pessoas que autorizaram agentes de IA a assinar em nome delas. Num commit com `Co-Authored-By`
+# de IA, esse sign-off vale mesmo com outro e-mail de autor, mas só se o PR for de branch deste
+# repositório (DCO_PR_MESMO_REPO=1): PR de fork nunca herda a autorização.
+# Modo DCO_MODO=presenca (push na main): só exige uma linha `Signed-off-by:` de pessoa em qualquer
+# ponto da mensagem do commit de squash (o GitHub põe o `Co-authored-by` em parágrafo à parte).
 # Isenção: DCO_PR_DE_BOT=1, definido pelo workflow só quando o AUTOR DO PR é o dependabot[bot]
 # (nunca pelo e-mail do commit, que qualquer um pode forjar). Veja CONTRIBUTING.md.
 set -euo pipefail
@@ -25,6 +26,11 @@ fi
 # Nomes e domínios de assistentes de IA, cujo sign-off é recusado.
 ia='@anthropic\.com>|@openai\.com>|copilot|\bclaude\b|\bcodex\b|\bgemini\b|\bcursor\b'
 
+autorizados=""
+if [ "${DCO_PR_MESMO_REPO:-}" = 1 ]; then
+  autorizados=$(git show "$base:.github/dco-autorizados.txt" 2>/dev/null | grep -v '^[[:space:]]*#' | cut -d'|' -f1 | tr -d ' ' | sed '/^$/d' || true)
+fi
+
 falhas=0
 while read -r sha; do
   [ -n "$sha" ] || continue
@@ -33,9 +39,9 @@ while read -r sha; do
   assinaturas=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly,unfold)' "$sha" | sed '/^$/d')
   pessoas=$(printf '%s\n' "$assinaturas" | grep -Eiv "$ia" | sed '/^$/d' || true)
   coautor_ia=$(git log -1 --format='%(trailers:key=Co-Authored-By,valueonly,unfold)' "$sha" | grep -Ei "$ia" || true)
-  if [ -z "$assinaturas" ] && [ -n "$coautor_ia" ] && [ "${DCO_MODO:-}" != presenca ]; then
-    echo "::notice::Commit ${sha:0:12} feito com IA e sem Signed-off-by: o squash pelo botão do GitHub acrescenta o do mantenedor."
-    continue
+  if [ "${DCO_MODO:-}" = presenca ]; then
+    assinaturas=$(git log -1 --format=%B "$sha" | grep -E '^Signed-off-by: ' | sed 's/^Signed-off-by: //' || true)
+    pessoas=$(printf '%s\n' "$assinaturas" | grep -Eiv "$ia" | sed '/^$/d' || true)
   fi
   if [ -z "$assinaturas" ]; then
     echo "::error::Commit ${sha:0:12} sem Signed-off-by (use git commit -s)."
@@ -44,6 +50,13 @@ while read -r sha; do
   if [ -z "$pessoas" ]; then
     echo "::error::Commit ${sha:0:12}: o Signed-off-by é de uma IA; o DCO precisa ser de uma pessoa."
     falhas=$((falhas + 1)); continue
+  fi
+  if [ "${DCO_MODO:-}" != presenca ] && [ -n "$coautor_ia" ] && [ -n "$autorizados" ]; then
+    ok_aut=""
+    while read -r email; do
+      printf '%s\n' "$pessoas" | grep -Fiq "<$email>" && ok_aut=1
+    done <<< "$autorizados"
+    if [ -n "$ok_aut" ]; then continue; fi
   fi
   if [ "${DCO_MODO:-}" != presenca ] && ! printf '%s\n' "$pessoas" | grep -Fiq -e "<$autor>" -e "<$commitador>"; then
     echo "::error::Commit ${sha:0:12}: o Signed-off-by precisa ter o e-mail do autor ($autor) ou de quem commitou ($commitador)."
