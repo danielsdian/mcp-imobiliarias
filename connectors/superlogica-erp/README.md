@@ -237,6 +237,9 @@ Mais simples: instale a extensão `superlogica-erp-<versão>.mcpb` das [releases
 
 Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão>` (ou `latest`, a última release). Mudanças por versão no [CHANGELOG do conector](CHANGELOG.md). Exemplo de `compose.yaml` e regras de exposição em [DOCKER.md](../../DOCKER.md).
 
+**Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-imobiliarias --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
+- `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão>`
+
 ## 🔒 Segurança
 
 Somente leitura por padrão (escrita só com `SUPERLOGICA_ESCRITA`, com prévia, confirmação e auditoria), com máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
