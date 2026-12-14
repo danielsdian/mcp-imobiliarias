@@ -4,7 +4,8 @@ name: Releases
 #   1. A cada push na main, mantém aberto um PR de release com as próximas versões
 #      (calculadas pelos Conventional Commits) e os CHANGELOGs de cada conector.
 #   2. Ao fazer merge desse PR, cria as tags (ex.: superlogica-erp-v0.5.0) e as
-#      releases no GitHub, e publica as imagens com as tags de versão e `latest`.
+#      releases no GitHub, publica as imagens com as tags de versão e `latest` e
+#      anexa a extensão .mcpb do Claude Desktop às releases dos conectores Node.
 # Configuração: release-please-config.json e .release-please-manifest.json.
 
 on:
@@ -84,3 +85,51 @@ jobs:
       alvo: whatsapp
       versao: ${{ needs.release-please.outputs.whatsapp_versao }}
       ref: ${{ needs.release-please.outputs.whatsapp_tag }}
+
+  mcpb-erp:
+    name: extensão .mcpb superlogica-erp
+    needs: release-please
+    if: needs.release-please.outputs.erp == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.erp_tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run mcpb -- superlogica-erp
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.erp_tag }}
+        run: gh release upload "$TAG" dist-mcpb/*.mcpb --repo "$GITHUB_REPOSITORY" --clobber
+
+  mcpb-google:
+    name: extensão .mcpb google-contatos
+    needs: release-please
+    if: needs.release-please.outputs.google == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.google_tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run mcpb -- google-contatos
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.google_tag }}
+        run: gh release upload "$TAG" dist-mcpb/*.mcpb --repo "$GITHUB_REPOSITORY" --clobber

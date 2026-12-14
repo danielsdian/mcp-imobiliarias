@@ -19,6 +19,7 @@
     "typecheck": "tsc -b && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
+    "mcpb": "node scripts/empacotar-mcpb.mjs",
     "google:auth": "node connectors/google-contatos/dist/auth.js",
     "check": "npm run typecheck && npm test && npm run lint:md",
     "test:core": "vitest run packages/core",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

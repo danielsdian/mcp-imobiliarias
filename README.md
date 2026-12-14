@@ -49,6 +49,14 @@ Como obter as credenciais de cada sistema está no README de cada conector.
 
 ## 💻 Configuração no Claude Desktop
 
+### Extensão `.mcpb` (recomendado)
+
+Sem Node.js nem clone do repositório: baixe o `.mcpb` do conector na [página de releases](https://github.com/danielsdian/mcp-imobiliarias/releases) (ex.: `superlogica-erp-<versão>.mcpb`) e dê dois cliques nele, ou arraste para a janela do Claude Desktop. O Desktop pede as credenciais num formulário e guarda os tokens no cofre do sistema operacional (Keychain no macOS, Credential Manager no Windows). Escrita continua desligada até você preencher o campo **Escrita**. Para gerar o pacote do código atual: `npm run mcpb` (sai em `dist-mcpb/`).
+
+Extensões disponíveis: `superlogica-erp` e `google-contatos`.
+
+### Configuração manual
+
 1. No Claude Desktop, abra **Configurações > Desenvolvedor > Editar configuração** (`claude_desktop_config.json`):
    - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
    - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
@@ -102,7 +110,7 @@ Detalhes no [caso de segurança](ASSURANCE_CASE.md) e na [política de seguranç
 
 ## 🩺 Solução de problemas
 
-- **O conector não aparece no Claude Desktop:** confira o caminho em `args`, se rodou `npm run build` e se reiniciou o app. Logs: `%APPDATA%\Claude\logs\mcp-server-<nome>.log` (Windows) ou `~/Library/Logs/Claude/mcp-server-<nome>.log` (macOS).
+- **O conector não aparece no Claude Desktop:** na extensão `.mcpb`, veja **Configurações > Extensões** (campos obrigatórios e o log da extensão). Na configuração manual, confira o caminho em `args`, se rodou `npm run build` e se reiniciou o app. Logs: `%APPDATA%\Claude\logs\mcp-server-<nome>.log` (Windows) ou `~/Library/Logs/Claude/mcp-server-<nome>.log` (macOS).
 - **"Erro de configuração: faltam as variáveis…":** faltou alguma variável no bloco `env` daquele servidor.
 - **HTTP 401 ou 403:** token inválido, expirado ou sem permissão.
 - **"Resposta truncada":** peça ao Claude para filtrar mais (status, imóvel, período) ou paginar.
@@ -125,6 +133,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | :---- | :---- |
 | `packages/core/` | Núcleo compartilhado (`@mcp-imobiliarias/core`): `http.ts` (GET, timeout, erros sem vazar tokens), `mask.ts` (LGPD), `config.ts`, `server.ts` (fábrica MCP), `stdio.ts` |
 | `connectors/<conector>/` | Um conector: `src/` (cliente, ferramentas, configuração e entrada), `test/` (com `fetch` simulado) e `README.md` |
+| `scripts/` | `empacotar-mcpb.mjs`: gera as extensões `.mcpb` (bundle com esbuild e teste de fumaça) |
 | `test-utils/` | Utilidades de teste compartilhadas (`fetch` simulado) |
 | `docker/node.Dockerfile` | Imagem de um conector Node (`--build-arg CONNECTOR=<conector>`) |
 | `docs/ARQUITETURA.md` | Arquitetura, decisões e fases futuras |

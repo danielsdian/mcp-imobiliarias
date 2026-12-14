@@ -38,7 +38,7 @@ Conectores Node têm `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, 
 
 ## 4. Nova ferramenta
 
-Siga o `AGENTS.md` do conector. Em todos: nome em português `verbo_objeto[_fonte]`, esquema zod com limites e `describe()`, teste com `fetch` simulado (URL, parâmetros, autenticação, máscara), tabela do README do conector e contagem no [catálogo](README.md); variável nova vai em `.env.example` e [DOCKER.md](DOCKER.md). Sistema novo ganha conector novo ([CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)) com `AGENTS.md`, `CLAUDE.md` e linha na tabela da seção 6.
+Siga o `AGENTS.md` do conector. Em todos: nome em português `verbo_objeto[_fonte]`, esquema zod com limites e `describe()`, teste com `fetch` simulado (URL, parâmetros, autenticação, máscara), tabela do README do conector e contagem no [catálogo](README.md); variável nova vai em `.env.example`, [DOCKER.md](DOCKER.md) e, se o usuário configura, no `user_config` do `manifest.json` do conector (extensão `.mcpb`). Sistema novo ganha conector novo ([CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)) com `AGENTS.md`, `CLAUDE.md` e linha na tabela da seção 6.
 
 ## 5. Validação, commits e PRs
 
