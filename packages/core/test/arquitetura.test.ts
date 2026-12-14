@@ -36,6 +36,16 @@ describe("cabeçalho SPDX", () => {
     });
     expect(sem).toEqual([]);
   });
+
+  it("todo .ts, .py, .go, .sh e .mjs tem a linha de copyright logo depois do SPDX", () => {
+    const sem = [...codigo, ...arquivos.filter((f) => /\.mjs$/.test(f))].filter((f) => {
+      const linhas = ler(f).split("\n");
+      const base = linhas[0].startsWith("#!") ? 1 : 0;
+      const spdx = linhas.findIndex((l, i) => i >= base && /SPDX-License-Identifier/.test(l));
+      return !/^(\/\/|#) Copyright \(C\) \d{4}\b.+/.test(linhas[spdx + 1] ?? "");
+    });
+    expect(sem).toEqual([]);
+  });
 });
 
 describe("isolamento de imports", () => {
