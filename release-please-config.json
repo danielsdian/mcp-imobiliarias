@@ -22,7 +22,8 @@
     "packages/core": {
       "release-type": "node",
       "component": "core",
-      "package-name": "@mcp-imobiliarias/core"
+      "package-name": "@mcp-imobiliarias/core",
+      "extra-files": ["src/server.ts"]
     },
     "connectors/superlogica-erp": {
       "release-type": "node",
