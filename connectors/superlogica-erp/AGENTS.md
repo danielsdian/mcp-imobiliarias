@@ -30,7 +30,7 @@ Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita se
 
 ## Ferramentas
 
-- Cada ferramenta é uma entrada de `SUPERLOGICA_TOOLS` em `src/tools.ts`: nome em português (`verbo_objeto`), descrição que diz o que volta e quando usar, esquema zod com limites e `describe()`, e `toQuery` que traduz para os nomes da API.
+- Cada ferramenta é uma entrada de `FERRAMENTAS_IMOBILIARIA` (`src/ferramentas/imobiliaria.ts`) ou `FERRAMENTAS_FINANCEIRO` (`src/ferramentas/financeiro.ts`), que `src/tools.ts` junta em `SUPERLOGICA_TOOLS`. Esquemas e recortes comuns ficam em `ferramentas/comum.ts`; colunas principais, em `ferramentas/campos.ts`. Nome em português (`verbo_objeto`), descrição que diz o que volta e quando usar, esquema zod com limites e `describe()`, e `toQuery` que traduz para os nomes da API.
 - Exceção: as ferramentas de resumo (`situacao_imovel`, `situacao_pessoa`) ficam em `src/resumos.ts`, porque chamam várias rotas. Elas só usam rotas de `READ_ONLY_PATHS` (lista `ROTAS_RESUMOS`), filtram no conector o que a API ignora e devolvem cada parte de forma independente (`parte()`), para um erro não derrubar o resumo. Teste em `test/resumos.test.ts` com `routeFetch`.
 - Testes dos relatórios: `test/relatorios.test.ts` (funções puras e ferramentas pelo servidor) e `test/relatorios-modulos.test.ts` (módulos de `src/relatorios/` com cliente falso).
 - Teste em `test/server.test.ts` com `mockFetch`: caminho, parâmetros enviados, máscara da resposta e rejeição de entrada inválida.
