@@ -63,6 +63,8 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | Arquivos | Código novo começa com `SPDX-License-Identifier: AGPL-3.0-only`; Markdown passa no `npm run lint:md` |
 | Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
 
+O build dos pacotes `.mcpb` é repetível: o job `build repetível (.mcpb)` compila duas vezes do zero, em pastas diferentes, e falha se os SHA-256 diferirem. Localmente: `scripts/conferir-build-repetivel.sh`. Se mexer em `scripts/empacotar-mcpb.mjs`, não dependa de ordem do sistema de arquivos, de datas nem de caminhos absolutos.
+
 ## Testes locais e no CI
 
 | Comando | O que roda |
