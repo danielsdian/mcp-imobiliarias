@@ -2,10 +2,10 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
-import { READ_ONLY_PATHS } from "../src/client.js";
-import { ROTAS_RESUMOS, linkErp, ordemData } from "../src/resumos.js";
-import { createErpServer } from "../src/server.js";
 import { routeFetch } from "../../../test-utils/helpers.js";
+import { READ_ONLY_PATHS } from "../src/client.js";
+import { linkErp, ordemData, ROTAS_RESUMOS } from "../src/resumos.js";
+import { createErpServer } from "../src/server.js";
 import { ERP_CONFIG } from "./fixtures.js";
 
 async function connect(fetch: ReturnType<typeof routeFetch>) {
@@ -33,7 +33,13 @@ const IMOVEL = {
   vl_aluguel_imo: "1500.00",
   nome_formatado: "<span>html</span>",
   proprietarios_beneficiarios: [
-    { id_pessoa_pes: "35", st_nome_pes: "Proprietária Exemplo", st_cnpj_pes: CPF, st_celular_pes: "11900000000", fl_principal_prb: "1" },
+    {
+      id_pessoa_pes: "35",
+      st_nome_pes: "Proprietária Exemplo",
+      st_cnpj_pes: CPF,
+      st_celular_pes: "11900000000",
+      fl_principal_prb: "1",
+    },
   ],
 };
 const CONTRATO = {
@@ -44,24 +50,77 @@ const CONTRATO = {
   dt_inicio_con: "07/09/2020",
   tx_adm_con: "8.00",
   fl_reterir_con: "-1",
-  inquilinos: [{ id_pessoa_pes: "744", id_sacado_sac: "772", st_nomeinquilino: "Inquilino Exemplo", st_cnpj_pes: CPF, st_rg_pes: "123" }],
+  inquilinos: [
+    {
+      id_pessoa_pes: "744",
+      id_sacado_sac: "772",
+      st_nomeinquilino: "Inquilino Exemplo",
+      st_cnpj_pes: CPF,
+      st_rg_pes: "123",
+    },
+  ],
 };
 const MANUTENCOES = [
-  { id_manutencao_man: "1", id_imovel_imo: "183", st_descricao_man: "x".repeat(500), dt_criacao_man: "01/10/2026", fl_desativada_man: "0", fl_situacao_man: "1" },
-  { id_manutencao_man: "2", id_imovel_imo: "183", st_descricao_man: "mais nova", dt_criacao_man: "11/02/2026", fl_desativada_man: "0", fl_situacao_man: "6" },
-  { id_manutencao_man: "3", id_imovel_imo: "183", st_descricao_man: "desativada", dt_criacao_man: "12/01/2026", fl_desativada_man: "1" },
-  { id_manutencao_man: "4", id_imovel_imo: "999", st_descricao_man: "outro imóvel", dt_criacao_man: "12/05/2026", fl_desativada_man: "0" },
+  {
+    id_manutencao_man: "1",
+    id_imovel_imo: "183",
+    st_descricao_man: "x".repeat(500),
+    dt_criacao_man: "01/10/2026",
+    fl_desativada_man: "0",
+    fl_situacao_man: "1",
+  },
+  {
+    id_manutencao_man: "2",
+    id_imovel_imo: "183",
+    st_descricao_man: "mais nova",
+    dt_criacao_man: "11/02/2026",
+    fl_desativada_man: "0",
+    fl_situacao_man: "6",
+  },
+  {
+    id_manutencao_man: "3",
+    id_imovel_imo: "183",
+    st_descricao_man: "desativada",
+    dt_criacao_man: "12/01/2026",
+    fl_desativada_man: "1",
+  },
+  {
+    id_manutencao_man: "4",
+    id_imovel_imo: "999",
+    st_descricao_man: "outro imóvel",
+    dt_criacao_man: "12/05/2026",
+    fl_desativada_man: "0",
+  },
 ];
 const VISTORIAS = [
   { id_vistoria_vis: "10", id_imovel_vis: "183", dt_vistoria_vis: "07/09/2020 00:00:00", fl_tipo_vis: "1" },
-  { id_vistoria_vis: "11", id_imovel_vis: "183", dt_vistoria_vis: "12/11/2025 00:00:00", fl_tipo_vis: "3", st_vistoriador: "Vistoriador" },
+  {
+    id_vistoria_vis: "11",
+    id_imovel_vis: "183",
+    dt_vistoria_vis: "12/11/2025 00:00:00",
+    fl_tipo_vis: "3",
+    st_vistoriador: "Vistoriador",
+  },
   { id_vistoria_vis: "12", id_imovel_vis: "322", dt_vistoria_vis: "12/12/2026 00:00:00", fl_tipo_vis: "1" },
 ];
 const REPASSES = [
-  { id_imovel_imo: "183", id_proprietariocredito_imod: "35", nome_proprietariocredito_imod: "Proprietária Exemplo", vl_valor_imod: "1500.00", fl_status_imod: "0" },
+  {
+    id_imovel_imo: "183",
+    id_proprietariocredito_imod: "35",
+    nome_proprietariocredito_imod: "Proprietária Exemplo",
+    vl_valor_imod: "1500.00",
+    fl_status_imod: "0",
+  },
   { id_imovel_imo: "183", id_proprietariocredito_imod: "35", id_repasse_rep: "77", vl_valor_imod: "10.00" },
 ];
-const COBRANCAS = [{ id_recebimento_recb: "500", vl_total_recb: "1715.37", dt_vencimento_recb: "12/10/2026", compo_recebimento: [{ x: 1 }] }];
+const COBRANCAS = [
+  {
+    id_recebimento_recb: "500",
+    vl_total_recb: "1715.37",
+    dt_vencimento_recb: "12/10/2026",
+    compo_recebimento: [{ x: 1 }],
+  },
+];
 
 function rotasImovel() {
   return routeFetch([
@@ -87,7 +146,11 @@ describe("situacao_imovel", () => {
     expect(s.proprietarios[0]).toMatchObject({ id_pessoa_pes: "35", st_celular_pes: "11900000000" });
     expect(s.contratoAtivo).toMatchObject({ id_contrato_con: "348", vl_aluguel_con: "1715.37" });
     expect(s.contratoAtivo).not.toHaveProperty("fl_reterir_con");
-    expect(s.contratoAtivo.inquilinos[0]).toEqual({ id_pessoa_pes: "744", id_sacado_sac: "772", st_nomeinquilino: "Inquilino Exemplo" });
+    expect(s.contratoAtivo.inquilinos[0]).toEqual({
+      id_pessoa_pes: "744",
+      id_sacado_sac: "772",
+      st_nomeinquilino: "Inquilino Exemplo",
+    });
 
     expect(s.cobrancasPendentes.total).toBe(1);
     expect(s.cobrancasPendentes.itens[0]).not.toHaveProperty("compo_recebimento");
@@ -152,19 +215,33 @@ describe("situacao_imovel", () => {
     const fetch = rotasImovel();
     const client = await connect(fetch);
     expect((await client.callTool({ name: "situacao_imovel", arguments: {} })).isError).toBe(true);
-    expect((await client.callTool({ name: "situacao_imovel", arguments: { codigo: "AP0038&x=1" } })).isError).toBe(true);
+    expect((await client.callTool({ name: "situacao_imovel", arguments: { codigo: "AP0038&x=1" } })).isError).toBe(
+      true,
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 });
 
 describe("situacao_pessoa", () => {
-  const PESSOA = { id_pessoa_pes: "35", id_sacado_sac: "40", st_nome_pes: "Proprietária Exemplo", st_cnpj_pes: CPF, st_celular_pes: "11900000000" };
+  const PESSOA = {
+    id_pessoa_pes: "35",
+    id_sacado_sac: "40",
+    st_nome_pes: "Proprietária Exemplo",
+    st_cnpj_pes: CPF,
+    st_celular_pes: "11900000000",
+  };
 
   function rotasPessoa(pessoas: unknown[] = [PESSOA]) {
     return routeFetch([
       [/\/pessoas\?/, embrulhar(pessoas)],
       [/\/contratos\?.*INQUILINOS/, embrulhar([])],
-      [/\/contratos\?.*PROPRIETARIOS/, embrulhar([{ ...CONTRATO, proprietarios_beneficiarios: [{ id_pessoa_pes: "35" }] }, { ...CONTRATO, id_contrato_con: "9", proprietarios_beneficiarios: [{ id_pessoa_pes: "1" }] }])],
+      [
+        /\/contratos\?.*PROPRIETARIOS/,
+        embrulhar([
+          { ...CONTRATO, proprietarios_beneficiarios: [{ id_pessoa_pes: "35" }] },
+          { ...CONTRATO, id_contrato_con: "9", proprietarios_beneficiarios: [{ id_pessoa_pes: "1" }] },
+        ]),
+      ],
       [/\/imoveis\?/, embrulhar([IMOVEL])],
       [/\/cobrancas\?/, embrulhar(COBRANCAS)],
       [/\/imoveisdespesa\?/, embrulhar([...REPASSES, { id_proprietariocredito_imod: "999", vl_valor_imod: "1.00" }])],
@@ -176,10 +253,16 @@ describe("situacao_pessoa", () => {
     const client = await connect(fetch);
     const r = await client.callTool({ name: "situacao_pessoa", arguments: { cpfCnpj: "529.982.247-25" } });
     const s = json(r);
-    expect(s.pessoa).toMatchObject({ id_pessoa_pes: "35", st_celular_pes: "11900000000", link_erp: "https://api.exemplo.test/imobiliaria/pessoas/id/35" });
+    expect(s.pessoa).toMatchObject({
+      id_pessoa_pes: "35",
+      st_celular_pes: "11900000000",
+      link_erp: "https://api.exemplo.test/imobiliaria/pessoas/id/35",
+    });
     expect(s.contratosComoInquilino).toEqual({ total: 0 });
     // O contrato de outra pessoa (caso a API ignore o filtro) fica de fora.
-    expect(s.contratosComoProprietario.itens.map((c: { id_contrato_con: string }) => c.id_contrato_con)).toEqual(["348"]);
+    expect(s.contratosComoProprietario.itens.map((c: { id_contrato_con: string }) => c.id_contrato_con)).toEqual([
+      "348",
+    ]);
     expect(s.imoveisComoProprietario.itens[0].st_identificador_imo).toBe("AP0038");
     expect(s.cobrancasPendentes.total).toBe(1);
     expect(s.repassesPendentes.total).toBe(1);
@@ -188,11 +271,17 @@ describe("situacao_pessoa", () => {
     const urls = fetch.mock.calls.map(([u]) => new URL(u));
     expect(urls.find((u) => u.pathname.endsWith("/pessoas"))!.searchParams.get("pesquisa")).toBe(CPF);
     expect(urls.find((u) => u.pathname.endsWith("/cobrancas"))!.searchParams.get("todasDoClienteComId")).toBe("40");
-    expect(urls.find((u) => u.searchParams.get("PROPRIETARIOS") && u.pathname.endsWith("/contratos"))!.searchParams.get("comStatus")).toBe("ativos");
+    expect(
+      urls
+        .find((u) => u.searchParams.get("PROPRIETARIOS") && u.pathname.endsWith("/contratos"))!
+        .searchParams.get("comStatus"),
+    ).toBe("ativos");
   });
 
   it("lista as candidatas quando o nome acha várias pessoas", async () => {
-    const client = await connect(rotasPessoa([PESSOA, { ...PESSOA, id_pessoa_pes: "36", st_nome_pes: "Proprietária Exemplo Filha" }]));
+    const client = await connect(
+      rotasPessoa([PESSOA, { ...PESSOA, id_pessoa_pes: "36", st_nome_pes: "Proprietária Exemplo Filha" }]),
+    );
     const s = json(await client.callTool({ name: "situacao_pessoa", arguments: { nome: "Proprietária" } }));
     expect(s.erro).toMatch(/Mais de uma/);
     expect(s.candidatos).toHaveLength(2);
@@ -202,7 +291,12 @@ describe("situacao_pessoa", () => {
   it("escolhe o nome exato entre vários e inclui encerrados quando pedido", async () => {
     const fetch = rotasPessoa([PESSOA, { ...PESSOA, id_pessoa_pes: "36", st_nome_pes: "Proprietária Exemplo Filha" }]);
     const client = await connect(fetch);
-    const s = json(await client.callTool({ name: "situacao_pessoa", arguments: { nome: "proprietária exemplo", incluirEncerrados: true } }));
+    const s = json(
+      await client.callTool({
+        name: "situacao_pessoa",
+        arguments: { nome: "proprietária exemplo", incluirEncerrados: true },
+      }),
+    );
     expect(s.pessoa.id_pessoa_pes).toBe("35");
     const contratos = fetch.mock.calls.map(([u]) => new URL(u)).filter((u) => u.pathname.endsWith("/contratos"));
     expect(contratos.every((u) => u.searchParams.get("comStatus") === "todos")).toBe(true);
@@ -223,7 +317,9 @@ describe("auxiliares dos resumos", () => {
   });
 
   it("monta links do ERP só com IDs numéricos", () => {
-    expect(linkErp("https://apps.exemplo.test/imobiliaria/api", "pessoas", "35")).toBe("https://apps.exemplo.test/imobiliaria/pessoas/id/35");
+    expect(linkErp("https://apps.exemplo.test/imobiliaria/api", "pessoas", "35")).toBe(
+      "https://apps.exemplo.test/imobiliaria/pessoas/id/35",
+    );
     expect(linkErp("https://apps.exemplo.test/imobiliaria/api/", "pessoas", "35/../x")).toBeUndefined();
   });
 

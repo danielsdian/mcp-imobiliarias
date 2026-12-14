@@ -11,7 +11,9 @@ describe("configuração comum", () => {
   it("aceita MCP_* e, por compatibilidade, SUPERLOGICA_*", () => {
     expect(loadCommonConfig({ MCP_TIMEOUT_MS: "5000" }).timeoutMs).toBe(5000);
     expect(loadCommonConfig({ SUPERLOGICA_MASK_SENSITIVE: "false" }).maskSensitive).toBe(false);
-    expect(loadCommonConfig({ MCP_MASK_SENSITIVE: "true", SUPERLOGICA_MASK_SENSITIVE: "false" }).maskSensitive).toBe(true);
+    expect(loadCommonConfig({ MCP_MASK_SENSITIVE: "true", SUPERLOGICA_MASK_SENSITIVE: "false" }).maskSensitive).toBe(
+      true,
+    );
   });
 
   it("recusa números inválidos", () => {

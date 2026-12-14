@@ -45,11 +45,16 @@ const GOOGLE_CFG = {
 };
 
 const conectores = {
-  "superlogica-erp (com toda a escrita ligada)": async () => listar(createErpServer(loadErpConfig(ERP_ENV), nada as never)),
+  "superlogica-erp (com toda a escrita ligada)": async () =>
+    listar(createErpServer(loadErpConfig(ERP_ENV), nada as never)),
   "superlogica-erp (somente leitura)": async () =>
-    listar(createErpServer(loadErpConfig({ SUPERLOGICA_APP_TOKEN: "a", SUPERLOGICA_ACCESS_TOKEN: "b" }), nada as never)),
-  "google-contatos (com escrita)": async () => listar(createGoogleServer({ ...GOOGLE_CFG, escrita: true }, nada as never)),
-  "google-contatos (somente leitura)": async () => listar(createGoogleServer({ ...GOOGLE_CFG, escrita: false }, nada as never)),
+    listar(
+      createErpServer(loadErpConfig({ SUPERLOGICA_APP_TOKEN: "a", SUPERLOGICA_ACCESS_TOKEN: "b" }), nada as never),
+    ),
+  "google-contatos (com escrita)": async () =>
+    listar(createGoogleServer({ ...GOOGLE_CFG, escrita: true }, nada as never)),
+  "google-contatos (somente leitura)": async () =>
+    listar(createGoogleServer({ ...GOOGLE_CFG, escrita: false }, nada as never)),
 };
 
 describe.each(Object.entries(conectores))("contrato MCP: %s", (_nome, carregar) => {
@@ -73,7 +78,9 @@ describe.each(Object.entries(conectores))("contrato MCP: %s", (_nome, carregar) 
       const props = (t.inputSchema.properties ?? {}) as Record<string, { description?: string }>;
       for (const [campo, def] of Object.entries(props)) {
         expect(def.description?.trim(), `${t.name}.${campo} sem describe()`).toBeTruthy();
-        expect(def.description!.length, `${t.name}.${campo} com descrição longa`).toBeLessThanOrEqual(MAX_DESCRICAO_PARAMETRO);
+        expect(def.description!.length, `${t.name}.${campo} com descrição longa`).toBeLessThanOrEqual(
+          MAX_DESCRICAO_PARAMETRO,
+        );
       }
     }
   });

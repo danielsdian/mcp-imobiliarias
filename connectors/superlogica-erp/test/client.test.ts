@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it, vi } from "vitest";
-import { buildQuery, READ_ONLY_PATHS, SuperlogicaApiError, SuperlogicaClient } from "../src/client.js";
 import { mockFetch } from "../../../test-utils/helpers.js";
+import { buildQuery, READ_ONLY_PATHS, SuperlogicaApiError, SuperlogicaClient } from "../src/client.js";
 import { SL } from "./fixtures.js";
 
 const CFG = { ...SL, timeoutMs: 1_000 };

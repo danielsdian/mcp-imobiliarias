@@ -11,5 +11,4 @@
  * configurável (padrão de 10 minutos).
  */
 
-export { ErroPrevia, jsonCanonico, Previas } from "@mcp-imobiliarias/core/escrita.js";
-export { hashConteudo as hashCorpo } from "@mcp-imobiliarias/core/escrita.js";
+export { ErroPrevia, hashConteudo as hashCorpo, jsonCanonico, Previas } from "@mcp-imobiliarias/core/escrita.js";

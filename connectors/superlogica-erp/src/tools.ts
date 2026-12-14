@@ -19,9 +19,9 @@ export {
   ocultarCampos,
   paginarLocalmente,
   removerCampos,
+  type SuperlogicaToolSpec,
   selecionarCampos,
   toSuperlogicaDate,
-  type SuperlogicaToolSpec,
 } from "./ferramentas/comum.js";
 
 export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [...FERRAMENTAS_IMOBILIARIA, ...FERRAMENTAS_FINANCEIRO];

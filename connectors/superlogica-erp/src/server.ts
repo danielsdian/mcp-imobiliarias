@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
-import type { McpServer } from "@modelcontextprotocol/server";
+
 import type { FetchLike } from "@mcp-imobiliarias/core/http.js";
 import { createMcpServer } from "@mcp-imobiliarias/core/server.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { SuperlogicaClient } from "./client.js";
 import type { ErpConfig } from "./config.js";
 import { Auditoria } from "./escrita/auditoria.js";
@@ -40,7 +41,12 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike, option
           config: escritaCfg,
           leitura,
           escrita: new SuperlogicaEscritaClient(
-            { baseUrl: config.baseUrl, appToken: escritaCfg.appToken, accessToken: escritaCfg.accessToken, timeoutMs: config.timeoutMs },
+            {
+              baseUrl: config.baseUrl,
+              appToken: escritaCfg.appToken,
+              accessToken: escritaCfg.accessToken,
+              timeoutMs: config.timeoutMs,
+            },
             fetchImpl,
           ),
           ...options.escrita,
@@ -50,7 +56,12 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike, option
     {
       name: ERP_SERVER_NAME,
       instructions: escrita.length > 0 ? INSTRUCOES_LEITURA + INSTRUCOES_ESCRITA : INSTRUCOES_LEITURA,
-      tools: [...superlogicaTools(leitura), ...resumoTools(leitura, config.baseUrl), ...relatorioTools(leitura), ...escrita],
+      tools: [
+        ...superlogicaTools(leitura),
+        ...resumoTools(leitura, config.baseUrl),
+        ...relatorioTools(leitura),
+        ...escrita,
+      ],
     },
     config,
   );
@@ -61,7 +72,9 @@ export function resumoErp(config: ErpConfig): string {
   const e = config.escrita;
   if (!e || e.operacoes.length === 0) return "Somente leitura.";
   const avisos = [
-    e.tokenCompartilhado ? "usando o MESMO token da leitura (defina SUPERLOGICA_ESCRITA_ACCESS_TOKEN para um usuário próprio)" : "",
+    e.tokenCompartilhado
+      ? "usando o MESMO token da leitura (defina SUPERLOGICA_ESCRITA_ACCESS_TOKEN para um usuário próprio)"
+      : "",
     e.arquivoAuditoria ? "" : "auditoria só em stderr (defina SUPERLOGICA_AUDITORIA_ARQUIVO para guardar em arquivo)",
   ].filter(Boolean);
   return `ESCRITA LIGADA: ${e.operacoes.join(", ")}.${avisos.length ? ` Atenção: ${avisos.join("; ")}.` : ""}`;
@@ -75,7 +88,10 @@ export function fabricaErp(config: ErpConfig, fetchImpl?: FetchLike): () => McpS
   const e = config.escrita;
   const escrita =
     e && e.operacoes.length > 0
-      ? { auditoria: new Auditoria(e.operador, e.arquivoAuditoria), previas: new Previas(e.segredoPrevia, e.validadePreviaMs) }
+      ? {
+          auditoria: new Auditoria(e.operador, e.arquivoAuditoria),
+          previas: new Previas(e.segredoPrevia, e.validadePreviaMs),
+        }
       : undefined;
   return () => createErpServer(config, fetchImpl, { escrita });
 }

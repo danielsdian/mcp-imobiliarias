@@ -5,7 +5,6 @@
 /** Data no calendário, sem fuso: AAAA-MM-DD. */
 export type Dia = string;
 
-
 export const DIA_MS = 86_400_000;
 
 /** Aceita DD/MM/AAAA ou AAAA-MM-DD (entrada das ferramentas). */

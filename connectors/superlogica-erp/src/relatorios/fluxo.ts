@@ -2,8 +2,8 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /** Fluxo de caixa: função pura sobre os lançamentos do extrato. */
 
-import { type Agrupamento, type Dia, chavePeriodo, r2, valorNumerico } from "./datas.js";
-import { type Registro, diaDoLancamento, ehLiquidado, ehSaldoAnterior, ehTransferencia } from "./coleta.js";
+import { diaDoLancamento, ehLiquidado, ehSaldoAnterior, ehTransferencia, type Registro } from "./coleta.js";
+import { type Agrupamento, chavePeriodo, type Dia, r2, valorNumerico } from "./datas.js";
 
 interface Movimento {
   entradas: number;
@@ -65,7 +65,8 @@ export function calcularFluxoCaixa(lancamentos: Registro[], opts: FluxoOpcoes) {
     somar(porPeriodo.get(chave)!, item);
 
     const idConta = String(item.id_conta_cb ?? "?");
-    if (!porConta.has(idConta)) porConta.set(idConta, { ...novoMovimento(), conta: item.st_descricao_cb as string | undefined });
+    if (!porConta.has(idConta))
+      porConta.set(idConta, { ...novoMovimento(), conta: item.st_descricao_cb as string | undefined });
     somar(porConta.get(idConta)!, item);
     somar(total, item);
   }

@@ -109,7 +109,12 @@ describe("escrita HTTP só em escrita/", () => {
 });
 
 describe("hardening dos Dockerfiles", () => {
-  const DOCKERFILES = ["docker/node.Dockerfile", "connectors/whatsapp/bridge/Dockerfile", "connectors/whatsapp/mcp/Dockerfile", "docker/whisper.Dockerfile"];
+  const DOCKERFILES = [
+    "docker/node.Dockerfile",
+    "connectors/whatsapp/bridge/Dockerfile",
+    "connectors/whatsapp/mcp/Dockerfile",
+    "docker/whisper.Dockerfile",
+  ];
   const instrucoes = (f: string) =>
     ler(f)
       .replace(/\\\n/g, " ")
@@ -185,7 +190,8 @@ describe("hardening dos Dockerfiles", () => {
 
   it.each(DOCKERFILES)("%s: sem credenciais em ENV/ARG", (f) => {
     const ruins = instrucoes(f).filter(
-      (l) => /^(ENV|ARG)\s/i.test(l) && /(TOKEN|SECRET|PASSWORD|PASSWD|SENHA|API_?KEY|PRIVATE_?KEY|CREDENTIAL)/i.test(l),
+      (l) =>
+        /^(ENV|ARG)\s/i.test(l) && /(TOKEN|SECRET|PASSWORD|PASSWD|SENHA|API_?KEY|PRIVATE_?KEY|CREDENTIAL)/i.test(l),
     );
     expect(ruins).toEqual([]);
   });
@@ -232,7 +238,9 @@ describe("links relativos nos .md", () => {
   it("todo link local aponta para um arquivo ou pasta que existe", () => {
     const quebrados: string[] = [];
     for (const f of arquivos.filter((x) => x.endsWith(".md"))) {
-      const semCodigo = ler(f).replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+      const semCodigo = ler(f)
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/`[^`\n]*`/g, "");
       for (const m of semCodigo.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
         const alvo = m[1];
         if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(alvo)) continue;
@@ -250,7 +258,13 @@ describe("VEX (OpenVEX)", () => {
     "@context": string;
     author: string;
     version: number;
-    statements: { vulnerability: { name: string }; products: unknown[]; status: string; justification?: string; impact_statement?: string }[];
+    statements: {
+      vulnerability: { name: string };
+      products: unknown[];
+      status: string;
+      justification?: string;
+      impact_statement?: string;
+    }[];
   };
   const justificativas = [
     "component_not_present",

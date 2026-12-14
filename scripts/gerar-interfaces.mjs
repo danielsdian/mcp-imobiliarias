@@ -66,7 +66,9 @@ async function ferramentasNode() {
 function ferramentasWhatsapp() {
   const pasta = join(RAIZ, "connectors/whatsapp/mcp");
   const out = [];
-  for (const f of readdirSync(pasta).filter((x) => /^ferramentas_.*\.py$/.test(x)).sort()) {
+  for (const f of readdirSync(pasta)
+    .filter((x) => /^ferramentas_.*\.py$/.test(x))
+    .sort()) {
     for (const [, nome, args] of readFileSync(join(pasta, f), "utf8").matchAll(/^def ([a-z]\w*)\(([^)]*)\)/gm)) {
       const params = args
         .split(",")
@@ -86,7 +88,8 @@ function variaveis() {
     const g = /^# --- ([^:(.]+)/.exec(l);
     if (g) grupo = g[1].trim();
     const v = /^#? ?([A-Z][A-Z0-9_]+)=(.*)$/.exec(l);
-    if (v) linhas.push(`| \`${v[1]}\` | ${grupo} | ${l.startsWith("#") ? "não" : "sim"} | ${v[2] ? `\`${v[2]}\`` : "-"} |`);
+    if (v)
+      linhas.push(`| \`${v[1]}\` | ${grupo} | ${l.startsWith("#") ? "não" : "sim"} | ${v[2] ? `\`${v[2]}\`` : "-"} |`);
   }
   return linhas;
 }
@@ -94,7 +97,10 @@ function variaveis() {
 const tabela = (tools) => [
   "| Ferramenta | Modo | Parâmetros (`?` = opcional) |",
   "| :---- | :---- | :---- |",
-  ...tools.map((t) => `| \`${t.nome}\` | ${t.escrita ? "escrita" : "leitura"} | ${t.params.map((p) => `\`${p}\``).join(", ") || "-"} |`),
+  ...tools.map(
+    (t) =>
+      `| \`${t.nome}\` | ${t.escrita ? "escrita" : "leitura"} | ${t.params.map((p) => `\`${p}\``).join(", ") || "-"} |`,
+  ),
 ];
 
 const node = await ferramentasNode();
@@ -112,12 +118,7 @@ const md = [
   "",
   "## Ferramentas MCP",
   "",
-  ...Object.entries(conectores).flatMap(([nome, tools]) => [
-    `### ${nome} (${tools.length})`,
-    "",
-    ...tabela(tools),
-    "",
-  ]),
+  ...Object.entries(conectores).flatMap(([nome, tools]) => [`### ${nome} (${tools.length})`, "", ...tabela(tools), ""]),
   "## Rotas HTTP",
   "",
   "| Rota | Método | Conector | Uso |",

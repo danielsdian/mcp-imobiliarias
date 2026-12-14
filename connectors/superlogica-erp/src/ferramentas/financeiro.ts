@@ -18,17 +18,17 @@ import {
   date,
   id,
   naLista,
-  paginaQuery,
   paginacaoFinanceiro,
+  paginaQuery,
   paginarLocalmente,
   pagination,
   principais,
   recortar,
   removerCampos,
+  type SuperlogicaToolSpec,
   selecionarCampos,
   statusTexto,
   toSuperlogicaDate,
-  type SuperlogicaToolSpec,
 } from "./comum.js";
 
 /** Inadimplentes: colunas principais do cliente e de cada cobrança em aberto (campo recebimento). */
@@ -135,14 +135,12 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_cobrancas_financeiro",
     title: "Listar cobranças do financeiro",
-    description: "Cobranças do financeiro (taxas, aluguéis e outras receitas), por status, período, cliente ou conta. porDataDeCredito=true filtra pela data de crédito. Boletos de aluguel do ERP: listar_cobrancas.",
+    description:
+      "Cobranças do financeiro (taxas, aluguéis e outras receitas), por status, período, cliente ou conta. porDataDeCredito=true filtra pela data de crédito. Boletos de aluguel do ERP: listar_cobrancas.",
     api: "financeiro",
     path: "/cobranca",
     inputShape: {
-      status: z
-        .enum(["pendentes", "liquidadas", "canceladas"])
-        .optional()
-        .describe("Status das cobranças."),
+      status: z.enum(["pendentes", "liquidadas", "canceladas"]).optional().describe("Status das cobranças."),
       dataInicio: date("Início.").optional(),
       dataFim: date("Fim.").optional(),
       porDataDeCredito: z.boolean().optional().describe("Período pela data de crédito (padrão: vencimento)."),
@@ -160,19 +158,18 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
       idConta: a.idConta as number | undefined,
       ...paginaQuery(a),
     }),
-    transform: (data, a) => recortar(CAMPOS_PRINCIPAIS_COBRANCA_FINANCEIRO)(removerCampos(data, CAMPOS_DE_PAGAMENTO), a),
+    transform: (data, a) =>
+      recortar(CAMPOS_PRINCIPAIS_COBRANCA_FINANCEIRO)(removerCampos(data, CAMPOS_DE_PAGAMENTO), a),
   },
   {
     name: "listar_contas_a_pagar",
     title: "Listar contas a pagar",
-    description: "Contas a pagar (despesas do financeiro) por status e vencimento, com fornecedor, valor, categoria e forma de pagamento. Para despesas, prefira esta ao extrato do caixa.",
+    description:
+      "Contas a pagar (despesas do financeiro) por status e vencimento, com fornecedor, valor, categoria e forma de pagamento. Para despesas, prefira esta ao extrato do caixa.",
     api: "financeiro",
     path: "/despesas",
     inputShape: {
-      status: z
-        .enum(["pendentes", "liquidadas", "todas"])
-        .optional()
-        .describe("Padrão: todas."),
+      status: z.enum(["pendentes", "liquidadas", "todas"]).optional().describe("Padrão: todas."),
       dataInicio: date("Início.").optional(),
       dataFim: date("Fim.").optional(),
       ...completo,
@@ -190,7 +187,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_plano_de_contas",
     title: "Listar plano de contas",
-    description: "Plano de contas (categorias de receita e despesa). Sem id, lista os planos; com id, as contas do plano.",
+    description:
+      "Plano de contas (categorias de receita e despesa). Sem id, lista os planos; com id, as contas do plano.",
     api: "financeiro",
     path: "/planocontas",
     inputShape: { id: id("ID do plano.").optional() },
@@ -211,7 +209,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_fornecedores",
     title: "Listar fornecedores",
-    description: "Fornecedores (favorecidos) do financeiro, com contatos. id_favorecido_fav cruza com as contas a pagar.",
+    description:
+      "Fornecedores (favorecidos) do financeiro, com contatos. id_favorecido_fav cruza com as contas a pagar.",
     api: "financeiro",
     path: "/fornecedores",
     inputShape: {
@@ -226,7 +225,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_clientes_financeiro",
     title: "Listar clientes do financeiro",
-    description: "Clientes do financeiro (sacados), com contatos, dia de vencimento e situação. id_sacado_sac cruza com as cobranças.",
+    description:
+      "Clientes do financeiro (sacados), com contatos, dia de vencimento e situação. id_sacado_sac cruza com as cobranças.",
     api: "financeiro",
     path: "/clientes",
     inputShape: {
@@ -242,7 +242,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_receitas_avulsas",
     title: "Listar receitas avulsas (composições)",
-    description: "Receitas eventuais de clientes (composições), como taxas e serviços. apenasForaDeCobranca mostra as que ainda não entraram em cobrança.",
+    description:
+      "Receitas eventuais de clientes (composições), como taxas e serviços. apenasForaDeCobranca mostra as que ainda não entraram em cobrança.",
     api: "financeiro",
     path: "/composicao",
     inputShape: {
@@ -262,7 +263,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_notas_fiscais",
     title: "Listar notas fiscais",
-    description: "Notas fiscais de serviço por período e cliente, com número, valores, status e link da NFS-e (sem o XML).",
+    description:
+      "Notas fiscais de serviço por período e cliente, com número, valores, status e link da NFS-e (sem o XML).",
     api: "financeiro",
     path: "/notafiscal",
     inputShape: {

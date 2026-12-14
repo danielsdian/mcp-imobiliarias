@@ -140,12 +140,14 @@ const RAW_11 = /(?<!\d)\d{11}(?!\d)/g;
 
 /** Mascara CPFs e CNPJs encontrados em qualquer texto livre. */
 export function maskDocumentsInText(text: string): string {
-  return text
-    .replace(FORMATTED_CNPJ, (m) => maskCnpj(m))
-    .replace(FORMATTED_CPF, (m) => maskCpf(m))
-    // Sem pontuação, só mascara se o dígito verificador bater, para não esconder telefones.
-    .replace(RAW_14, (m) => (isValidCnpj(m) ? maskCnpj(m) : m))
-    .replace(RAW_11, (m) => (isValidCpf(m) ? maskCpf(m) : m));
+  return (
+    text
+      .replace(FORMATTED_CNPJ, (m) => maskCnpj(m))
+      .replace(FORMATTED_CPF, (m) => maskCpf(m))
+      // Sem pontuação, só mascara se o dígito verificador bater, para não esconder telefones.
+      .replace(RAW_14, (m) => (isValidCnpj(m) ? maskCnpj(m) : m))
+      .replace(RAW_11, (m) => (isValidCpf(m) ? maskCpf(m) : m))
+  );
 }
 
 function maskDocumentValue(value: unknown): unknown {
