@@ -4,13 +4,13 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 ## Metas para 12 meses
 
-| Meta | Indicador |
-| :---- | :---- |
-| Selo OpenSSF Best Practices: *passing*, depois *silver* | [Projeto 18159](https://www.bestpractices.dev/projects/18159) |
-| OpenSSF Scorecard ≥ 8 | Badge do README |
-| Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector |
-| Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) |
-| Releases reprodutíveis e verificáveis | SBOM, `SHA256SUMS.txt` e atestado em toda release |
+| Meta | Indicador | Situação (14/12/2026) |
+| :---- | :---- | :---- |
+| Selo OpenSSF Best Practices: *passing*, depois *silver* | [Projeto 18159](https://www.bestpractices.dev/projects/18159) | Requisitos técnicos atendidos; falta o mantenedor concluir os formulários |
+| OpenSSF Scorecard ≥ 8 | Badge do README | Em acompanhamento depois do ruleset da `main` e das correções de segurança |
+| Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
+| Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
+| Releases reprodutíveis e verificáveis | SBOM, `SHA256SUMS.txt` e atestado em toda release | ✅ Feito: releases por conector, `.mcpb`, SBOM, `SHA256SUMS.txt` e atestado |
 
 ## Planejado
 
@@ -18,7 +18,20 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 - **Validação do DRE e do fluxo de caixa com dados reais** (no `superlogica-erp`): `calcular_dre` e `calcular_fluxo_caixa` já estão implementados, porque o relatório 111A volta vazio pela API. Falta conferir com um caso real o formato da categoria nas apropriações (`st_conta_cont`); o diagnóstico de lançamentos sem categoria ajuda nisso.
 - **Escrita no ERP:** todas as rotas `POST` e `PUT` da especificação já têm ferramenta, cada uma desligada por padrão. Falta conferir com a API real os corpos que a especificação não documenta (29 rotas), e a importação de encargos e despesas por arquivo CSV, que precisa de envio de arquivo (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-em-andamento-acesso-de-escrita)).
 
+- **Servidor remoto em produção:** escolher o provedor OAuth (Auth0, Keycloak ou similar), publicar em um domínio com TLS e ligar `MCP_OAUTH_*` nos três conectores.
+- **Transcrição de áudios do WhatsApp:** validar a imagem do whisper.cpp na VPS (modelo `small`) e a transcrição em segundo plano na ponte.
+
+## Já entregue
+
+- Conectores `superlogica-erp` (33 ferramentas de leitura), `google-contatos` e `whatsapp`, com extensões `.mcpb` para o Claude Desktop.
+- Escrita com prévia, confirmação e auditoria no ERP (44 operações) e no Google Contatos; no WhatsApp, só rascunhos (`preparar_resposta`).
+- DRE e fluxo de caixa calculados, resumos de imóvel e de pessoa, e API Financeiro.
+- Servidor HTTP nativo sem estado, OAuth 2.1 e limite de chamadas por usuário.
+- Releases automáticas por conector, imagens Docker versionadas e cadeia de suprimentos endurecida.
+
 ## Possível no futuro
+
+- **Envio automático no WhatsApp:** avaliado e deixado de lado pelo risco de banimento do número; só com nova decisão do mantenedor.
 
 - **CRM Superlógica (Arbo Imóveis):** um conector somente leitura para imóveis (descrição completa e fotos), condomínios e leads chegou a ser escrito e foi retirado na versão 0.4.0. Exige que o plano do CRM inclua as integrações "API Imóveis" e "API Leads". O código continua no histórico do Git (pasta `connectors/superlogica-crm`) e pode voltar quando fizer sentido.
 
