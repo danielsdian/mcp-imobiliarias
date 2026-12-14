@@ -19,7 +19,7 @@ O projeto tem um único mantenedor, então alguns critérios só fecham quando h
 - **Bloqueados por falta de um segundo mantenedor:** *bus factor* de pelo menos 2, contribuidores independentes e metade das mudanças revisada por outra pessoa (*Gold*), e a aprovação de outra pessoa nas mudanças (*Baseline 3*).
 - **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev (inclusive a continuidade em até uma semana, *Silver* `access_continuity`: o arranjo de 14/12/2026 está descrito no [GOVERNANCE.md](GOVERNANCE.md#se-o-mantenedor-ficar-indisponível), e cabe a ele avaliar se atende o critério), conferir as evidências antes de qualquer declaração de VEX. Já feitos em 14/12/2026: ruleset ativo com os checks `DCO`, `estilo`, `build repetível`, `cobertura` e CodeQL, e gobco aprovado. DCO (OSPS-LE-01.01): commits de IA levam o `Signed-off-by` do mantenedor, por autorização dele de 14/12/2026 (revogável), conferido no PR e no commit da main. O sign-off de uma IA em nome do mantenedor é uma escolha dele; avalie se atende o critério ao responder o formulário.
 
-O selo de cada nível entra no README só depois que o nível aparecer como conquistado na página do projeto (hoje só o *Passing* aparece).
+O README mostra os selos *Passing* e *Baseline* (o *Baseline* 2 foi conquistado, e o selo oficial reflete o nível atual do projeto). O selo de cada outro nível entra no README só depois que ele aparecer como conquistado na página do projeto.
 
 ## Planejado
 
