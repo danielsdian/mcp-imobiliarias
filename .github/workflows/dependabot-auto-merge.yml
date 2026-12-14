@@ -29,9 +29,11 @@ jobs:
 
       # Só versões minor e patch; major fica para revisão humana. O merge só acontece
       # depois que as verificações obrigatórias passam.
+      # RELEASE_PLEASE_TOKEN também como secret do Dependabot: com o GITHUB_TOKEN o push
+      # do merge não dispara Releases, Imagens Docker nem CI.
       - name: Ligar auto-merge para minor e patch
         if: steps.metadata.outputs.update-type == 'version-update:semver-minor' || steps.metadata.outputs.update-type == 'version-update:semver-patch'
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}

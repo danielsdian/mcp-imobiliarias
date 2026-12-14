@@ -12,7 +12,7 @@ Monorepo (npm workspaces, TypeScript com project references) de **conectores MCP
 | `google-contatos` | `connectors/google-contatos/` | Google Contatos (People API) |
 | `whatsapp` | `connectors/whatsapp/` | Ponte Go (whatsmeow) que só grava + MCP Python que só lê |
 
-Conectores Node têm `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index.ts`), `test/` e `README.md`, e importam o núcleo `packages/core/src/` (`http`, `mask`, `server`, `escrita` com prévia e auditoria, `telefone`) como `@mcp-imobiliarias/core/<arquivo>.js`. Um conector nunca importa outro: quem cruza sistemas é o Claude. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+Conectores Node têm `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index.ts`; no ERP, ferramentas em `ferramentas/`), `test/` e `README.md`, e importam o núcleo `packages/core/src/` (`http`, `mask`, `server`, `entrada` stdio ou HTTP com `oauth`, `escrita` com prévia e auditoria, `telefone`) como `@mcp-imobiliarias/core/<arquivo>.js`. Um conector nunca importa outro: quem cruza sistemas é o Claude. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## 2. Regras invioláveis
 

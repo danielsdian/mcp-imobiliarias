@@ -6,10 +6,10 @@ Estes conectores lidam com dados de imobiliárias (contratos, inquilinos, propri
 
 | Versão | Suportada |
 | ------ | --------- |
-| `main` (mais recente) | :white_check_mark: |
+| Última release de cada conector e `main` | :white_check_mark: |
 | Versões anteriores | :x: |
 
-Correções de segurança entram sempre em `main` e são registradas no [CHANGELOG](CHANGELOG.md).
+Correções de segurança entram sempre em `main`, saem na próxima release do conector e ficam no CHANGELOG dele (`connectors/<conector>/CHANGELOG.md`).
 
 ## Como reportar uma vulnerabilidade
 

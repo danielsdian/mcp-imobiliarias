@@ -18,9 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     # Só PRs não-rascunho do mantenedor ou do Dependabot. O merge só acontece depois
     # que as verificações obrigatórias do ruleset passam.
-    # PRs de release (release-please) ficam de fora: o merge feito pelo GITHUB_TOKEN
-    # não dispara os workflows de push (Releases, Imagens Docker, CI), então a versão
-    # não seria publicada. Esses PRs são mesclados à mão pelo mantenedor.
+    # PRs de release (release-please) ficam de fora: são mesclados à mão pelo mantenedor.
     if: >-
       !github.event.pull_request.draft &&
       !startsWith(github.event.pull_request.head.ref, 'release-please--') &&
@@ -31,8 +29,10 @@ jobs:
       pull-requests: write # ligar o auto-merge
     steps:
       # Sem ações de terceiros: só o gh CLI, já presente no runner.
+      # O merge sai no nome de quem ligou o auto-merge. Feito pelo GITHUB_TOKEN, o push
+      # na main não dispara Releases, Imagens Docker nem CI; por isso o token próprio.
       - name: Ligar auto-merge
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
