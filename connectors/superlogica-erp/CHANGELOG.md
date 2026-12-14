@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.1](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.10.0...superlogica-erp-v0.10.1) (2026-12-14)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @mcp-imobiliarias/core bumped from 0.4.0 to 0.5.0
+
 ## [0.10.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.9.0...superlogica-erp-v0.10.0) (2026-12-14)
 
 
