@@ -17,7 +17,7 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 O projeto tem um único mantenedor, então alguns critérios só fecham quando houver um segundo:
 
 - **Bloqueados por falta de um segundo mantenedor:** continuidade em até uma semana sem o mantenedor (*Silver*, `access_continuity`), *bus factor* de pelo menos 2, contribuidores independentes e metade das mudanças revisada por outra pessoa (*Gold*), e a aprovação de outra pessoa nas mudanças (*Baseline 3*).
-- **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev, aplicar o `.github/rulesets/main.json` no ruleset ativo, assinar os commits com o DCO, aprovar o gobco (ramos em Go) e conferir as evidências antes de qualquer declaração de VEX.
+- **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev, mergear pelo botão "Squash and merge" (o auto-merge não acrescenta o `Signed-off-by`, e o job `DCO (commit na main)` confere) e conferir as evidências antes de qualquer declaração de VEX. Já feitos em 14/12/2026: ruleset ativo com os checks `DCO`, `estilo`, `build repetível`, `cobertura` e CodeQL, e gobco aprovado.
 
 O selo de cada nível entra no README só depois que o nível aparecer como conquistado na página do projeto (hoje só o *Passing* aparece).
 
