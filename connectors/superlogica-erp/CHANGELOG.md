@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.9.0...superlogica-erp-v0.10.0) (2026-12-14)
+
+
+### Adicionado
+
+* extensões .mcpb do Claude Desktop para o ERP e o Google Contatos ([#41](https://github.com/danielsdian/mcp-imobiliarias/issues/41)) ([99578fe](https://github.com/danielsdian/mcp-imobiliarias/commit/99578fea24775d6885532103e8458484dd69b15bc923e09598587720f53af5d7))
+* servidor HTTP nativo sem estado com OAuth 2.1 (sai o supergateway) ([#43](https://github.com/danielsdian/mcp-imobiliarias/issues/43)) ([58814ad](https://github.com/danielsdian/mcp-imobiliarias/commit/58814ad094e3d3ad66f283f472d3cdbcb396964a38dc6aacd258c4755e40c791))
+
 ## [0.9.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.8.0...superlogica-erp-v0.9.0) (2026-12-14)
 
 
