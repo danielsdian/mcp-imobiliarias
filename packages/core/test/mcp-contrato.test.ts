@@ -12,12 +12,12 @@ import { loadErpConfig } from "../../../connectors/superlogica-erp/src/config.js
 import { createErpServer } from "../../../connectors/superlogica-erp/src/server.js";
 
 /**
- * Limite de caracteres da descrição de uma ferramenta (cerca de 250 tokens). É um teto contra
- * regressão, acima das descrições atuais: descrições novas devem ser bem mais curtas.
+ * Limite de caracteres da descrição de uma ferramenta (cerca de 100 tokens), logo acima da maior
+ * atual. Descrições novas devem caber em uma ou duas frases (regra 8 do AGENTS.md).
  */
-const MAX_DESCRICAO = 900;
-/** Limite de caracteres da descrição de um parâmetro. */
-const MAX_DESCRICAO_PARAMETRO = 400;
+const MAX_DESCRICAO = 350;
+/** Limite de caracteres da descrição de um parâmetro (o maior é o `campos` das escritas de imóvel). */
+const MAX_DESCRICAO_PARAMETRO = 300;
 
 const nada = vi.fn(async () => new Response("{}"));
 

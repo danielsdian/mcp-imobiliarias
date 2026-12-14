@@ -32,6 +32,20 @@ describe("servidor MCP", () => {
     }
   });
 
+  it("lista as ferramentas sem o que só gasta tokens ($schema, limites de inteiro seguro, título repetido)", async () => {
+    const { tools } = await (await connect(mockFetch([]))).listTools();
+    const json = JSON.stringify(tools);
+    expect(json).not.toContain("$schema");
+    expect(json).not.toContain(String(Number.MAX_SAFE_INTEGER));
+    expect(json).not.toContain('"execution"');
+    for (const tool of tools) expect(tool.annotations?.title).toBeUndefined();
+    const contratos = tools.find((t) => t.name === "listar_contratos")!;
+    expect(contratos.title).toBe("Listar contratos de locação");
+    expect((contratos.inputSchema.properties as Record<string, unknown>).id).toEqual({ type: "integer", exclusiveMinimum: 0, description: "ID do contrato." });
+    // O orçamento da listagem: falha se alguém engordar as descrições sem perceber.
+    expect(json.length).toBeLessThan(30_000);
+  });
+
   it("listar_contratos traduz argumentos para os parâmetros da API e mascara a resposta", async () => {
     const fetch = mockFetch([{ id_contrato_con: 7, inquilino: { st_cpf_pes: "52998224725", st_nome_pes: "Fulano" } }]);
     const client = await connect(fetch);
@@ -101,6 +115,8 @@ describe("servidor MCP", () => {
       consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
       detalhar_manutencao: { dado: "historico" },
       detalhar_vistoria: { dado: "historico" },
+      listar_cidades_bairros: { tipo: "bairros" },
+      listar_clientes_por_situacao: { situacao: "adimplentes" },
     };
     for (const tool of TOOLS) {
       const r = await client.callTool({ name: tool.name, arguments: required[tool.name] ?? {} });
@@ -238,8 +254,8 @@ describe("financeiro ampliado", () => {
   it("envia sempre a página 1 por padrão, porque sem ela a API devolve tudo", async () => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
-    for (const name of ["listar_fornecedores", "listar_clientes_financeiro", "listar_clientes_adimplentes", "listar_receitas_avulsas", "listar_cobrancas_financeiro"]) {
-      await client.callTool({ name, arguments: {} });
+    for (const name of ["listar_fornecedores", "listar_clientes_financeiro", "listar_clientes_por_situacao", "listar_receitas_avulsas", "listar_cobrancas_financeiro"]) {
+      await client.callTool({ name, arguments: name === "listar_clientes_por_situacao" ? { situacao: "adimplentes" } : {} });
     }
     for (const [u] of fetch.mock.calls) {
       const url = new URL(u);
@@ -346,7 +362,7 @@ describe("financeiro ampliado", () => {
     });
   });
 
-  it("listar_clientes_inadimplentes recorta cliente e cobranças em aberto e converte posicaoEm", async () => {
+  it("listar_clientes_por_situacao (inadimplentes) recorta cliente e cobranças em aberto e converte posicaoEm", async () => {
     const fetch = mockFetch([
       {
         id_sacado_sac: 7,
@@ -357,7 +373,7 @@ describe("financeiro ampliado", () => {
       },
     ]);
     const client = await connect(fetch);
-    const r = await client.callTool({ name: "listar_clientes_inadimplentes", arguments: { posicaoEm: "13/12/2026", clientes: [7] } });
+    const r = await client.callTool({ name: "listar_clientes_por_situacao", arguments: { situacao: "inadimplentes", posicaoEm: "13/12/2026", clientes: [7] } });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe("/v2/financeiro/clientes/inadimplencia");
     expect(url.searchParams.get("posicaoEm")).toBe("12/13/2026");
@@ -367,10 +383,10 @@ describe("financeiro ampliado", () => {
     ]);
   });
 
-  it("listar_clientes_adimplentes usa ids separados por vírgula", async () => {
+  it("listar_clientes_por_situacao (adimplentes) usa ids separados por vírgula", async () => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
-    await client.callTool({ name: "listar_clientes_adimplentes", arguments: { clientes: [1, 2] } });
+    await client.callTool({ name: "listar_clientes_por_situacao", arguments: { situacao: "adimplentes", clientes: [1, 2] } });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe("/v2/financeiro/clientes/adimplentes");
     expect(url.searchParams.get("ids")).toBe("1,2");
@@ -419,15 +435,16 @@ describe("cadastro de pessoas", () => {
   };
 
   it.each([
-    ["listar_pessoas", "/imobiliaria/api/pessoas"],
-    ["listar_proprietarios", "/imobiliaria/api/proprietarios"],
-    ["listar_inquilinos", "/imobiliaria/api/locatarios"],
-    ["listar_fiadores", "/imobiliaria/api/fiadores"],
-    ["listar_corretores", "/imobiliaria/api/corretores"],
-  ])("%s chama %s com busca e paginação e mascara documentos e banco", async (name, path) => {
+    [undefined, "/imobiliaria/api/pessoas"],
+    ["todos", "/imobiliaria/api/pessoas"],
+    ["proprietarios", "/imobiliaria/api/proprietarios"],
+    ["inquilinos", "/imobiliaria/api/locatarios"],
+    ["fiadores", "/imobiliaria/api/fiadores"],
+    ["corretores", "/imobiliaria/api/corretores"],
+  ])("listar_pessoas papel=%s chama %s com busca e paginação e mascara documentos e banco", async (papel, path) => {
     const fetch = mockFetch([PESSOA]);
     const client = await connect(fetch);
-    const r = await client.callTool({ name, arguments: { pesquisa: "Maria", pagina: 2, itensPorPagina: 20 } });
+    const r = await client.callTool({ name: "listar_pessoas", arguments: { papel, pesquisa: "Maria", pagina: 2, itensPorPagina: 20 } });
 
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe(path);
@@ -460,7 +477,7 @@ describe("cadastro de pessoas", () => {
 
   it("aplica as colunas principais também no formato embrulhado da API real ({ status, data })", async () => {
     const fetch = mockFetch({ status: "200", session: "abc", data: [{ ...PESSOA, st_profissao_pes: "Vendedora", contratos: [{ id: 1 }] }] });
-    const r = JSON.parse(text(await (await connect(fetch)).callTool({ name: "listar_proprietarios", arguments: {} })));
+    const r = JSON.parse(text(await (await connect(fetch)).callTool({ name: "listar_pessoas", arguments: { papel: "proprietarios" } })));
     expect(r.status).toBe("200");
     expect(r.session).toBeUndefined();
     expect(r.data[0].st_nome_pes).toBe("Maria Exemplo");
@@ -471,10 +488,10 @@ describe("cadastro de pessoas", () => {
   it("busca uma pessoa pelo ID e rejeita pesquisa vazia", async () => {
     const fetch = mockFetch([PESSOA]);
     const client = await connect(fetch);
-    await client.callTool({ name: "listar_proprietarios", arguments: { id: 35 } });
+    await client.callTool({ name: "listar_pessoas", arguments: { papel: "proprietarios", id: 35 } });
     expect(new URL(fetch.mock.calls[0][0]).searchParams.get("id")).toBe("35");
 
-    const bad = await client.callTool({ name: "listar_inquilinos", arguments: { pesquisa: "" } });
+    const bad = await client.callTool({ name: "listar_pessoas", arguments: { papel: "inquilinos", pesquisa: "" } });
     expect(bad.isError).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -580,14 +597,16 @@ describe("detalhes de manutenções e vistorias", () => {
     ["detalhar_manutencao", { dado: "orcamentos", idManutencao: 9 }, "/imobiliaria/api/manutencoes/orcamentos"],
     ["detalhar_vistoria", { dado: "modelos" }, "/imobiliaria/api/vistorias/modelos"],
     ["detalhar_vistoria", { dado: "historico", idVistoria: 4 }, "/imobiliaria/api/vistorias/historico"],
-    ["listar_despesas_imoveis_vagos_detalhado", { idImovel: 183 }, "/imobiliaria/api/imoveisdespesa/listar"],
+    ["listar_despesas_imoveis_vagos", { idImovel: 183, detalhado: true }, "/imobiliaria/api/imoveisdespesa/listar"],
+    ["listar_cidades_bairros", { tipo: "cidades" }, "/imobiliaria/api/imoveis/cidades"],
+    ["listar_cidades_bairros", { tipo: "bairros" }, "/imobiliaria/api/imoveis/bairros"],
   ])("%s %j chama %s", async (name, args, path) => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
     await client.callTool({ name, arguments: args });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe(path);
-    const id = (args as Record<string, number>).idManutencao ?? (args as Record<string, number>).idVistoria;
+    const id = (args as Record<string, unknown> as Record<string, number>).idManutencao ?? (args as Record<string, unknown> as Record<string, number>).idVistoria;
     if (id) expect(url.searchParams.get("id")).toBe(String(id));
   });
 
@@ -633,11 +652,29 @@ describe("toSuperlogicaDate", () => {
 });
 
 describe("formatResult", () => {
-  it("trunca respostas grandes com aviso", () => {
+  it("trunca listas grandes em registros inteiros, com aviso", () => {
     const data = Array.from({ length: 500 }, (_, i) => ({ id: i, descricao: "x".repeat(50) }));
     const out = formatResult(data, { maskSensitive: true, maxResponseChars: 1_000 });
-    expect(out.length).toBeLessThan(1_300);
+    const [json, aviso] = out.split("\n");
+    expect(json.length).toBeLessThanOrEqual(1_000);
+    const itens = JSON.parse(json);
+    expect(itens[0]).toEqual({ id: 0, descricao: "x".repeat(50) });
+    expect(aviso).toContain(`${itens.length} de 500 registros`);
+  });
+
+  it("corta em registros também no formato embrulhado ({ data }) e na paginação local ({ itens })", () => {
+    for (const campo of ["data", "itens"]) {
+      const data = { total: 300, [campo]: Array.from({ length: 300 }, (_, i) => ({ id: i, d: "y".repeat(40) })) };
+      const [json, aviso] = formatResult(data, { maskSensitive: true, maxResponseChars: 2_000 }).split("\n");
+      const r = JSON.parse(json);
+      expect(r.total).toBe(300);
+      expect(aviso).toContain(`${r[campo].length} de 300 registros`);
+    }
+  });
+
+  it("sem lista, corta o texto com aviso", () => {
+    const out = formatResult({ texto: "z".repeat(5_000) }, { maskSensitive: true, maxResponseChars: 1_000 });
+    expect(out.length).toBeLessThan(1_200);
     expect(out).toContain("Resposta truncada");
-    expect(out).toContain("500 registros");
   });
 });

@@ -14,12 +14,9 @@ import { superlogicaTools } from "./tools.js";
 export const ERP_SERVER_NAME = "superlogica-erp";
 
 const INSTRUCOES_LEITURA =
-  "Acesso somente leitura ao ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, " +
-  "manutenções, vistorias, despesas, cobranças, repasses e cadastro de pessoas (proprietários, inquilinos, fiadores, " +
-  "corretores), e ao financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, " +
-  "clientes e notas fiscais). Para uma visão geral de um imóvel ou de uma pessoa, comece por situacao_imovel ou " +
-  "situacao_pessoa. Para DRE e fluxo de caixa de um período, use calcular_dre e calcular_fluxo_caixa. CPF/CNPJ e dados bancários são mascarados. O código do imóvel na imobiliária (ex.: " +
-  "AP0038) é o campo st_identificador_imo. Respostas grandes são truncadas: filtre e pagine.";
+  "ERP Superlógica Imobiliárias (contratos, imóveis, cobranças, repasses, pessoas) e financeiro. Para um imóvel ou " +
+  "uma pessoa, comece por situacao_imovel ou situacao_pessoa. Código do imóvel (ex.: AP0038) = st_identificador_imo. " +
+  "CPF/CNPJ e dados bancários vêm mascarados. Respostas longas são cortadas: filtre e pagine.";
 
 const INSTRUCOES_ESCRITA =
   " Ferramentas '(escrita)' gravam no ERP em 2 etapas: sem confirmar devolvem a prévia; mostre ao usuário e só " +

@@ -31,7 +31,7 @@ const data = (desc: string) =>
   z
     .string()
     .regex(/^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/, "Use DD/MM/AAAA ou AAAA-MM-DD")
-    .describe(`${desc} Formato DD/MM/AAAA ou AAAA-MM-DD.`);
+    .describe(desc);
 const hora = (desc: string) => z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").describe(desc);
 const codigo = (desc: string, max: number) => z.number().int().min(0).max(max).describe(desc);
 
@@ -153,11 +153,11 @@ const OPERACOES: OperacaoSpec[] = [
     metodo: "POST",
     rota: "/manutencoes",
     inputShape: {
-      idContrato: id("ID do contrato (id_contrato_con)."),
+      idContrato: id("id_contrato_con."),
       descricao: texto("Descrição do problema ou serviço.", 4000),
-      idImovel: id("ID do imóvel (id_imovel_imo).").optional(),
-      idProprietario: id("ID do proprietário (id_proprietario_imo).").optional(),
-      idInquilino: id("ID do inquilino (id_locatario_imo).").optional(),
+      idImovel: id("id_imovel_imo.").optional(),
+      idProprietario: id("id_proprietario_imo.").optional(),
+      idInquilino: id("id_locatario_imo.").optional(),
       solicitante: codigo("Código de quem solicitou (fl_solicitante_man). Padrão: 1, o usado nos chamados existentes.", 9).optional(),
       prioridade: codigo("Código da prioridade (fl_prioridade_man), ex.: 1 a 3.", 9).optional(),
       situacao: codigo("Código da situação (fl_situacao_man).", 20).optional(),

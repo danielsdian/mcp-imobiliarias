@@ -39,7 +39,7 @@ export function loadCommonConfig(env: Env): CommonConfig {
   const pick = (name: string) => env[`MCP_${name}`] ?? env[`SUPERLOGICA_${name}`];
   return {
     timeoutMs: parsePositiveInt("MCP_TIMEOUT_MS", pick("TIMEOUT_MS"), 20_000),
-    maxResponseChars: parsePositiveInt("MCP_MAX_RESPONSE_CHARS", pick("MAX_RESPONSE_CHARS"), 60_000),
+    maxResponseChars: parsePositiveInt("MCP_MAX_RESPONSE_CHARS", pick("MAX_RESPONSE_CHARS"), 40_000),
     maskSensitive: parseBool(pick("MASK_SENSITIVE"), true),
   };
 }

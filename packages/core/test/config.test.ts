@@ -5,7 +5,7 @@ import { ConfigError, loadCommonConfig } from "../src/config.js";
 
 describe("configuração comum", () => {
   it("usa valores padrão", () => {
-    expect(loadCommonConfig({})).toEqual({ timeoutMs: 20_000, maxResponseChars: 60_000, maskSensitive: true });
+    expect(loadCommonConfig({})).toEqual({ timeoutMs: 20_000, maxResponseChars: 40_000, maskSensitive: true });
   });
 
   it("aceita MCP_* e, por compatibilidade, SUPERLOGICA_*", () => {
