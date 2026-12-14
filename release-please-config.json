@@ -1,6 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "bootstrap-sha": "4a37dccaac794cb0b30fcb25aa8128f911a1806cf07576cf80cd349c38761691",
+  "last-release-sha": "50130f4ea16a007a18ffff04945b663afd5254f22494d8bba65f52cd5b1b6c24",
   "include-component-in-tag": true,
   "include-v-in-tag": true,
   "separate-pull-requests": false,
@@ -19,24 +20,28 @@
     { "type": "refactor", "section": "Refatoração", "hidden": true }
   ],
   "packages": {
+    "packages/core": {
+      "release-type": "node",
+      "component": "core",
+      "package-name": "@mcp-imobiliarias/core"
+    },
     "connectors/superlogica-erp": {
       "release-type": "node",
       "component": "superlogica-erp",
       "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
-      "package-name": "@mcp-imobiliarias/superlogica-erp",
-      "additional-paths": ["packages/core", "docker"]
+      "package-name": "@mcp-imobiliarias/superlogica-erp"
     },
     "connectors/google-contatos": {
       "release-type": "node",
       "component": "google-contatos",
       "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
-      "package-name": "@mcp-imobiliarias/google-contatos",
-      "additional-paths": ["packages/core", "docker/node.Dockerfile"]
+      "package-name": "@mcp-imobiliarias/google-contatos"
     },
     "connectors/whatsapp": {
       "release-type": "simple",
       "component": "whatsapp",
       "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }]
     }
-  }
+  },
+  "plugins": [{ "type": "node-workspace" }]
 }

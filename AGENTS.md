@@ -49,7 +49,7 @@ npm run check && npm run build   # typecheck, testes e markdown; por conector: n
 - Conventional Commits no título do PR, com o conector no escopo (`feat(erp):`, `fix(whatsapp):`, `docs:`, `ci:`, `deps:`). Merge por squash: o título vira o commit que o release-please lê.
 - Um assunto por PR, com o modelo de PR. Agentes nunca fazem merge.
 - Sign-off DCO em todo commit (`git commit -s`). Arquivo novo `.ts`, `.py`, `.go` ou `.sh` começa com `SPDX-License-Identifier: AGPL-3.0-only`.
-- Versões e changelogs são do release-please: não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json`, versões em `package.json` nem `version.txt`. `packages/core/` e `docker/` contam para o `superlogica-erp`; núcleo e `node.Dockerfile` também para o `google-contatos`.
+- Versões e changelogs são do release-please: não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json`, versões em `package.json` nem `version.txt`. O release-please só vê a pasta de cada pacote: mudança em `packages/core/` gera release do núcleo (`core-vX.Y.Z`) e, pelo plugin `node-workspace`, versão de correção do `superlogica-erp` e do `google-contatos`; `docker/` sozinho não gera release.
 - Arquivos gerados (não edite nem leia inteiros): `package-lock.json`, `go.sum`, `connectors/whatsapp/mcp/requirements*.txt` (de `uv pip compile` a partir dos `.in`).
 
 ## 6. Domínios
