@@ -1,6 +1,6 @@
 # 🏢 MCP Imobiliárias
 
-[![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Somente leitura](https://img.shields.io/badge/acesso-somente%20leitura-2E7D32)](#-segurança-e-lgpd) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
+[![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Escrita desligada por padrão](https://img.shields.io/badge/escrita-desligada%20por%20padr%C3%A3o-2E7D32)](#-segurança-e-lgpd) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
 <!-- Badge do bestpractices.dev: inserir aqui depois do cadastro em https://www.bestpractices.dev -->
 
 Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso de **leitura e, com salvaguardas, de escrita** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro), agenda do Google Contatos e WhatsApp.
@@ -18,14 +18,14 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 | Conector | Sistema | Ferramentas | Situação |
 | :---- | :---- | :---- | :---- |
 | [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais), resumos de imóvel e de pessoa, e DRE e fluxo de caixa calculados pelo conector | 33 (+44 de escrita, desligadas por padrão) | ✅ Disponível |
-| [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API): busca e listagem da agenda, relatório de divergências com o cadastro do ERP e, opcionalmente, criação e correção de contatos com confirmação | 4 (+2 com escrita) | ✅ Disponível (1.0.0; escrita desligada por padrão) |
+| [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API): busca e listagem da agenda, relatório de divergências com o cadastro do ERP e, opcionalmente, criação e correção de contatos com confirmação | 4 (+2 com escrita) | ✅ Disponível |
 | [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê, com transcrição de áudios opcional | 8 (+1 com transcrição) | ✅ Disponível (remoto ou local; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
 
 ### 👥 Por que um conector próprio para o Google Contatos
 
 O Google tem um [servidor MCP oficial da People API](https://developers.google.com/people/v1/configure-mcp-server), mas ele só **busca** contatos (`search_contacts`), com escopo somente leitura. Não lista a agenda inteira, não compara com outro sistema e não mascara documentos. O conector [`google-contatos`](connectors/google-contatos/README.md) lê a agenda completa, compara com o cadastro do ERP, que costuma estar mais atualizado, e, se você ligar a escrita, corrige os contatos no Google depois da sua confirmação, um por vez. Como o WhatsApp do celular usa a agenda do Google, alinhar os dois corrige também os nomes no WhatsApp.
 
-**Por que separados?** Cada sistema tem tokens, permissões e ritmo de mudança próprios. Separados, um token com problema não derruba os outros, dá para ligar e desligar cada sistema no Claude, e a futura escrita no ERP fica isolada num conector só (veja o [Roadmap](ROADMAP.md)).
+**Por que separados?** Cada sistema tem tokens, permissões e ritmo de mudança próprios. Separados, um token com problema não derruba os outros, dá para ligar e desligar cada sistema no Claude, e a escrita de cada sistema fica isolada no próprio conector.
 
 **Cruzando sistemas.** Com vários conectores ligados, o próprio Claude cruza os dados: por exemplo, busca o inquilino de um contrato no ERP e o telefone dele no Google Contatos, ou lê as pessoas do ERP e pede ao `google-contatos` o relatório do que falta ou está diferente na agenda.
 
@@ -94,13 +94,13 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ## 🔒 Segurança e LGPD
 
-- **Leitura e escrita separadas.** A leitura passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. A escrita é ligada por conector, com variável própria, e segue sempre o mesmo modelo: operações e rotas fixas no código, prévia do que vai mudar, gravação só depois da confirmação do usuário e registro de auditoria. Hoje têm escrita o ERP ([chamados de manutenção e histórico de contrato](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão)) e o Google Contatos (criar e corrigir contatos), ambos desligados por padrão.
+- **Leitura e escrita separadas.** A leitura passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. A escrita é ligada por conector, com variável própria, e segue sempre o mesmo modelo: operações e rotas fixas no código, prévia do que vai mudar, gravação só depois da confirmação do usuário e registro de auditoria. Hoje têm escrita o [ERP](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão) (as rotas `POST` e `PUT` da especificação) e o Google Contatos (criar e corrigir contatos): desligada por padrão, com prévia, aprovação e auditoria. O WhatsApp não envia: só prepara um link com o texto para você enviar.
 - **Máscara antes de chegar ao Claude**, em todos os servidores:
   - **CPF e CNPJ** em campos próprios e no meio de textos livres. Ex.: `529.982.247-25` vira `***.982.247-**`.
   - **RG** e outros documentos.
   - **Dados bancários:** agência, conta, dígito, chave PIX, linha digitável, código de barras, cartão. Ex.: `987654-3` vira `****-3`.
   - **Senhas e tokens** que venham na resposta.
-- **Nada é armazenado:** cada pergunta vai direto à API, e as fotos não são baixadas (só os links chegam ao Claude).
+- **Nada é armazenado:** cada pergunta vai direto à API, e as fotos não são baixadas (só os links chegam ao Claude). A exceção é a ponte do WhatsApp, que guarda as mensagens (e, se ligado, os áudios por N dias) num volume local.
 - Nomes, endereços, telefones e valores continuam visíveis, porque são necessários no dia a dia.
 - **A URL de um conector remoto é uma credencial:** fica só nas configurações do Claude e no `.env` do servidor, nunca no repositório nem em projetos compartilhados.
 
@@ -131,7 +131,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 
 | Caminho | Conteúdo |
 | :---- | :---- |
-| `packages/core/` | Núcleo compartilhado (`@mcp-imobiliarias/core`): `http.ts` (GET, timeout, erros sem vazar tokens), `mask.ts` (LGPD), `config.ts`, `server.ts` (fábrica MCP), `stdio.ts` |
+| `packages/core/` | Núcleo compartilhado (`@mcp-imobiliarias/core`): `http.ts` (GET, timeout, erros sem vazar tokens), `mask.ts` (LGPD), `config.ts`, `server.ts` (fábrica MCP), `entrada.ts` (stdio ou HTTP), `oauth.ts`, `escrita.ts` (prévia e auditoria) |
 | `connectors/<conector>/` | Um conector: `src/` (cliente, ferramentas, configuração e entrada), `test/` (com `fetch` simulado) e `README.md` |
 | `scripts/` | `empacotar-mcpb.mjs`: gera as extensões `.mcpb` (bundle com esbuild e teste de fumaça) |
 | `test-utils/` | Utilidades de teste compartilhadas (`fetch` simulado) |

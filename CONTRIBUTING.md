@@ -59,7 +59,7 @@ Cada conector tem versão própria ([SemVer](https://semver.org/lang/pt-BR/)), c
 - `feat(erp): ...` sobe a versão menor; `fix(...)` e `deps(...)` sobem a de correção; `docs`, `ci`, `chore`, `test` e `refactor` não geram release.
 - A cada merge na `main`, o workflow [`release.yml`](.github/workflows/release.yml) atualiza um PR de release com as próximas versões e os CHANGELOGs. O mantenedor decide quando fazer o merge dele.
 - O merge do PR de release cria as tags (`superlogica-erp-vX.Y.Z`, `google-contatos-vX.Y.Z`, `whatsapp-vX.Y.Z`), as releases no GitHub e as imagens com as tags `X.Y.Z`, `X.Y`, `X` e `latest`. Veja [DOCKER.md](DOCKER.md#tags-da-imagem).
-- Para que o CI rode no PR de release, o repositório precisa do secret `RELEASE_PLEASE_TOKEN` (token *fine-grained* só deste repositório, com **Contents** e **Pull requests** em leitura e escrita). Sem ele, o PR é criado com o `GITHUB_TOKEN` e os checks obrigatórios não disparam.
+- O secret `RELEASE_PLEASE_TOKEN` (token *fine-grained* só deste repositório, com **Contents**, **Pull requests** e **Workflows** em leitura e escrita) cria o PR de release e liga o auto-merge. Com o `GITHUB_TOKEN`, o PR de release fica sem checks e o merge automático não dispara Releases, Imagens Docker nem CI na `main`. Para os PRs do Dependabot, cadastre o mesmo token também em *Secrets > Dependabot*.
 
 ## Novo conector
 
@@ -90,7 +90,7 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 ## Dependências
 
 - Prefira a biblioteca padrão do Node e as dependências já usadas (`@modelcontextprotocol/server`, `zod`). Toda dependência nova precisa de justificativa no PR e licença compatível com a AGPL-3.0 (MIT, BSD, Apache-2.0, ISC e similares servem).
-- A imagem Docker é publicada no GHCR pelo workflow `docker.yml` a cada merge na `main` e a cada tag `vX.Y.Z`. Há uma imagem por conector (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`). Em PRs que mexem no código ou em `docker/`, o mesmo workflow só verifica o build.
+- A imagem Docker é publicada no GHCR pelo workflow `docker.yml` a cada merge na `main` (`nightly`) e a cada release do conector. Há uma imagem por conector (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`). Em PRs que mexem no código ou em `docker/`, o mesmo workflow só verifica o build.
 - O Dependabot (`.github/dependabot.yml`) propõe atualizações semanais de npm, GitHub Actions e da imagem Docker. As GitHub Actions ficam fixadas por SHA completo. Atualizações minor e patch entram sozinhas (auto-merge) depois que as verificações passam; major fica para revisão.
 - O workflow `dependency-review.yml` bloqueia PRs que adicionem dependência com vulnerabilidade moderada ou maior, e o OpenSSF Scorecard (`scorecard.yml`) avalia as práticas de segurança do repositório toda semana.
 

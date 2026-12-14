@@ -28,7 +28,7 @@ Publicadas pelo workflow [`docker.yml`](.github/workflows/docker.yml):
 | `nightly` | A cada merge na `main` | Testar o que ainda não foi lançado |
 | `sha-<commit>` | A cada merge na `main` | Fixar exatamente um commit, ou voltar atrás |
 
-Cada conector tem a própria versão e o próprio [CHANGELOG](connectors/superlogica-erp/CHANGELOG.md), e as releases aparecem na página **Releases** do GitHub com tags como `superlogica-erp-v0.5.0` e `whatsapp-v0.1.0`. As duas imagens do WhatsApp (`whatsapp-bridge` e `whatsapp-mcp`) sempre saem juntas, com a mesma versão.
+Cada conector tem a própria versão e o próprio [CHANGELOG](connectors/superlogica-erp/CHANGELOG.md), e as releases aparecem na página **Releases** do GitHub com tags como `superlogica-erp-v0.9.0` e `whatsapp-v0.3.0`. As duas imagens do WhatsApp (`whatsapp-bridge` e `whatsapp-mcp`) sempre saem juntas, com a mesma versão.
 
 ### Fixar uma versão
 
@@ -37,14 +37,16 @@ No `compose.yaml`, troque `latest` pela versão da release que você quer rodar:
 ```yaml
 services:
   superlogica-erp:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.5.0
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.9.0
+  google-contatos:
+    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:2.0.0
   whatsapp-bridge:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:0.1.0
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:0.3.0
   whatsapp-mcp:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:0.1.0
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:0.3.0
 ```
 
-Para atualizar, leia o CHANGELOG do conector, troque a versão e rode `docker compose pull && docker compose up -d`. Para voltar atrás, ponha a versão anterior de novo. Quem usava `latest` antes das releases continua funcionando: a partir de agora essa tag só muda quando sai uma release, e o que entra na `main` todo dia passa a sair como `nightly`.
+Para atualizar, leia o CHANGELOG do conector, troque a versão e rode `docker compose pull && docker compose up -d`. Para voltar atrás, ponha a versão anterior de novo.
 
 ## Acesso às imagens
 
@@ -93,7 +95,7 @@ x-mcp: &mcp
 services:
   superlogica-erp:
     <<: *mcp
-    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.5.0   # versão fixa; veja "Fixar uma versão"
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.9.0   # versão fixa; veja "Fixar uma versão"
     env_file: env/erp.env
     labels:
       - traefik.enable=true
