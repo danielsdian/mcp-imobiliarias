@@ -13,7 +13,7 @@ Servidor MCP **somente leitura por padrão** (com [escrita opcional e desligada]
 | `listar_contratos` | Contratos por status, imóvel, inquilino ou proprietário | `GET /contratos` |
 | `historico_contrato` | Histórico de um contrato | `GET /contratos/historico` |
 | `listar_imoveis` | Imóveis, com busca textual e filtro de status | `GET /imoveis` |
-| `listar_cidades` / `listar_bairros` | Cidades e bairros com imóveis | `GET /imoveis/cidades`, `/imoveis/bairros` |
+| `listar_cidades_bairros` | Cidades ou bairros com imóveis (`tipo`) | `GET /imoveis/cidades`, `/imoveis/bairros` |
 | `listar_encargos_imovel` | Encargos (IPTU, condomínio etc.) de um imóvel | `GET /imoveis/encargos` |
 | `listar_lancamentos_iptu` | Lançamentos de IPTU | `GET /imoveis/lancamentosiptu` |
 | `listar_manutencoes` | Chamados de manutenção, com colunas principais por padrão (filtrados e paginados pelo conector, 20 por página) | `GET /manutencoes` |
@@ -21,8 +21,7 @@ Servidor MCP **somente leitura por padrão** (com [escrita opcional e desligada]
 | `listar_vistorias` | Vistorias de entrada, saída ou periódicas | `GET /vistorias` |
 | `detalhar_vistoria` | Histórico ou modelos das vistorias | `GET /vistorias/historico`, `/modelos` |
 | `listar_despesas_contrato` | Despesas de contratos por período | `GET /despesas` |
-| `listar_despesas_imoveis_vagos` | Despesas de imóveis desocupados | `GET /imoveisdespesa` |
-| `listar_despesas_imoveis_vagos_detalhado` | Listagem detalhada das mesmas despesas | `GET /imoveisdespesa/listar` |
+| `listar_despesas_imoveis_vagos` | Despesas de imóveis desocupados; `detalhado: true` usa a listagem com mais campos | `GET /imoveisdespesa`, `/imoveisdespesa/listar` |
 | `listar_cobrancas` | Cobranças de aluguel por status, período, contrato ou cliente | `GET /cobrancas` |
 | `listar_repasses` | Lançamentos de repasse aos proprietários: o que falta repassar (`apenasNaoRepassados`), por status, imóvel, contrato ou lançamento | `GET /imoveisdespesa` |
 
@@ -43,15 +42,11 @@ Juntam várias consultas numa resposta só, para as perguntas do dia a dia. Cada
 
 ### Pessoas
 
-Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Todas aceitam `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. Cada cadastro completo tem cerca de 7 KB, então por padrão vêm só as colunas principais (ID, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade e estado); peça `completo: true` para ver tudo de poucos cadastros. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
+Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens, reunidas numa ferramenta só. Aceita `papel`, `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. Cada cadastro completo tem cerca de 7 KB, então por padrão vêm só as colunas principais (ID, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade e estado); peça `completo: true` para ver tudo de poucos cadastros. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
 
 | Ferramenta | O que faz | Rota da API |
 | :---- | :---- | :---- |
-| `listar_pessoas` | Todos os cadastros | `GET /pessoas` |
-| `listar_proprietarios` | Proprietários e beneficiários | `GET /proprietarios` |
-| `listar_inquilinos` | Inquilinos (locatários) | `GET /locatarios` |
-| `listar_fiadores` | Fiadores | `GET /fiadores` |
-| `listar_corretores` | Corretores | `GET /corretores` |
+| `listar_pessoas` | Todos os cadastros, ou só um `papel`: proprietários (e beneficiários), inquilinos (locatários), fiadores ou corretores | `GET /pessoas`, `/proprietarios`, `/locatarios`, `/fiadores`, `/corretores` |
 
 ### Financeiro (API Financeiro, `https://api.superlogica.net/v2/financeiro`)
 
@@ -67,8 +62,7 @@ Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens. Toda
 | `listar_centros_custo` | Centros de custo | `GET /centrocustos` |
 | `listar_fornecedores` | Fornecedores, com CNPJ, RG, conta, agência e Pix mascarados | `GET /fornecedores` |
 | `listar_clientes_financeiro` | Clientes do financeiro (quem recebe cobrança), com CPF/CNPJ e RG mascarados | `GET /clientes` |
-| `listar_clientes_inadimplentes` | Inadimplentes numa data (`posicaoEm`), com as cobranças em aberto | `GET /clientes/inadimplencia` |
-| `listar_clientes_adimplentes` | Clientes em dia numa data | `GET /clientes/adimplentes` |
+| `listar_clientes_por_situacao` | Inadimplentes (com as cobranças em aberto) ou em dia numa data (`posicaoEm`) | `GET /clientes/inadimplencia`, `/clientes/adimplentes` |
 | `listar_receitas_avulsas` | Receitas eventuais (composições), inclusive as que ainda não entraram em cobrança | `GET /composicao` |
 | `listar_notas_fiscais` | Notas fiscais de serviço por período e cliente, sem o XML | `GET /notafiscal` |
 | `listar_formas_pagamento` | Tabela para traduzir o `id_forma_pag` | `GET /formasdepagamento` |
@@ -100,7 +94,7 @@ Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/a
 
 ### Dicas de uso
 
-- **Repasses:** `id_repasse_rep` preenchido indica item já repassado; `fl_status_imod` 0 é pendente e 2 é faturado. Os filtros foram conferidos com a API real, menos o período (`dataInicio`/`dataFim`), cujo efeito ainda não foi confirmado. Os nomes de proprietários de crédito e débito e o documento do pagador vêm ocultos; use o ID com `listar_proprietarios`.
+- **Repasses:** `id_repasse_rep` preenchido indica item já repassado; `fl_status_imod` 0 é pendente e 2 é faturado. Os filtros foram conferidos com a API real, menos o período (`dataInicio`/`dataFim`), cujo efeito ainda não foi confirmado. Os nomes de proprietários de crédito e débito e o documento do pagador vêm ocultos; use o ID com `listar_pessoas`.
 - **Código do imóvel:** o código usado na imobiliária (ex.: `AP0038`) é o campo `st_identificador_imo`. Para achar um imóvel pelo código, use `listar_imoveis` com `pesquisa`.
 - **Respostas grandes:** cada contrato tem mais de 160 campos. Por padrão, `listar_contratos` não traz os dados embutidos de proprietários, inquilinos e imóveis (peça com `incluirProprietarios`, `incluirInquilinos` ou `incluirImoveis`), e cabem cerca de 10 contratos por resposta. O conector também remove campos vazios e envia JSON compacto.
 - **Extrato do caixa:** a API devolve o período inteiro de uma vez (um mês pode ter mais de 500 lançamentos), então o conector pagina a resposta (`pagina`, `itensPorPagina`, padrão 100).
@@ -215,7 +209,7 @@ Gere o `app_token` e o `access_token` no Superlógica. Crie um **usuário dedica
 | `SUPERLOGICA_BASE_URL` | `https://apps.superlogica.net/imobiliaria/api` | URL da API Imobiliárias (só HTTPS) |
 | `SUPERLOGICA_FINANCEIRO_BASE_URL` | `https://api.superlogica.net/v2/financeiro` | URL da API Financeiro (só HTTPS) |
 | `MCP_TIMEOUT_MS` | `20000` | Tempo máximo de espera por resposta |
-| `MCP_MAX_RESPONSE_CHARS` | `60000` | Tamanho máximo da resposta; acima disso é truncada com aviso |
+| `MCP_MAX_RESPONSE_CHARS` | `40000` | Tamanho máximo da resposta; acima disso é cortada em registros inteiros, com aviso |
 | `MCP_MASK_SENSITIVE` | `true` | Mascara CPF/CNPJ e dados bancários |
 
 Os nomes antigos `SUPERLOGICA_TIMEOUT_MS`, `SUPERLOGICA_MAX_RESPONSE_CHARS` e `SUPERLOGICA_MASK_SENSITIVE` continuam aceitos.

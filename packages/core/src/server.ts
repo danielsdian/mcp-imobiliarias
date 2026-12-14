@@ -40,18 +40,89 @@ function isEmpty(v: unknown): boolean {
   return false;
 }
 
+/** Lista de registros da resposta: a própria resposta ou o campo data/itens dela. */
+function listaDe(value: unknown): { lista: unknown[]; montar: (parte: unknown[]) => unknown } | undefined {
+  if (Array.isArray(value)) return { lista: value, montar: (parte) => parte };
+  if (value !== null && typeof value === "object") {
+    for (const campo of ["data", "itens"]) {
+      const lista = (value as Record<string, unknown>)[campo];
+      if (Array.isArray(lista)) return { lista, montar: (parte) => ({ ...(value as object), [campo]: parte }) };
+    }
+  }
+  return undefined;
+}
+
 export function formatResult(data: unknown, config: Pick<CommonConfig, "maskSensitive" | "maxResponseChars">): string {
   const slim = compact(data);
   const safe = config.maskSensitive ? maskSensitive(slim) : slim;
   // JSON sem indentação: a indentação ocupava cerca de um terço da resposta.
   const text = JSON.stringify(safe);
   if (text.length <= config.maxResponseChars) return text;
-  const count = Array.isArray(safe) ? ` (${safe.length} registros no total)` : "";
-  return (
-    text.slice(0, config.maxResponseChars) +
-    `\n\n[Resposta truncada em ${config.maxResponseChars} caracteres${count}. ` +
-    "Refine os filtros ou use a paginação.]"
-  );
+  const aviso = (detalhe: string) =>
+    `\n[Resposta truncada em ${config.maxResponseChars} caracteres${detalhe}. Refine os filtros ou pagine.]`;
+  // Numa lista, corta em registros inteiros: JSON válido e sem meio registro gasto à toa.
+  const l = listaDe(safe);
+  if (l) {
+    const base = JSON.stringify(l.montar([])).length;
+    let usado = base;
+    let n = 0;
+    for (const item of l.lista) {
+      usado += JSON.stringify(item).length + 1;
+      if (usado > config.maxResponseChars) break;
+      n++;
+    }
+    if (n > 0) return JSON.stringify(l.montar(l.lista.slice(0, n))) + aviso(`: ${n} de ${l.lista.length} registros`);
+  }
+  return text.slice(0, config.maxResponseChars) + aviso("");
+}
+
+const MAIOR_INTEIRO = Number.MAX_SAFE_INTEGER;
+
+/**
+ * Tira da listagem de ferramentas o que só gasta tokens do modelo: "$schema", os limites de
+ * inteiro seguro que o zod acrescenta a todo .int(), o título repetido nas anotações e
+ * execution.taskSupport "forbidden" (o padrão do protocolo). A validação continua no zod.
+ */
+export function enxugarEsquema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(enxugarEsquema);
+  if (value === null || typeof value !== "object") return value;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (k === "$schema") continue;
+    if ((k === "maximum" && v === MAIOR_INTEIRO) || (k === "minimum" && v === -MAIOR_INTEIRO)) continue;
+    out[k] = enxugarEsquema(v);
+  }
+  return out;
+}
+
+interface FerramentaListada {
+  title?: string;
+  inputSchema?: unknown;
+  annotations?: Record<string, unknown>;
+  execution?: { taskSupport?: string };
+  [k: string]: unknown;
+}
+
+export function enxugarFerramenta(tool: FerramentaListada): FerramentaListada {
+  const { execution, annotations, inputSchema, ...resto } = tool;
+  const out: FerramentaListada = { ...resto, inputSchema: enxugarEsquema(inputSchema) };
+  if (annotations) {
+    const { title, ...dicas } = annotations;
+    out.annotations = title === undefined || title === tool.title ? dicas : annotations;
+  }
+  if (execution && execution.taskSupport !== "forbidden") out.execution = execution;
+  return out;
+}
+
+/**
+ * Middleware do tools/list (API use() do SDK 2.x) que aplica enxugarFerramenta.
+ * As ferramentas de escrita também passam por aqui.
+ */
+function enxugarListagem(server: McpServer): void {
+  server.server.use("tools/list", async (request, ctx, next) => {
+    const result = (await next(request, ctx)) as { tools?: FerramentaListada[] };
+    return Array.isArray(result.tools) ? { ...result, tools: result.tools.map(enxugarFerramenta) } : result;
+  });
 }
 
 export function makeHandler(tool: ToolDefinition, config: CommonConfig) {
@@ -86,7 +157,6 @@ export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServ
         description: tool.description,
         inputSchema: z.object(tool.inputShape),
         annotations: {
-          title: tool.title,
           ...(tool.annotations ?? READ_ONLY_ANNOTATIONS),
           openWorldHint: true,
         },
@@ -94,5 +164,6 @@ export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServ
       makeHandler(tool, config) as never,
     );
   }
+  enxugarListagem(server);
   return server;
 }

@@ -353,7 +353,7 @@ const maxItens = z
   .min(1)
   .max(50)
   .optional()
-  .describe("Máximo de cobranças e repasses listados em cada parte (padrão: 10). O total vem sempre.");
+  .describe("Itens listados por parte (padrão: 10); o total vem sempre.");
 
 /** Rotas usadas pelos resumos (todas GET e todas em READ_ONLY_PATHS); serve de documentação e para testes. */
 export const ROTAS_RESUMOS: readonly ReadOnlyPath[] = ["/imoveis", "/pessoas", "/contratos", "/cobrancas", "/imoveisdespesa", "/manutencoes", "/vistorias"];
@@ -363,18 +363,14 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
     {
       name: "situacao_imovel",
       title: "Situação de um imóvel",
-      description:
-        "Resumo de um imóvel numa chamada só: dados do imóvel e proprietários, contrato ativo com inquilinos, " +
-        "cobranças pendentes do contrato, repasses ainda não feitos, manutenções (as recentes e as provavelmente em " +
-        "aberto) e a última vistoria, com links para as telas do ERP (abrem só para quem está logado). Informe o código usado na imobiliária (ex.: AP0038) ou o ID. Use para perguntas como " +
-        "\"como está o AP0038?\"; para detalhes, siga com as ferramentas específicas. CPF/CNPJ vem mascarado.",
+      description: "Resumo de um imóvel numa chamada: imóvel, proprietários, contrato ativo com inquilinos, cobranças pendentes, repasses não feitos, manutenções e última vistoria, com links do ERP. Comece por aqui para \"como está o AP0038?\".",
       inputShape: {
         codigo: z
           .string()
           .regex(/^[A-Za-z0-9._/-]{1,30}$/, "Use o código do imóvel, como AP0038")
           .optional()
-          .describe("Código do imóvel na imobiliária (st_identificador_imo), ex.: AP0038."),
-        id: z.number().int().positive().optional().describe("ID do imóvel (id_imovel_imo)."),
+          .describe("Código do imóvel, ex.: AP0038."),
+        id: z.number().int().positive().optional().describe("id_imovel_imo."),
         maxItens,
       },
       run: (args) => situacaoImovel(client, baseUrl, args),
@@ -382,20 +378,16 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
     {
       name: "situacao_pessoa",
       title: "Situação de uma pessoa",
-      description:
-        "Resumo de uma pessoa do cadastro numa chamada só: contatos, contratos como inquilino e como " +
-        "proprietário, imóveis dela, cobranças pendentes e repasses ainda não feitos. Informe o nome, o CPF/CNPJ " +
-        "ou o ID (id_pessoa_pes). Se o nome achar várias pessoas, a resposta lista as candidatas para escolher " +
-        "pelo ID. Por padrão só contratos ativos. CPF/CNPJ vem mascarado.",
+      description: "Resumo de uma pessoa numa chamada: contatos, contratos como inquilino e proprietário, imóveis, cobranças pendentes e repasses não feitos. Se o nome achar várias, lista as candidatas.",
       inputShape: {
-        nome: z.string().min(2).max(200).optional().describe("Nome (ou parte dele) da pessoa."),
+        nome: z.string().min(2).max(200).optional().describe("Nome ou parte."),
         cpfCnpj: z
           .string()
           .regex(/^[\d.\-/ ]{11,20}$/, "CPF ou CNPJ, com ou sem pontuação")
           .optional()
-          .describe("CPF ou CNPJ, com ou sem pontuação (usado só para a busca; nunca volta na resposta)."),
-        id: z.number().int().positive().optional().describe("ID da pessoa (id_pessoa_pes)."),
-        incluirEncerrados: z.boolean().optional().describe("Incluir contratos encerrados (padrão: só ativos)."),
+          .describe("CPF ou CNPJ (só para a busca)."),
+        id: z.number().int().positive().optional().describe("id_pessoa_pes."),
+        incluirEncerrados: z.boolean().optional().describe("Incluir contratos encerrados."),
         maxItens,
       },
       run: (args) => situacaoPessoa(client, baseUrl, args),

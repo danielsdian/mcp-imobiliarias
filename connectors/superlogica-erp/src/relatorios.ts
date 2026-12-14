@@ -516,7 +516,7 @@ const data = (desc: string) =>
   z
     .string()
     .regex(/^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/, "Use DD/MM/AAAA ou AAAA-MM-DD")
-    .describe(`${desc} Formato DD/MM/AAAA ou AAAA-MM-DD.`);
+    .describe(`${desc} DD/MM/AAAA ou AAAA-MM-DD.`);
 
 function periodo(args: Registro): { inicio: Dia; fim: Dia } {
   const inicio = diaDaEntrada(args.dataInicio as string);
@@ -621,40 +621,33 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
     {
       name: "calcular_dre",
       title: "Calcular DRE do período",
-      description:
-        "Calcula o DRE (Demonstrativo de Receitas e Despesas) de um período, somando os lançamentos por conta do " +
-        "plano de contas, já que o relatório da Superlógica não sai pela API. Regime 'caixa' (padrão) usa o que " +
-        "foi liquidado no extrato do caixa; 'competencia' usa as cobranças emitidas (pela data de competência) e " +
-        "as contas a pagar (pelo vencimento). Devolve receitas e despesas por conta, totais, resultado e margem, " +
-        "e um diagnóstico de quantos lançamentos ficaram sem categoria. Atenção: o caixa da imobiliária inclui " +
-        "dinheiro de terceiros (aluguel recebido e repassado aos proprietários); veja as contas de repasse antes " +
-        "de tirar conclusões sobre o resultado. Período máximo: 366 dias.",
+      description: "DRE de um período (até 366 dias) somado por conta do plano de contas, com totais, resultado, margem e diagnóstico. Regime caixa (liquidados no caixa) ou competencia (cobranças emitidas e contas a pagar). O caixa inclui aluguel de terceiros repassado aos proprietários: confira as contas de repasse antes de concluir.",
       inputShape: {
-        dataInicio: data("Início do período."),
-        dataFim: data("Fim do período."),
+        dataInicio: data("Início."),
+        dataFim: data("Fim."),
         regime: z
           .enum(["caixa", "competencia"])
           .optional()
-          .describe("caixa (padrão): pelo pagamento/recebimento. competencia: pela competência/vencimento."),
+          .describe("Padrão: caixa."),
         nivel: z
           .number()
           .int()
           .min(1)
           .max(6)
           .optional()
-          .describe("Nível do plano de contas para agrupar (1 = grupos, como 1 e 2; padrão 2, como 2.1)."),
+          .describe("Nível do plano para agrupar (padrão 2, como 2.1)."),
         idPlano: z
           .number()
           .int()
           .positive()
           .optional()
-          .describe("ID do plano de contas (de listar_plano_de_contas). Padrão: o que mais casa com os lançamentos."),
+          .describe("ID do plano (padrão: o que mais casa)."),
         idConta: z
           .number()
           .int()
           .positive()
           .optional()
-          .describe("Só no regime de caixa: ID da conta bancária (de listar_contas_bancarias)."),
+          .describe("ID da conta (só regime caixa)."),
       },
       run: async (args) => {
         const { inicio, fim } = periodo(args);
@@ -712,21 +705,17 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
     {
       name: "calcular_fluxo_caixa",
       title: "Fluxo de caixa do período",
-      description:
-        "Calcula o fluxo de caixa realizado de um período a partir do extrato do caixa: entradas, saídas, " +
-        "transferências entre contas e resultado líquido por mês, semana ou dia, com saldo inicial e saldo final " +
-        "de cada período, e o total por conta bancária. Lançamentos ainda não liquidados aparecem à parte " +
-        "(naoLiquidados). Use idConta para uma conta só. Período máximo: 366 dias.",
+      description: "Fluxo de caixa realizado de um período (até 366 dias): entradas, saídas, transferências e saldos por mês, semana ou dia, e total por conta. Não liquidados vêm à parte.",
       inputShape: {
-        dataInicio: data("Início do período."),
-        dataFim: data("Fim do período."),
-        agruparPor: z.enum(["mes", "semana", "dia"]).optional().describe("Agrupamento (padrão: mes). Semana começa na segunda."),
+        dataInicio: data("Início."),
+        dataFim: data("Fim."),
+        agruparPor: z.enum(["mes", "semana", "dia"]).optional().describe("Padrão: mes."),
         idConta: z
           .number()
           .int()
           .positive()
           .optional()
-          .describe("ID da conta bancária (de listar_contas_bancarias). Sem ele, todas as contas."),
+          .describe("ID da conta (padrão: todas)."),
       },
       run: async (args) => {
         const { inicio, fim } = periodo(args);
