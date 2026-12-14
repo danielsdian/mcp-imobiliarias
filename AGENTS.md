@@ -16,7 +16,7 @@ Conectores Node têm `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, 
 
 ## 2. Regras invioláveis
 
-1. **Leitura e escrita separadas; escrita com salvaguardas.** Toda leitura HTTP passa por `getJson()` (`packages/core/src/http.ts`, só GET); a única exceção é a troca do refresh token do Google numa URL fixa. Escrita só em módulos `escrita/`, no modelo de `connectors/superlogica-erp/src/escrita/`: variável de ambiente própria, operações e pares método/rota fixos, prévia, gravação só com `confirmar` + `idPrevia` após aprovação do usuário, anotações MCP corretas e auditoria. `DELETE` e operações com dinheiro exigem decisão do mantenedor.
+1. **Leitura e escrita separadas; escrita com salvaguardas.** Toda leitura HTTP passa por `getJson()` (`packages/core/src/http.ts`, só GET); as exceções são a troca do refresh token do Google numa URL fixa e a chave pública (JWKS) do provedor OAuth do servidor remoto (`packages/core/src/oauth.ts`). Escrita só em módulos `escrita/`, no modelo de `connectors/superlogica-erp/src/escrita/`: variável de ambiente própria, operações e pares método/rota fixos, prévia, gravação só com `confirmar` + `idPrevia` após aprovação do usuário, anotações MCP corretas e auditoria. `DELETE` e operações com dinheiro exigem decisão do mantenedor.
 2. **Rotas fixas.** Nenhuma ferramenta recebe URL, caminho ou método do modelo. IDs que entram no caminho são validados (`[A-Za-z0-9_-]`).
 3. **Máscara LGPD sempre.** Toda resposta passa por `formatResult()` → `maskSensitive()`. Campo sensível novo: estenda `packages/core/src/mask.ts` e `packages/core/test/mask.test.ts` (no WhatsApp, `connectors/whatsapp/mcp/mascara.py`).
 4. **Sem segredos.** Credenciais só por variáveis de ambiente (`.env.example`). Não leia `.env` nem `claude_desktop_config.json`; nunca escreva tokens reais.
@@ -49,7 +49,7 @@ npm run check && npm run build   # typecheck, testes e markdown; por conector: n
 - Conventional Commits no título do PR, com o conector no escopo (`feat(erp):`, `fix(whatsapp):`, `docs:`, `ci:`, `deps:`). Merge por squash: o título vira o commit que o release-please lê.
 - Um assunto por PR, com o modelo de PR. Agentes nunca fazem merge.
 - Sign-off DCO em todo commit (`git commit -s`). Arquivo novo `.ts`, `.py`, `.go` ou `.sh` começa com `SPDX-License-Identifier: AGPL-3.0-only`.
-- Versões e changelogs são do release-please: não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json`, versões em `package.json` nem `version.txt`. `packages/core/` e `docker/` contam para o `superlogica-erp`; núcleo, `node.Dockerfile` e `supergateway` também para o `google-contatos`.
+- Versões e changelogs são do release-please: não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json`, versões em `package.json` nem `version.txt`. `packages/core/` e `docker/` contam para o `superlogica-erp`; núcleo e `node.Dockerfile` também para o `google-contatos`.
 - Arquivos gerados (não edite nem leia inteiros): `package-lock.json`, `go.sum`, `connectors/whatsapp/mcp/requirements*.txt` (de `uv pip compile` a partir dos `.in`).
 
 ## 6. Domínios

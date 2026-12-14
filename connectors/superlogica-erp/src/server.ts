@@ -5,8 +5,10 @@ import type { FetchLike } from "@mcp-imobiliarias/core/http.js";
 import { createMcpServer } from "@mcp-imobiliarias/core/server.js";
 import { SuperlogicaClient } from "./client.js";
 import type { ErpConfig } from "./config.js";
+import { Auditoria } from "./escrita/auditoria.js";
 import { SuperlogicaEscritaClient } from "./escrita/cliente.js";
 import { type DependenciasEscrita, ferramentasEscrita } from "./escrita/ferramentas.js";
+import { Previas } from "./escrita/previa.js";
 import { relatorioTools } from "./relatorios.js";
 import { resumoTools } from "./resumos.js";
 import { superlogicaTools } from "./tools.js";
@@ -63,4 +65,17 @@ export function resumoErp(config: ErpConfig): string {
     e.arquivoAuditoria ? "" : "auditoria só em stderr (defina SUPERLOGICA_AUDITORIA_ARQUIVO para guardar em arquivo)",
   ].filter(Boolean);
   return `ESCRITA LIGADA: ${e.operacoes.join(", ")}.${avisos.length ? ` Atenção: ${avisos.join("; ")}.` : ""}`;
+}
+
+/**
+ * Fábrica para o servidor HTTP, que cria um servidor MCP por requisição: prévias e auditoria da
+ * escrita ficam fora, compartilhadas, senão o idPrevia de uma chamada não valeria na seguinte.
+ */
+export function fabricaErp(config: ErpConfig, fetchImpl?: FetchLike): () => McpServer {
+  const e = config.escrita;
+  const escrita =
+    e && e.operacoes.length > 0
+      ? { auditoria: new Auditoria(e.operador, e.arquivoAuditoria), previas: new Previas(e.segredoPrevia, e.validadePreviaMs) }
+      : undefined;
+  return () => createErpServer(config, fetchImpl, { escrita });
 }

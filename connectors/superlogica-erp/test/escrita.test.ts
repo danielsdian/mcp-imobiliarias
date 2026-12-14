@@ -9,7 +9,7 @@ import { CATALOGO } from "../src/escrita/catalogo.js";
 import { loadEscritaConfig, OPERACOES_ESCRITA, OPERACOES_FINANCEIRAS, type EscritaConfig } from "../src/escrita/config.js";
 import { erroNoCorpo, FERRAMENTAS_ESCRITA, valoresAcimaDoTeto } from "../src/escrita/ferramentas.js";
 import { hashCorpo, jsonCanonico, Previas } from "../src/escrita/previa.js";
-import { createErpServer, resumoErp } from "../src/server.js";
+import { createErpServer, fabricaErp, resumoErp } from "../src/server.js";
 import { SUPERLOGICA_TOOLS } from "../src/tools.js";
 import { ERP_CONFIG } from "./fixtures.js";
 
@@ -499,5 +499,27 @@ describe("operações do catálogo", () => {
     expect(init?.method).toBe("POST");
     expect(JSON.parse(init?.body as string)).toEqual({ ID_LANCAMENTO_IMOD: 9130, DT_LIQUIDACAO_MOV: "12/14/2026", VL_PAGAMENTO: 170 });
     expect(linhas.map((l) => l.evento)).toEqual(["previa", "tentativa", "sucesso"]);
+  });
+});
+
+describe("fabricaErp (servidor HTTP: um servidor MCP por requisição)", () => {
+  it("a prévia emitida por um servidor vale no seguinte, e só uma vez", async () => {
+    const fetch = apiFetch();
+    const criar = fabricaErp({ ...loadErpConfig(ENV), escrita: escritaCfg() }, fetch);
+    const cliente = async () => {
+      const client = new Client({ name: "teste", version: "0.0.0" });
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      await Promise.all([criar().connect(a), client.connect(b)]);
+      return client;
+    };
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const args = { idContrato: 51, texto: "Inquilino avisou da saída." };
+    const previa = json(await (await cliente()).callTool({ name: "adicionar_historico_contrato", arguments: args }));
+    const confirmar = { ...args, confirmar: true, idPrevia: previa.idPrevia };
+    const ok = await (await cliente()).callTool({ name: "adicionar_historico_contrato", arguments: confirmar });
+    expect(ok.isError).toBeFalsy();
+    const repetida = await (await cliente()).callTool({ name: "adicionar_historico_contrato", arguments: confirmar });
+    expect(text(repetida)).toContain("já foi usada");
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

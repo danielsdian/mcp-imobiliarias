@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
-import { runStdio } from "@mcp-imobiliarias/core/stdio.js";
+import { iniciar } from "@mcp-imobiliarias/core/entrada.js";
 import { loadErpConfig } from "./config.js";
-import { createErpServer, ERP_SERVER_NAME, resumoErp } from "./server.js";
+import { ERP_SERVER_NAME, fabricaErp, resumoErp } from "./server.js";
 
-runStdio(ERP_SERVER_NAME, () => {
+iniciar(ERP_SERVER_NAME, () => {
   const config = loadErpConfig();
-  return { server: createErpServer(config), summary: resumoErp(config) };
+  return { criar: fabricaErp(config), summary: resumoErp(config) };
 });
