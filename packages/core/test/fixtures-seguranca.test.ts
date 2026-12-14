@@ -15,7 +15,9 @@ interface Fixtures {
   telefones_separados: Array<{ entrada: string; partes: string[] }>;
 }
 
-const F = JSON.parse(readFileSync(new URL("../../../test-utils/fixtures-seguranca.json", import.meta.url), "utf8")) as Fixtures;
+const F = JSON.parse(
+  readFileSync(new URL("../../../test-utils/fixtures-seguranca.json", import.meta.url), "utf8"),
+) as Fixtures;
 
 describe("fixtures compartilhadas: documentos em texto", () => {
   it.each(F.documentos_em_texto)("$entrada", ({ entrada, esperado }) => {
@@ -27,15 +29,22 @@ describe("fixtures compartilhadas: campos", () => {
   it.each(F.campos.documento)("%s é documento", (k) => expect(classifyField(k)).toBe("document"));
   it.each(F.campos.bancario)("%s é bancário", (k) => expect(classifyField(k)).toBe("bank"));
   it.each(F.campos.segredo)("%s é segredo", (k) => expect(classifyField(k)).toBe("secret"));
-  it.each(F.campos.protegido_por_prefixo)("%s nunca é mascarado (prefixo id_/fl_/dt_/vl_)", (k) => expect(classifyField(k)).toBeNull());
+  it.each(F.campos.protegido_por_prefixo)("%s nunca é mascarado (prefixo id_/fl_/dt_/vl_)", (k) =>
+    expect(classifyField(k)).toBeNull(),
+  );
   it.each(F.campos.comum)("%s não é sensível", (k) => expect(classifyField(k)).toBeNull());
 
-  it.each(F.valores_numericos_de_11_digitos_em_campos_protegidos)("$campo com 11 dígitos passa intacto", ({ campo, valor }) => {
-    expect(maskSensitive({ [campo]: valor })).toEqual({ [campo]: valor });
-  });
+  it.each(F.valores_numericos_de_11_digitos_em_campos_protegidos)(
+    "$campo com 11 dígitos passa intacto",
+    ({ campo, valor }) => {
+      expect(maskSensitive({ [campo]: valor })).toEqual({ [campo]: valor });
+    },
+  );
 
   it("campos sensíveis viram a máscara na travessia", () => {
-    const entrada = Object.fromEntries([...F.campos.documento, ...F.campos.bancario, ...F.campos.segredo].map((k) => [k, "valor-sigiloso-123"]));
+    const entrada = Object.fromEntries(
+      [...F.campos.documento, ...F.campos.bancario, ...F.campos.segredo].map((k) => [k, "valor-sigiloso-123"]),
+    );
     for (const v of Object.values(maskSensitive(entrada) as Record<string, unknown>)) {
       expect(v).not.toBe("valor-sigiloso-123");
       expect(String(v)).not.toContain("sigiloso");

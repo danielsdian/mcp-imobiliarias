@@ -37,19 +37,8 @@ export function toSuperlogicaDate(value: unknown): string | undefined {
 
 /** Paginação: padrão das APIs Superlógica, mas não descrita na spec v1.0.0. */
 export const pagination = {
-  pagina: z
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .describe("Página (desde 1)."),
-  itensPorPagina: z
-    .number()
-    .int()
-    .min(1)
-    .max(500)
-    .optional()
-    .describe("Itens por página."),
+  pagina: z.number().int().positive().optional().describe("Página (desde 1)."),
+  itensPorPagina: z.number().int().min(1).max(500).optional().describe("Itens por página."),
 };
 
 /**
@@ -57,10 +46,7 @@ export const pagination = {
  * poucos contratos já passam do limite de tamanho da resposta.
  */
 export const colunasPrincipais = {
-  apenasColunasPrincipais: z
-    .boolean()
-    .optional()
-    .describe("Só colunas principais (padrão: sim)."),
+  apenasColunasPrincipais: z.boolean().optional().describe("Só colunas principais (padrão: sim)."),
 };
 export const principais = (a: Record<string, unknown>) => (a.apenasColunasPrincipais === false ? 0 : 1);
 
@@ -115,7 +101,6 @@ export type SuperlogicaToolSpec = {
   pathFor?: (args: Record<string, unknown>) => ReadOnlyPath | FinanceiroPath;
 } & ({ api?: "imobiliaria"; path: ReadOnlyPath } | { api: "financeiro"; path: FinanceiroPath });
 
-
 /**
  * Oculta campos que identificam terceiros pelo nome (ex.: nome_proprietariocredito_imod) em
  * respostas onde o ID basta para cruzar com listar_pessoas.
@@ -125,7 +110,8 @@ export function ocultarCampos(data: unknown, padrao: RegExp): unknown {
   if (data !== null && typeof data === "object") {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-      out[k] = padrao.test(k) && v !== null && v !== "" && typeof v !== "object" ? "[OCULTO]" : ocultarCampos(v, padrao);
+      out[k] =
+        padrao.test(k) && v !== null && v !== "" && typeof v !== "object" ? "[OCULTO]" : ocultarCampos(v, padrao);
     }
     return out;
   }
@@ -134,21 +120,26 @@ export function ocultarCampos(data: unknown, padrao: RegExp): unknown {
 
 /** Mantém só os campos pedidos de cada item de uma lista (outros formatos passam sem mudança). */
 export function selecionarCampos(data: unknown, campos: readonly string[]): unknown {
-  return naLista(data, (lista) => lista.map((item) => {
-    if (item === null || typeof item !== "object") return item;
-    const out: Record<string, unknown> = {};
-    for (const campo of campos) {
-      if (campo in (item as Record<string, unknown>)) out[campo] = (item as Record<string, unknown>)[campo];
-    }
-    return out;
-  }));
+  return naLista(data, (lista) =>
+    lista.map((item) => {
+      if (item === null || typeof item !== "object") return item;
+      const out: Record<string, unknown> = {};
+      for (const campo of campos) {
+        if (campo in (item as Record<string, unknown>)) out[campo] = (item as Record<string, unknown>)[campo];
+      }
+      return out;
+    }),
+  );
 }
 
 /** Filtra a lista pelo valor de um campo (rotas que ignoram o filtro de ID). */
 export function filtrarPor(data: unknown, campo: string, valor: unknown): unknown {
   if (valor === undefined) return data;
   return naLista(data, (lista) =>
-    lista.filter((item) => item !== null && typeof item === "object" && String((item as Record<string, unknown>)[campo]) === String(valor)),
+    lista.filter(
+      (item) =>
+        item !== null && typeof item === "object" && String((item as Record<string, unknown>)[campo]) === String(valor),
+    ),
   );
 }
 

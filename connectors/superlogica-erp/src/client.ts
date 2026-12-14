@@ -8,11 +8,22 @@
  * READ_ONLY_PATHS (API Imobiliárias) ou FINANCEIRO_PATHS (API Financeiro) para ser chamada.
  */
 
+import {
+  ApiError,
+  buildQuery,
+  defaultFetch,
+  type FetchLike,
+  getJson,
+  type QueryParams,
+} from "@mcp-imobiliarias/core/http.js";
 import type { SuperlogicaConfig } from "./config.js";
-import { ApiError, buildQuery, defaultFetch, type FetchLike, type QueryParams, getJson } from "@mcp-imobiliarias/core/http.js";
 
-export { buildQuery, type FetchLike, type QueryParams } from "@mcp-imobiliarias/core/http.js";
-export { ApiError as SuperlogicaApiError } from "@mcp-imobiliarias/core/http.js";
+export {
+  ApiError as SuperlogicaApiError,
+  buildQuery,
+  type FetchLike,
+  type QueryParams,
+} from "@mcp-imobiliarias/core/http.js";
 
 /** Rotas GET da API Imobiliárias (especificação oficial no SwaggerHub, v1.0.0, e testes com a API real). */
 export const READ_ONLY_PATHS = [

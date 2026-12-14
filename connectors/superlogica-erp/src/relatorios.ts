@@ -9,10 +9,10 @@
  * `datas`, `coleta`, `fluxo`, `dre` e `ferramentas`. Este arquivo só reexporta a API pública.
  */
 
-export { diaDaApi, diaDaEntrada, diaParaApi, fatiasMensais, valorNumerico, chavePeriodo } from "./relatorios/datas.js";
 export type { Agrupamento, Dia } from "./relatorios/datas.js";
-export { calcularFluxoCaixa } from "./relatorios/fluxo.js";
-export type { FluxoOpcoes } from "./relatorios/fluxo.js";
-export { apropriacoesDe, codigoNoNivel, contasDoPlano, montarDre } from "./relatorios/dre.js";
+export { chavePeriodo, diaDaApi, diaDaEntrada, diaParaApi, fatiasMensais, valorNumerico } from "./relatorios/datas.js";
 export type { Apropriacao, ContaPlano, LancamentoDre } from "./relatorios/dre.js";
+export { apropriacoesDe, codigoNoNivel, contasDoPlano, montarDre } from "./relatorios/dre.js";
 export { RELATORIO_TOOL_NAMES, relatorioTools } from "./relatorios/ferramentas.js";
+export type { FluxoOpcoes } from "./relatorios/fluxo.js";
+export { calcularFluxoCaixa } from "./relatorios/fluxo.js";

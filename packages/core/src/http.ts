@@ -22,10 +22,7 @@ export class ApiError extends Error {
 
 /** Parâmetros de URL que carregam credenciais e nunca devem aparecer em mensagens de erro. */
 const SENSITIVE_PARAMS = ["access_token", "app_token", "token", "secret", "key"];
-const SENSITIVE_PARAM_PATTERN = new RegExp(
-  `([?&;\\s"'(]|^)(${SENSITIVE_PARAMS.join("|")})=[^&\\s"')]*`,
-  "gi",
-);
+const SENSITIVE_PARAM_PATTERN = new RegExp(`([?&;\\s"'(]|^)(${SENSITIVE_PARAMS.join("|")})=[^&\\s"')]*`, "gi");
 
 /** Troca o valor de parâmetros sensíveis (access_token=..., key=...) por [OCULTO]. */
 export function redactSecrets(text: string): string {
@@ -59,11 +56,7 @@ export interface RequestOptions {
 }
 
 /** Faz um GET e devolve o JSON. */
-export async function getJson(
-  url: string,
-  headers: Record<string, string>,
-  opts: RequestOptions,
-): Promise<unknown> {
+export async function getJson(url: string, headers: Record<string, string>, opts: RequestOptions): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
 

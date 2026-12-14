@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, buildQuery, getJson, redactSecrets, type FetchLike } from "../src/http.js";
+import { ApiError, buildQuery, type FetchLike, getJson, redactSecrets } from "../src/http.js";
 
 function naoDeveResolver(): never {
   throw new Error("a chamada deveria falhar");
@@ -45,14 +45,19 @@ describe("getJson", () => {
       new Promise((_resolve, reject) => {
         init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
       });
-    await expect(getJson("https://api.exemplo.com.br/x", {}, opts(fetchImpl))).rejects.toThrow(/não respondeu em 50 ms/);
+    await expect(getJson("https://api.exemplo.com.br/x", {}, opts(fetchImpl))).rejects.toThrow(
+      /não respondeu em 50 ms/,
+    );
   });
 
   it("erro de rede não vaza headers de autenticação", async () => {
     const fetchImpl: FetchLike = async () => {
       throw new Error("ECONNRESET");
     };
-    const err = await getJson("https://api.exemplo.com.br/x", { access_token: SEGREDO }, opts(fetchImpl)).then(naoDeveResolver, (e: Error & { status?: number }) => e);
+    const err = await getJson("https://api.exemplo.com.br/x", { access_token: SEGREDO }, opts(fetchImpl)).then(
+      naoDeveResolver,
+      (e: Error & { status?: number }) => e,
+    );
     expect(err.message).toContain("ECONNRESET");
     expect(err.message).not.toContain(SEGREDO);
   });
@@ -73,30 +78,49 @@ describe("getJson", () => {
 
   it("dá dica de token em 401 e 403", async () => {
     for (const status of [401, 403]) {
-      const err = await getJson("https://a.test/x", {}, opts(async () => new Response("", { status }))).then(naoDeveResolver, (e: Error & { status?: number }) => e);
+      const err = await getJson(
+        "https://a.test/x",
+        {},
+        opts(async () => new Response("", { status })),
+      ).then(naoDeveResolver, (e: Error & { status?: number }) => e);
       expect(err.message).toContain("Verifique o token");
     }
   });
 
   it("tira parâmetros sensíveis do corpo de erro e limita o detalhe a 300 caracteres", async () => {
-    const corpo = `erro em https://x.test/p?app_token=${SEGREDO}&secret=${SEGREDO}&key=${SEGREDO}` + "z".repeat(500);
-    const err = await getJson("https://a.test/x", {}, opts(async () => new Response(corpo, { status: 500 }))).then(
-      naoDeveResolver,
-      (e: Error & { status?: number }) => e,
-    );
+    const corpo = `erro em https://x.test/p?app_token=${SEGREDO}&secret=${SEGREDO}&key=${SEGREDO}${"z".repeat(500)}`;
+    const err = await getJson(
+      "https://a.test/x",
+      {},
+      opts(async () => new Response(corpo, { status: 500 })),
+    ).then(naoDeveResolver, (e: Error & { status?: number }) => e);
     expect(err.message).not.toContain(SEGREDO);
     expect(err.message.length).toBeLessThan(450);
   });
 
   it("corpo vazio vira lista vazia e corpo que não é JSON vira erro", async () => {
-    await expect(getJson("https://a.test/x", {}, opts(async () => new Response("  ")))).resolves.toEqual([]);
-    await expect(getJson("https://a.test/x", {}, opts(async () => new Response("<html>")))).rejects.toThrow(/não é JSON/);
+    await expect(
+      getJson(
+        "https://a.test/x",
+        {},
+        opts(async () => new Response("  ")),
+      ),
+    ).resolves.toEqual([]);
+    await expect(
+      getJson(
+        "https://a.test/x",
+        {},
+        opts(async () => new Response("<html>")),
+      ),
+    ).rejects.toThrow(/não é JSON/);
   });
 });
 
 describe("redactSecrets", () => {
   it.each(["access_token", "app_token", "token", "secret", "key", "ACCESS_TOKEN"])("oculta %s", (nome) => {
-    expect(redactSecrets(`GET https://x.test/p?a=1&${nome}=abc123&b=2`)).toBe(`GET https://x.test/p?a=1&${nome}=[OCULTO]&b=2`);
+    expect(redactSecrets(`GET https://x.test/p?a=1&${nome}=abc123&b=2`)).toBe(
+      `GET https://x.test/p?a=1&${nome}=[OCULTO]&b=2`,
+    );
   });
 
   it("não mexe em parâmetros comuns nem em palavras parecidas", () => {

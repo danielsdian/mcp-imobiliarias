@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+
+import { readFileSync } from "node:fs";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { readFileSync } from "node:fs";
 import { createMcpServer, enxugarFerramenta, formatResult, makeHandler, VERSION } from "../src/server.js";
 import type { ToolDefinition } from "../src/tool.js";
 
@@ -40,7 +41,12 @@ describe("makeHandler", () => {
   });
 
   it("erros viram isError e não vazam CPF nem quebram o servidor", async () => {
-    const falha: ToolDefinition = { ...eco, run: async () => { throw new Error(`falhou para ${CPF}`); } };
+    const falha: ToolDefinition = {
+      ...eco,
+      run: async () => {
+        throw new Error(`falhou para ${CPF}`);
+      },
+    };
     const r = await makeHandler(falha, CONFIG)({});
     expect(r.isError).toBe(true);
     expect((r.content[0] as { text: string }).text).not.toContain(CPF);
@@ -92,9 +98,16 @@ describe("createMcpServer", () => {
       title: "Conta",
       annotations: { title: "Conta", readOnlyHint: true },
       execution: { taskSupport: "forbidden" },
-      inputSchema: { $schema: "x", properties: { n: { type: "integer", minimum: -Number.MAX_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER } } },
+      inputSchema: {
+        $schema: "x",
+        properties: { n: { type: "integer", minimum: -Number.MAX_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER } },
+      },
     });
-    expect(enxuta).toEqual({ title: "Conta", annotations: { readOnlyHint: true }, inputSchema: { properties: { n: { type: "integer" } } } });
+    expect(enxuta).toEqual({
+      title: "Conta",
+      annotations: { readOnlyHint: true },
+      inputSchema: { properties: { n: { type: "integer" } } },
+    });
   });
 
   it("VERSION é a do package.json do núcleo", () => {

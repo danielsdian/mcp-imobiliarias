@@ -2,13 +2,30 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /** Definição das ferramentas calcular_dre e calcular_fluxo_caixa (várias chamadas GET cada). */
 
-import { z } from "zod";
 import type { ToolDefinition } from "@mcp-imobiliarias/core/tool.js";
+import { z } from "zod";
 import type { SuperlogicaClient } from "../client.js";
-import { type Agrupamento, DIA_MS, type Dia, diaDaApi, diaDaEntrada, diaParaApi, somarMeses, valorNumerico } from "./datas.js";
-import { type Coleta, type Registro, buscarCaixa, buscarPaginas, diaDoLancamento, ehLiquidado, ehTransferencia } from "./coleta.js";
+import {
+  buscarCaixa,
+  buscarPaginas,
+  type Coleta,
+  diaDoLancamento,
+  ehLiquidado,
+  ehTransferencia,
+  type Registro,
+} from "./coleta.js";
+import {
+  type Agrupamento,
+  DIA_MS,
+  type Dia,
+  diaDaApi,
+  diaDaEntrada,
+  diaParaApi,
+  somarMeses,
+  valorNumerico,
+} from "./datas.js";
+import { apropriacoesDe, camposDe, carregarPlano, type LancamentoDre, montarDre } from "./dre.js";
 import { calcularFluxoCaixa } from "./fluxo.js";
-import { type LancamentoDre, apropriacoesDe, camposDe, carregarPlano, montarDre } from "./dre.js";
 
 const MAX_DIAS = 366;
 
@@ -121,33 +138,15 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
     {
       name: "calcular_dre",
       title: "Calcular DRE do período",
-      description: "DRE de um período (até 366 dias) somado por conta do plano de contas, com totais, resultado, margem e diagnóstico. Regime caixa (liquidados no caixa) ou competencia (cobranças emitidas e contas a pagar). O caixa inclui aluguel de terceiros repassado aos proprietários: confira as contas de repasse antes de concluir.",
+      description:
+        "DRE de um período (até 366 dias) somado por conta do plano de contas, com totais, resultado, margem e diagnóstico. Regime caixa (liquidados no caixa) ou competencia (cobranças emitidas e contas a pagar). O caixa inclui aluguel de terceiros repassado aos proprietários: confira as contas de repasse antes de concluir.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),
-        regime: z
-          .enum(["caixa", "competencia"])
-          .optional()
-          .describe("Padrão: caixa."),
-        nivel: z
-          .number()
-          .int()
-          .min(1)
-          .max(6)
-          .optional()
-          .describe("Nível do plano para agrupar (padrão 2, como 2.1)."),
-        idPlano: z
-          .number()
-          .int()
-          .positive()
-          .optional()
-          .describe("ID do plano (padrão: o que mais casa)."),
-        idConta: z
-          .number()
-          .int()
-          .positive()
-          .optional()
-          .describe("ID da conta (só regime caixa)."),
+        regime: z.enum(["caixa", "competencia"]).optional().describe("Padrão: caixa."),
+        nivel: z.number().int().min(1).max(6).optional().describe("Nível do plano para agrupar (padrão 2, como 2.1)."),
+        idPlano: z.number().int().positive().optional().describe("ID do plano (padrão: o que mais casa)."),
+        idConta: z.number().int().positive().optional().describe("ID da conta (só regime caixa)."),
       },
       run: async (args) => {
         const { inicio, fim } = periodo(args);
@@ -205,17 +204,13 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
     {
       name: "calcular_fluxo_caixa",
       title: "Fluxo de caixa do período",
-      description: "Fluxo de caixa realizado de um período (até 366 dias): entradas, saídas, transferências e saldos por mês, semana ou dia, e total por conta. Não liquidados vêm à parte.",
+      description:
+        "Fluxo de caixa realizado de um período (até 366 dias): entradas, saídas, transferências e saldos por mês, semana ou dia, e total por conta. Não liquidados vêm à parte.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),
         agruparPor: z.enum(["mes", "semana", "dia"]).optional().describe("Padrão: mes."),
-        idConta: z
-          .number()
-          .int()
-          .positive()
-          .optional()
-          .describe("ID da conta (padrão: todas)."),
+        idConta: z.number().int().positive().optional().describe("ID da conta (padrão: todas)."),
       },
       run: async (args) => {
         const { inicio, fim } = periodo(args);
