@@ -69,7 +69,7 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 
 | Arquivo | Servidor | Variáveis |
 | :---- | :---- | :---- |
-| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` (e, só se for ligar a escrita, `SUPERLOGICA_ESCRITA`, `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, `SUPERLOGICA_AUDITORIA_ARQUIVO` e `SUPERLOGICA_ESCRITA_OPERADOR`) |
+| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` (e, só se for ligar a escrita, `SUPERLOGICA_ESCRITA`, `SUPERLOGICA_ESCRITA_FINANCEIRA`, `SUPERLOGICA_ESCRITA_VALOR_MAXIMO`, `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, `SUPERLOGICA_AUDITORIA_ARQUIVO` e `SUPERLOGICA_ESCRITA_OPERADOR`) |
 | `env/google.env` | `google-contatos` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` |
 
 **Escrita no ERP:** desligada por padrão. Para ligar, siga o [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão). Para guardar a auditoria, monte um volume gravável pelo usuário do container (ex.: `./auditoria:/auditoria`) e use `SUPERLOGICA_AUDITORIA_ARQUIVO=/auditoria/erp-escrita.jsonl`. O log de inicialização diz se a escrita está ligada e quais operações.

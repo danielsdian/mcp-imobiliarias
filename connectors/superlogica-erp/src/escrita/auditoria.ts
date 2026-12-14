@@ -34,15 +34,21 @@ export interface RegistroAuditoria {
 
 /** Resume o corpo para o log: textos livres viram tamanho e hash; o resto passa pela máscara LGPD. */
 export function resumirCorpo(corpo: CorpoEscrita): Record<string, unknown> {
+  return maskSensitive(resumir(corpo)) as Record<string, unknown>;
+}
+
+function resumir(obj: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(corpo)) {
-    if (typeof v === "string" && /^ST_/i.test(k)) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (typeof v === "string" && /^(ST_|NOME)/i.test(k)) {
       out[k] = { tamanho: v.length, sha256: createHash("sha256").update(v).digest("hex").slice(0, 16) };
+    } else if (Array.isArray(v)) {
+      out[k] = v.map((item) => (item !== null && typeof item === "object" ? resumir(item as Record<string, unknown>) : item));
     } else {
       out[k] = v;
     }
   }
-  return maskSensitive(out) as Record<string, unknown>;
+  return out;
 }
 
 export type Escritor = (linha: string) => void;

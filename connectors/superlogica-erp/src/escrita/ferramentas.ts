@@ -9,8 +9,10 @@
  * 2. Com confirmar=true e o idPrevia: monta o corpo de novo, confere que é idêntico ao da prévia
  *    (se o registro mudou no ERP nesse meio tempo, recusa) e só então grava.
  *
- * Primeira versão, de menor risco: histórico de contrato e chamados de manutenção. Nada que
- * mexa com dinheiro (liquidar, reajustar, estornar) e nenhum DELETE.
+ * Três operações têm ferramenta própria, com campos amigáveis (histórico de contrato e chamados de
+ * manutenção). As demais rotas POST/PUT da API vêm do catálogo (catalogo.ts), com o corpo em `campos`.
+ * As financeiras exigem SUPERLOGICA_ESCRITA_FINANCEIRA=1, respeitam um teto de valor e avisam na prévia.
+ * Não há DELETE.
  */
 
 import { z } from "zod";
@@ -18,8 +20,9 @@ import type { ToolAnnotations, ToolDefinition } from "@mcp-imobiliarias/core/too
 import type { SuperlogicaClient } from "../client.js";
 import { toSuperlogicaDate } from "../tools.js";
 import { Auditoria, resumirCorpo } from "./auditoria.js";
-import type { CorpoEscrita, MetodoEscrita, RotaEscrita, SuperlogicaEscritaClient } from "./cliente.js";
-import type { EscritaConfig, OperacaoEscrita } from "./config.js";
+import { CATALOGO, type OperacaoCatalogo } from "./catalogo.js";
+import type { CorpoEscrita, MetodoEscrita, SuperlogicaEscritaClient, ValorEscrita } from "./cliente.js";
+import type { EscritaConfig } from "./config.js";
 import { ErroPrevia, hashCorpo, Previas } from "./previa.js";
 
 const id = (desc: string) => z.number().int().positive().describe(desc);
@@ -62,12 +65,14 @@ interface Contexto {
 }
 
 interface OperacaoSpec {
-  name: OperacaoEscrita;
+  name: string;
   title: string;
   description: string;
   annotations: ToolAnnotations;
   metodo: MetodoEscrita;
-  rota: RotaEscrita["rota"];
+  rota: string;
+  /** Mexe com dinheiro ou desfaz lançamentos: teto de valor e aviso na prévia. */
+  financeira?: boolean;
   inputShape: z.ZodRawShape;
   montar: (args: Record<string, unknown>, ctx: Contexto) => Promise<Montagem>;
 }
@@ -243,6 +248,112 @@ const OPERACOES: OperacaoSpec[] = [
   },
 ];
 
+/** Nome de campo no padrão da Superlógica (ex.: ID_LANCAMENTO_IMOD, VALOR, idContrato). */
+const NOME_CAMPO = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const valorSimples = z.union([z.string().max(5000), z.number().finite(), z.boolean()]);
+const valorCampo = z.union([valorSimples, z.array(z.record(z.string().regex(NOME_CAMPO), valorSimples)).max(50)]);
+
+function shapeCatalogo(op: OperacaoCatalogo): z.ZodRawShape {
+  const ajuda = op.campos
+    ? `Campos aceitos (spec): ${op.campos.join(", ")}.${op.obrigatorios?.length ? ` Obrigatórios: ${op.obrigatorios.join(", ")}.` : ""}`
+    : "A especificação não documenta o corpo desta rota: use os nomes de campo da Superlógica (ex.: ID_LANCAMENTO_IMOD), como aparecem nas leituras.";
+  return {
+    campos: z
+      .record(z.string().regex(NOME_CAMPO, "Nome de campo inválido"), valorCampo)
+      .refine((c) => Object.keys(c).length >= 1 && Object.keys(c).length <= 80, "Informe de 1 a 80 campos.")
+      .describe(`Corpo enviado à API, campo a campo. Datas em DD/MM/AAAA ou AAAA-MM-DD (o conector converte). ${ajuda}`),
+    ...confirmacao,
+  };
+}
+
+/** Datas informadas pelo usuário viram MM/DD/AAAA; booleanos viram 0/1. */
+function normalizarCampos(campos: Record<string, unknown>): CorpoEscrita {
+  const valor = (k: string, v: unknown): ValorEscrita => {
+    if (typeof v === "boolean") return v ? 1 : 0;
+    if (typeof v === "string" && /^(DT_|VENCIMENTO)/i.test(k) && /^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/.test(v)) {
+      return toSuperlogicaDate(v) as string;
+    }
+    return v as ValorEscrita;
+  };
+  const out: CorpoEscrita = {};
+  for (const [k, v] of Object.entries(campos)) {
+    out[k] = Array.isArray(v)
+      ? v.map((item) => Object.fromEntries(Object.entries(item as Record<string, unknown>).map(([ik, iv]) => [ik, valor(ik, iv)])))
+      : valor(k, v);
+  }
+  return out;
+}
+
+function deCatalogo(op: OperacaoCatalogo): OperacaoSpec {
+  const financeira = op.risco === "financeiro";
+  const aviso = financeira ? "ATENÇÃO: MEXE COM DINHEIRO OU DESFAZ LANÇAMENTOS. " : "";
+  const corpo = op.campos ? "" : " O corpo desta rota não está documentado na especificação: confira a prévia com cuidado.";
+  return {
+    name: op.name,
+    title: `${op.title} (escrita${financeira ? ", financeira" : ""})`,
+    description:
+      `${aviso}GRAVA no ERP: ${op.resumo}. Rota fixa ${op.metodo} ${op.rota}.${corpo} Funciona em duas etapas: a primeira ` +
+      "chamada só mostra a prévia; grava apenas com confirmar=true e o idPrevia, depois que o usuário aprovar.",
+    annotations: { readOnlyHint: false, destructiveHint: op.destrutiva, idempotentHint: op.idempotente },
+    metodo: op.metodo,
+    rota: op.rota,
+    financeira,
+    inputShape: shapeCatalogo(op),
+    montar: async (a, ctx) => {
+      const campos = normalizarCampos(a.campos as Record<string, unknown>);
+      if (op.campos) {
+        const fora = Object.keys(campos).filter((k) => !op.campos!.includes(k));
+        if (fora.length) throw new Error(`Campos não aceitos por ${op.metodo} ${op.rota}: ${fora.join(", ")}. Aceitos: ${op.campos.join(", ")}.`);
+      }
+      let corpo = campos;
+      let antes: CorpoEscrita | undefined;
+      if (op.mesclar) {
+        const id = campos[op.mesclar.campoId];
+        if (id === undefined || !/^\d+$/.test(String(id))) throw new Error(`Informe ${op.mesclar.campoId} (número) em campos.`);
+        const atual = await lerRegistro(ctx.leitura, op.mesclar.leitura, op.mesclar.campoId.toLowerCase(), String(id));
+        const base: CorpoEscrita = {};
+        for (const campo of op.campos ?? []) {
+          const v = atual[campo.toLowerCase()];
+          if (v !== undefined && v !== null && v !== "" && typeof v !== "object") base[campo] = typeof v === "number" ? v : String(v);
+        }
+        corpo = { ...base, ...campos };
+        antes = {};
+        for (const k of Object.keys(campos)) {
+          const igual = Array.isArray(corpo[k]) ? false : String(base[k] ?? "") === String(corpo[k]);
+          if (!igual) antes[k] = base[k] ?? "";
+        }
+        if (Object.keys(antes).length === 0) throw new Error("Os valores pedidos já são os atuais: nada para gravar.");
+      }
+      const faltando = (op.obrigatorios ?? []).filter((k) => corpo[k] === undefined || corpo[k] === "");
+      if (faltando.length) throw new Error(`Faltam campos obrigatórios para ${op.metodo} ${op.rota}: ${faltando.join(", ")}.`);
+      return { corpo, antes };
+    },
+  };
+}
+
+/** Lê um registro por ID e confere o ID (algumas rotas ignoram o filtro). */
+async function lerRegistro(leitura: SuperlogicaClient, rota: "/contratos" | "/imoveis" | "/vistorias", campoId: string, id: string) {
+  const resposta = await leitura.get(rota, { id });
+  const achado = lista(resposta).find((r) => r !== null && typeof r === "object" && String((r as Record<string, unknown>)[campoId]) === id);
+  if (!achado) throw new Error(`Registro ${id} não encontrado em ${rota}. Confira o ID com a ferramenta de leitura.`);
+  return achado as Record<string, unknown>;
+}
+
+/** Valores monetários (VL_*, VALOR) acima do teto configurado. */
+export function valoresAcimaDoTeto(corpo: CorpoEscrita, teto: number): string[] {
+  const acima: string[] = [];
+  const conferir = (k: string, v: unknown) => {
+    if (!/^(VL_|VALOR$)/i.test(k)) return;
+    const n = typeof v === "number" ? v : Number(String(v).includes(",") ? String(v).replace(/\./g, "").replace(",", ".") : v);
+    if (Number.isFinite(n) && Math.abs(n) > teto) acima.push(`${k}=${v}`);
+  };
+  for (const [k, v] of Object.entries(corpo)) {
+    if (Array.isArray(v)) v.forEach((item) => Object.entries(item).forEach(([ik, iv]) => conferir(ik, iv)));
+    else conferir(k, v);
+  }
+  return acima;
+}
+
 /** A API pode responder HTTP 200 com status de erro no corpo ({ status: "500", msg }). */
 export function erroNoCorpo(resposta: unknown): string | undefined {
   const itens = [resposta, ...lista(resposta)];
@@ -256,7 +367,9 @@ export function erroNoCorpo(resposta: unknown): string | undefined {
 }
 
 /** Nomes das ferramentas de escrita, para documentação e testes. */
-export const FERRAMENTAS_ESCRITA = OPERACOES.map((o) => o.name);
+export const FERRAMENTAS_ESCRITA = [...OPERACOES.map((o) => o.name), ...CATALOGO.map((o) => o.name)];
+
+const TODAS: OperacaoSpec[] = [...OPERACOES, ...CATALOGO.map(deCatalogo)];
 
 export interface DependenciasEscrita {
   config: EscritaConfig;
@@ -272,7 +385,7 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
   const auditoria = dep.auditoria ?? new Auditoria(config.operador, config.arquivoAuditoria);
   const previas = dep.previas ?? new Previas(config.segredoPrevia, config.validadePreviaMs);
 
-  return OPERACOES.filter((op) => config.operacoes.includes(op.name)).map((op) => ({
+  return TODAS.filter((op) => config.operacoes.includes(op.name)).map((op) => ({
     name: op.name,
     title: op.title,
     description: op.description,
@@ -282,6 +395,14 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
       const operacao = `${op.metodo} ${op.rota}`;
       const base = { ferramenta: op.name, metodo: op.metodo, rota: op.rota };
       const { corpo, antes } = await op.montar(args, { leitura: dep.leitura });
+      if (op.financeira) {
+        const acima = valoresAcimaDoTeto(corpo, config.valorMaximo);
+        if (acima.length) {
+          throw new Error(
+            `Valor acima do teto de R$ ${config.valorMaximo} (SUPERLOGICA_ESCRITA_VALOR_MAXIMO): ${acima.join(", ")}. Nada foi gravado.`,
+          );
+        }
+      }
       const campos = resumirCorpo(corpo);
       const hash = hashCorpo(corpo);
 
@@ -294,6 +415,7 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
           operacao,
           ...(antes ? { valoresAtuais: antes } : {}),
           enviaria: corpo,
+          ...(op.financeira ? { atencao: "Operação financeira: confira valores, contas e datas com o usuário antes de confirmar." } : {}),
           idPrevia,
           expiraEm,
           proximoPasso: PROXIMO_PASSO,
