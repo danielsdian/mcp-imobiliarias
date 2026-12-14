@@ -96,6 +96,40 @@ jobs:
       - run: pip install --require-hashes --no-deps -r requirements-dev.txt
       - run: python -m pytest -q
 
+  # Cobertura de instruções (mínimo 90%) e de ramos (mínimo 80%) somadas em TypeScript, Python e Go.
+  cobertura:
+    name: cobertura (instruções e ramos)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: connectors/whatsapp/bridge/go.mod
+          cache-dependency-path: connectors/whatsapp/bridge/go.sum
+      - run: npm ci
+      - name: TypeScript (vitest, v8)
+        run: npm run coverage
+      - name: Python (coverage.py, com ramos)
+        working-directory: connectors/whatsapp/mcp
+        run: |
+          pip install --require-hashes --no-deps -r requirements-dev.txt
+          python -m coverage run --branch --source=. --omit='tests/*' -m pytest -q
+          python -m coverage json -o "$RUNNER_TEMP/python-coverage.json"
+      - name: Go (instruções)
+        working-directory: connectors/whatsapp/bridge
+        run: go test -coverprofile="$RUNNER_TEMP/go-coverage.out" ./...
+      - name: Conferir os mínimos
+        run: node scripts/conferir-cobertura.mjs coverage/coverage-summary.json "$RUNNER_TEMP/python-coverage.json" "$RUNNER_TEMP/go-coverage.out" | tee -a "$GITHUB_STEP_SUMMARY"
+
   docs:
     name: markdown
     runs-on: ubuntu-latest
