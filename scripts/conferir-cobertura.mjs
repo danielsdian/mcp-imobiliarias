@@ -33,8 +33,20 @@ const goRamos = gobco.length * 2;
 const goRamosCobertos = gobco.reduce((s, c) => s + (c.TrueCount > 0 ? 1 : 0) + (c.FalseCount > 0 ? 1 : 0), 0);
 
 const linhas = [
-  { nome: "TypeScript", cobertas: ts.statements.covered, total: ts.statements.total, rc: ts.branches.covered, rt: ts.branches.total },
-  { nome: "Python", cobertas: py.covered_lines, total: py.num_statements, rc: py.covered_branches, rt: py.num_branches },
+  {
+    nome: "TypeScript",
+    cobertas: ts.statements.covered,
+    total: ts.statements.total,
+    rc: ts.branches.covered,
+    rt: ts.branches.total,
+  },
+  {
+    nome: "Python",
+    cobertas: py.covered_lines,
+    total: py.num_statements,
+    rc: py.covered_branches,
+    rt: py.num_branches,
+  },
   { nome: "Go", cobertas: goCobertas, total: goTotal, rc: goRamosCobertos, rt: goRamos },
 ];
 const pct = (a, b) => (b === 0 ? 100 : (a / b) * 100);
