@@ -4,16 +4,16 @@
 /**
  * Soma a cobertura de TypeScript (vitest/v8), Python (coverage.py) e Go (go test) e falha se o total
  * de instruções ficar abaixo de 90% ou o de ramos abaixo de 80% (critérios Gold do OpenSSF).
- * Uso: node scripts/conferir-cobertura.mjs <ts-summary.json> <python-coverage.json> <go-coverage.out>
- * Ramos: TypeScript e Python. O Go não mede ramos com a ferramenta padrão (veja CONTRIBUTING.md).
+ * Uso: node scripts/conferir-cobertura.mjs <ts-summary.json> <python-coverage.json> <go-coverage.out> <gobco.json>
+ * Ramos em Go: o `go test` não mede, então vem do gobco (cada condição conta dois ramos, verdadeiro e falso).
  */
 import { readFileSync } from "node:fs";
 
 const MIN_INSTRUCOES = 90;
 const MIN_RAMOS = 80;
-const [tsArq, pyArq, goArq] = process.argv.slice(2);
-if (!tsArq || !pyArq || !goArq) {
-  console.error("uso: conferir-cobertura.mjs <ts-summary.json> <python-coverage.json> <go-coverage.out>");
+const [tsArq, pyArq, goArq, gobcoArq] = process.argv.slice(2);
+if (!tsArq || !pyArq || !goArq || !gobcoArq) {
+  console.error("uso: conferir-cobertura.mjs <ts-summary.json> <python-coverage.json> <go-coverage.out> <gobco.json>");
   process.exit(2);
 }
 
@@ -28,10 +28,14 @@ for (const linha of readFileSync(goArq, "utf8").split("\n").slice(1)) {
   if (Number(m[2]) > 0) goCobertas += Number(m[1]);
 }
 
+const gobco = JSON.parse(readFileSync(gobcoArq, "utf8"));
+const goRamos = gobco.length * 2;
+const goRamosCobertos = gobco.reduce((s, c) => s + (c.TrueCount > 0 ? 1 : 0) + (c.FalseCount > 0 ? 1 : 0), 0);
+
 const linhas = [
   { nome: "TypeScript", cobertas: ts.statements.covered, total: ts.statements.total, rc: ts.branches.covered, rt: ts.branches.total },
   { nome: "Python", cobertas: py.covered_lines, total: py.num_statements, rc: py.covered_branches, rt: py.num_branches },
-  { nome: "Go", cobertas: goCobertas, total: goTotal, rc: 0, rt: 0 },
+  { nome: "Go", cobertas: goCobertas, total: goTotal, rc: goRamosCobertos, rt: goRamos },
 ];
 const pct = (a, b) => (b === 0 ? 100 : (a / b) * 100);
 const soma = (campo) => linhas.reduce((s, l) => s + l[campo], 0);
@@ -43,7 +47,7 @@ for (const l of linhas) {
 }
 const instrucoes = pct(soma("cobertas"), soma("total"));
 const ramos = pct(soma("rc"), soma("rt"));
-console.log(`| **Total** | **${instrucoes.toFixed(1)}%** | **${ramos.toFixed(1)}%** (TS e Python) |`);
+console.log(`| **Total** | **${instrucoes.toFixed(1)}%** | **${ramos.toFixed(1)}%** |`);
 
 let falhou = false;
 if (instrucoes < MIN_INSTRUCOES) {
