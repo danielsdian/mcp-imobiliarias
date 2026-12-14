@@ -11,3 +11,8 @@ coverage
 docs
 test-utils
 *.md
+.venv/
+venv/
+*.jsonl
+.claude/
+.gemini/

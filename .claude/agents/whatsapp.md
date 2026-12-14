@@ -1,4 +1,5 @@
 ---
+model: sonnet
 name: whatsapp
 description: Especialista no conector do WhatsApp (ponte Go whatsmeow e MCP Python). Use para mudanças em connectors/whatsapp, inclusive dependências Go/Python e testes.
 tools: Read, Grep, Glob, Edit, Write, Bash

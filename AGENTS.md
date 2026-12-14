@@ -55,6 +55,7 @@ O CI (`.github/workflows/ci.yml`) roda as mesmas verificações em Node 22, 24 e
 
 - Títulos de commit e de PR no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com o conector no escopo quando couber (`feat(erp): ...`, `fix(whatsapp): ...`, `docs:`, `ci:`, `deps:`). O merge é por squash, então o **título do PR** vira o commit que o release-please lê.
 - Um assunto por PR, preenchendo o modelo de PR. Agentes nunca fazem merge; toda mudança passa por revisão humana.
+- **Sign-off DCO obrigatório:** todo commit usa `git commit -s` ([CONTRIBUTING.md](CONTRIBUTING.md)). Todo arquivo novo `.ts`, `.py`, `.go` ou `.sh` começa na linha 1 com `SPDX-License-Identifier: AGPL-3.0-only` (`//` em TS/Go, `#` em Python).
 - **Versões e changelogs são automáticos** ([release-please](https://github.com/googleapis/release-please), `release-please-config.json`): `feat` sobe a versão menor e `fix`/`deps` a correção (antes da 1.0, mudança incompatível com `!` sobe a menor). Não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json` nem a versão nos `package.json`/`version.txt`: o PR de release faz isso. Mudanças em `packages/core/` e `docker/` contam como mudanças do `superlogica-erp`; as do núcleo, do `node.Dockerfile` e do `supergateway` contam também para o `google-contatos`.
 
 ## 7. Roteamento por domínio
@@ -82,3 +83,16 @@ Um conector novo ganha o seu próprio `AGENTS.md` e `CLAUDE.md`, uma linha nesta
   - Claude Code: `.claude/settings.json` libera os comandos acima e a documentação das APIs, pede confirmação antes de `git push` e de editar `LICENSE` ou o ruleset, e bloqueia leitura de `.env` e edição de arquivos gerados. Os subagentes por domínio ficam em `.claude/agents/`. Ajustes pessoais vão no `.claude/settings.local.json` (ignorado pelo git).
   - VS Code (Copilot): `.vscode/extensions.json` recomenda as extensões, `.vscode/tasks.json` tem as tarefas de validação (**Ctrl+Shift+B** roda a validação Node completa) e `.github/instructions/` traz as regras por domínio.
   - Gemini CLI: `.gemini/settings.json` carrega o `AGENTS.md`.
+
+## 9. Mapa rápido do repositório
+
+- `packages/core/src/`: `http.ts` (único leitor HTTP, `getJson()` só com GET), `mask.ts` (máscara LGPD), `config.ts`, `server.ts` (fábrica do servidor MCP), `stdio.ts`, `tool.ts` (`formatResult`).
+- `connectors/superlogica-erp/src/`: `client.ts` (rotas fixas `READ_ONLY_PATHS` e `FINANCEIRO_PATHS`), `tools.ts` (leitura), `relatorios.ts` (DRE e fluxo de caixa), `resumos.ts` (situação de imóvel e pessoa), `escrita/` (desligada por padrão).
+- `connectors/google-contatos/src/`: `client.ts`, `tools.ts`, `comparacao.ts` (agenda × ERP), `telefone.ts` (normalização), `auth.ts` (`npm run google:auth`), `escrita/` (desligada por padrão).
+- `connectors/whatsapp/`: `bridge/` (Go, whatsmeow, só grava), `mcp/` (Python, só lê; máscara em `mascara.py`), com Dockerfiles próprios.
+- `docker/`: `node.Dockerfile` (`ARG CONNECTOR`) e `supergateway/` (lockfile próprio).
+- `.github/workflows/`: `ci.yml` (Node 22, 24 e 26, Go, Python e markdown), `docker.yml`, `release.yml` (release-please), `dependency-review.yml`, `scorecard.yml`, `dependabot-auto-merge.yml`, `auto-merge.yml`.
+- Testes: `packages/*/test/` e `connectors/*/test/` (Vitest, `fetch` simulado); helpers em `test-utils/`.
+- Comandos: `npm run check` (typecheck, testes e markdown), `npm run test:core`, `npm run test:erp`, `npm run test:google`, `npm run build`.
+- Documentos: `README.md` (catálogo), `DOCKER.md`, `ASSURANCE_CASE.md` (casos de segurança), `docs/ARQUITETURA.md`, `ROADMAP.md`, `SECURITY.md`, `.github/SUPPORT.md`, `.github/CODE_OF_CONDUCT.md`.
+- Configuração de agentes: `.claude/` (`settings.json`, `agents/`, `commands/`), `.gemini/settings.json` e `.geminiignore`, `.github/copilot-instructions.md`, `.github/instructions/`.

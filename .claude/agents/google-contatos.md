@@ -1,4 +1,5 @@
 ---
+model: sonnet
 name: google-contatos
 description: Especialista no conector do Google Contatos (connectors/google-contatos). Use para ferramentas da People API, a comparação com o ERP e a normalização de telefones.
 tools: Read, Grep, Glob, Edit, Write, Bash

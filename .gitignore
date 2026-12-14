@@ -12,3 +12,15 @@ coverage/
 __pycache__/
 .pytest_cache/
 .claude/settings.local.json
+.venv/
+venv/
+*.jsonl
+
+# Configurações pessoais de agentes: só o que é compartilhado vai para o git.
+.claude/*
+!.claude/settings.json
+!.claude/agents/
+!.claude/commands/
+.gemini/*
+!.gemini/settings.json
+!.geminiignore

@@ -1,4 +1,5 @@
 ---
+model: sonnet
 name: core
 description: Especialista no núcleo compartilhado (packages/core): HTTP de leitura (GET), máscara LGPD, formatação e truncagem das respostas. Use para mudanças que afetam todos os conectores Node.
 tools: Read, Grep, Glob, Edit, Write, Bash
