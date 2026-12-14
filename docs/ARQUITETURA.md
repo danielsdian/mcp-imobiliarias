@@ -6,7 +6,7 @@ O repositório é um **monorepo de conectores MCP** independentes (npm workspace
 
 ```text
 packages/
-  core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), stdio.ts, tool.ts
+  core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), entrada.ts (stdio ou HTTP), http-server.ts, oauth.ts, escrita.ts, tool.ts
 connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
   google-contatos/       → Google People API (agenda e comparação com o ERP)
@@ -16,7 +16,7 @@ docker/
 test-utils/              fetch simulado compartilhado pelos testes
 ```
 
-Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `src/tools.ts` (ferramentas MCP), `src/config.ts` (variáveis de ambiente), `src/server.ts` (monta o servidor), `src/index.ts` (entrada stdio), `test/` e `README.md`. `npm run build` (`tsc -b`) compila o núcleo e depois cada conector em `connectors/<conector>/dist/`. Cada conector tem a própria imagem Docker (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`), gerada pelo mesmo Dockerfile com `--build-arg CONNECTOR=<conector>`.
+Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `src/tools.ts` (ferramentas MCP; no ERP, junta `src/ferramentas/`), `src/config.ts` (variáveis de ambiente), `src/server.ts` (monta o servidor), `src/index.ts` (entrada stdio ou HTTP), `test/` e `README.md`. `npm run build` (`tsc -b`) compila o núcleo e depois cada conector em `connectors/<conector>/dist/`. Cada conector tem a própria imagem Docker (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`), gerada pelo mesmo Dockerfile com `--build-arg CONNECTOR=<conector>`.
 
 | Servidor | Cliente | Autenticação | Rotas |
 | :---- | :---- | :---- | :---- |
@@ -44,7 +44,7 @@ O núcleo compartilhado garante que máscara, limites e tratamento de erro sejam
 
 Não há código que junte sistemas: com vários conectores ligados, o Claude chama um e depois o outro. Na comparação de contatos, o Claude lê as pessoas no `superlogica-erp` e as envia ao `google-contatos` (`comparar_contatos_erp_google`), que lê a agenda e casa telefones e e-mails; nenhum conector chama o outro. As instruções de cada conector (`instructions` no `initialize`) orientam o modelo.
 
-## Fase 1 (atual): local, stdio
+## Fase 1: local, stdio
 
 ```text
 Claude Desktop ──stdio──> superlogica-erp ────HTTPS GET──> API Superlógica
@@ -56,9 +56,9 @@ Claude Desktop ──stdio──> superlogica-erp ────HTTPS GET──> A
 
 | Decisão | Por quê |
 | :---- | :---- |
-| `createMcpServer()` não conhece o transporte | O mesmo servidor é conectado a stdio hoje e a HTTP na fase 2 |
+| `createMcpServer()` não conhece o transporte | O mesmo servidor serve stdio e HTTP |
 | Nenhum estado, cache ou banco de dados | O servidor não guarda dados das fontes; reduz risco e escopo LGPD |
-| Clientes só com GET e rotas fixas | Mesmo que um token tenha permissão de escrita, este código não escreve |
+| Leitura só com GET em rotas fixas; escrita isolada em `escrita/` | Sem a variável de escrita, nenhum token consegue gravar por este código |
 | Configuração só por variáveis de ambiente | Funciona igual no Claude Desktop, no systemd e no Docker |
 
 ## Fase 2 (em andamento): remoto em um servidor
