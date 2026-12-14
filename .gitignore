@@ -25,3 +25,4 @@ venv/
 .gemini/*
 !.gemini/settings.json
 !.geminiignore
+.coverage
