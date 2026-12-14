@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.5.1...core-v0.5.2) (2026-12-14)
+
+
+### Corrigido
+
+* **core:** log de início do OAuth sem nada derivado da configuração ([#62](https://github.com/danielsdian/mcp-imobiliarias/issues/62)) ([c347b9c](https://github.com/danielsdian/mcp-imobiliarias/commit/c347b9ccb1f3a8b508890c6c46cfc99cd7fde5de9fc2fc245c6e2ba58599185c))
+* **whatsapp:** tira pip, setuptools, wheel e ensurepip da imagem do MCP ([#59](https://github.com/danielsdian/mcp-imobiliarias/issues/59)) ([98d023d](https://github.com/danielsdian/mcp-imobiliarias/commit/98d023db563814f002b65a575663d9ea2e7934ac1658f0fb0dffb06bf6fcf35a))
+
 ## [0.5.1](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.5.0...core-v0.5.1) (2026-12-14)
 
 
