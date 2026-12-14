@@ -89,7 +89,7 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 
 ## Dependências
 
-- Prefira a biblioteca padrão do Node e as dependências já usadas (`@modelcontextprotocol/sdk`, `zod`). Toda dependência nova precisa de justificativa no PR e licença compatível com a AGPL-3.0 (MIT, BSD, Apache-2.0, ISC e similares servem).
+- Prefira a biblioteca padrão do Node e as dependências já usadas (`@modelcontextprotocol/server`, `zod`). Toda dependência nova precisa de justificativa no PR e licença compatível com a AGPL-3.0 (MIT, BSD, Apache-2.0, ISC e similares servem).
 - A imagem Docker é publicada no GHCR pelo workflow `docker.yml` a cada merge na `main` e a cada tag `vX.Y.Z`. Há uma imagem por conector (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`). Em PRs que mexem no código ou em `docker/`, o mesmo workflow só verifica o build.
 - O Dependabot (`.github/dependabot.yml`) propõe atualizações semanais de npm, GitHub Actions e da imagem Docker. As GitHub Actions ficam fixadas por SHA completo. Atualizações minor e patch entram sozinhas (auto-merge) depois que as verificações passam; major fica para revisão.
 - O workflow `dependency-review.yml` bloqueia PRs que adicionem dependência com vulnerabilidade moderada ou maior, e o OpenSSF Scorecard (`scorecard.yml`) avalia as práticas de segurança do repositório toda semana.

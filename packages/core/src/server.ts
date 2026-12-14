@@ -6,8 +6,9 @@
  * Toda resposta passa pela máscara LGPD e é truncada se for grande demais.
  */
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import type { CommonConfig } from "./config.js";
 import { maskDocumentsInText, maskSensitive } from "./mask.js";
 import { READ_ONLY_ANNOTATIONS, type ToolDefinition } from "./tool.js";
@@ -83,7 +84,7 @@ export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServ
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.inputShape,
+        inputSchema: z.object(tool.inputShape),
         annotations: {
           title: tool.title,
           ...(tool.annotations ?? READ_ONLY_ANNOTATIONS),

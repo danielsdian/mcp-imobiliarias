@@ -30,7 +30,7 @@ Cada conector Node é um pacote `@mcp-imobiliarias/<conector>` com `src/` (`clie
 
 - ERP: [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) e a API Financeiro (`api.superlogica.net/v2/financeiro`, mesmos tokens). Datas da API sempre em **MM/DD/AAAA**: DD/MM dá erro 500 (as ferramentas convertem com `toSuperlogicaDate()`). Algumas rotas ignoram `itensPorPagina` (ex.: `/caixa`): pagine no conector com `transform`.
 - Google Contatos: [People API](https://developers.google.com/people/api/rest), escopo `contacts.readonly` (`contacts` só com a escrita ligada). O [MCP oficial](https://developers.google.com/people/v1/configure-mcp-server) só busca contatos; o conector próprio existe para listar a agenda, compará-la com o ERP e corrigi-la. Não recrie um conector para algo que já tem MCP oficial adequado.
-- MCP: [modelcontextprotocol.io](https://modelcontextprotocol.io) e o SDK `@modelcontextprotocol/sdk`.
+- MCP: [modelcontextprotocol.io](https://modelcontextprotocol.io) e o SDK 2.x (`@modelcontextprotocol/server`; `@modelcontextprotocol/client` só nos testes).
 
 ## 4. Como adicionar uma ferramenta
 
@@ -49,7 +49,7 @@ npm run typecheck && npm test && npm run build
 npm run lint:md
 ```
 
-O CI (`.github/workflows/ci.yml`) roda as mesmas verificações em Node 22 e 24.
+O CI (`.github/workflows/ci.yml`) roda as mesmas verificações em Node 22, 24 e 26.
 
 ## 6. Commits e PRs
 
@@ -75,7 +75,7 @@ Um conector novo ganha o seu próprio `AGENTS.md` e `CLAUDE.md`, uma linha nesta
 
 ## 8. Ferramentas para agentes de IA
 
-- **Linha de comando:** `git`, Node.js 22+ com npm, Go (versão do `go.mod` da ponte) e Python 3.13 para o WhatsApp. Nada mais precisa ser instalado.
+- **Linha de comando:** `git`, Node.js 22+ com npm, Go (versão do `go.mod` da ponte) e Python 3.15 para o WhatsApp. Nada mais precisa ser instalado.
 - **Comandos que um agente pode rodar livremente** (só leem ou geram arquivos ignorados): `npm run typecheck`, `npm test`, `npm run build`, `npm run lint:md`, `go vet ./...` e `go test ./...` em `connectors/whatsapp/bridge`, e `python -m pytest -q` em `connectors/whatsapp/mcp`.
 - **Arquivos gerados (não edite à mão):** `package-lock.json` (inclusive `docker/supergateway/`), `go.sum`, `connectors/whatsapp/mcp/requirements*.txt` (regenerados com `uv pip compile` a partir dos `.in`), e os `connectors/*/CHANGELOG.md`, `.release-please-manifest.json` e `connectors/whatsapp/version.txt` (mantidos pelo PR de release).
 - **Configuração por ferramenta:**
