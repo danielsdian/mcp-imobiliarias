@@ -18,10 +18,13 @@ export interface TelefoneNormalizado {
   semDdd: boolean;
 }
 
-/** Separa um campo com vários números ("(19) 3333-0000 / (19) 99999-0000"). */
+/** Prefixos não geográficos (0800, 0300, 0500, 0900): não têm DDD nem E.164. */
+export const NAO_GEOGRAFICO = /^0[3589]00/;
+
+/** Separa um campo com vários números ("(19) 3333-0000 / (19) 99999-0000", um por linha). */
 export function separarTelefones(texto: string): string[] {
   return texto
-    .split(/\s*(?:[,;/|]|\be\b|\bou\b)\s*/i)
+    .split(/\s*(?:\r?\n|[,;/|]|\be\b|\bou\b)\s*/i)
     .map((t) => t.trim())
     .filter((t) => t.replace(/\D/g, "").length >= 8);
 }
@@ -41,6 +44,8 @@ export function normalizarTelefone(texto: string): TelefoneNormalizado | undefin
   }
 
   if (!internacional) {
+    // 0800 e afins: compara pelo número inteiro, sem virar DDD 80.
+    if (NAO_GEOGRAFICO.test(digitos)) return { chave: digitos, semDdd: false };
     // Zero de tronco ("019 99999-0000").
     if (digitos.length >= 11 && digitos.startsWith("0")) digitos = digitos.replace(/^0+/, "");
     if (digitos.length === 8 || digitos.length === 9) {

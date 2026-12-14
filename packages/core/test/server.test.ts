@@ -3,7 +3,8 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createMcpServer, formatResult, makeHandler, VERSION } from "../src/server.js";
+import { readFileSync } from "node:fs";
+import { createMcpServer, enxugarFerramenta, formatResult, makeHandler, VERSION } from "../src/server.js";
 import type { ToolDefinition } from "../src/tool.js";
 
 const CONFIG = { timeoutMs: 1000, maxResponseChars: 200, maskSensitive: true };
@@ -73,7 +74,31 @@ describe("createMcpServer", () => {
     await client.close();
   });
 
-  it("expõe a versão", () => {
-    expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+  it("tools/list sai sem $schema, limites MAX_SAFE_INTEGER, título repetido nem taskSupport forbidden", async () => {
+    const conta: ToolDefinition = { ...eco, name: "conta", inputShape: { n: z.number().int().describe("N.") } };
+    const server = createMcpServer({ name: "teste", instructions: "x", tools: [conta] }, CONFIG);
+    const client = new Client({ name: "cliente", version: "0" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const { tools } = await client.listTools();
+    const texto = JSON.stringify(tools);
+    expect(texto).not.toContain("$schema");
+    expect(texto).not.toContain(String(Number.MAX_SAFE_INTEGER));
+    expect(texto).not.toContain("forbidden");
+    expect(tools[0].annotations).not.toHaveProperty("title");
+    await client.close();
+
+    const enxuta = enxugarFerramenta({
+      title: "Conta",
+      annotations: { title: "Conta", readOnlyHint: true },
+      execution: { taskSupport: "forbidden" },
+      inputSchema: { $schema: "x", properties: { n: { type: "integer", minimum: -Number.MAX_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER } } },
+    });
+    expect(enxuta).toEqual({ title: "Conta", annotations: { readOnlyHint: true }, inputSchema: { properties: { n: { type: "integer" } } } });
+  });
+
+  it("VERSION é a do package.json do núcleo", () => {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    expect(VERSION).toBe(pkg.version);
   });
 });

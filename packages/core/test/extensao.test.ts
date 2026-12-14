@@ -45,4 +45,21 @@ describe("manifestos .mcpb dos conectores", () => {
       }
     });
   }
+
+  it("whatsapp", () => {
+    const pasta = join(raiz, "connectors", "whatsapp");
+    const m = JSON.parse(readFileSync(join(pasta, "manifest.json"), "utf8"));
+    expect(m.version).toBe(readFileSync(join(pasta, "version.txt"), "utf8").trim());
+    const { WA_MCP_TRANSPORT, ...env } = m.server.mcp_config.env;
+    expect(WA_MCP_TRANSPORT).toBe("stdio");
+    const fontes = readdirSync(join(pasta, "mcp"))
+      .filter((f) => f.endsWith(".py"))
+      .map((f) => readFileSync(join(pasta, "mcp", f), "utf8"))
+      .join("\n");
+    for (const [variavel, valor] of Object.entries<string>(env)) {
+      expect(fontes, `${variavel} não é lida pelo MCP`).toContain(variavel);
+      const chave = /^\$\{user_config\.(\w+)\}$/.exec(String(valor))?.[1];
+      expect(m.user_config[chave ?? ""], `${variavel} sem campo em user_config`).toBeDefined();
+    }
+  });
 });

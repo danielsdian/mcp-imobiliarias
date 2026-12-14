@@ -19,12 +19,17 @@ import { maskDocumentsInText, maskSensitive } from "./mask.js";
 /** Validade padrão da prévia: 10 minutos (o Google Contatos usa 15, definido no conector). */
 export const VALIDADE_PREVIA_PADRAO_MS = 10 * 60_000;
 
-/** JSON com as chaves ordenadas, para o mesmo conteúdo sempre gerar o mesmo hash. */
+/**
+ * JSON com as chaves ordenadas, para o mesmo conteúdo sempre gerar o mesmo hash. Como no
+ * JSON.stringify, propriedades `undefined` são omitidas: chave ausente e chave `undefined` dão o
+ * mesmo hash na prévia e na confirmação.
+ */
 export function jsonCanonico(valor: unknown): string {
   if (Array.isArray(valor)) return `[${valor.map(jsonCanonico).join(",")}]`;
   if (valor !== null && typeof valor === "object") {
-    const chaves = Object.keys(valor as object).sort();
-    return `{${chaves.map((k) => `${JSON.stringify(k)}:${jsonCanonico((valor as Record<string, unknown>)[k])}`).join(",")}}`;
+    const obj = valor as Record<string, unknown>;
+    const chaves = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
+    return `{${chaves.map((k) => `${JSON.stringify(k)}:${jsonCanonico(obj[k])}`).join(",")}}`;
   }
   return JSON.stringify(valor);
 }
