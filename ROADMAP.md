@@ -4,7 +4,6 @@ Intenções para os próximos meses. É uma declaração de intenção, não uma
 
 ## Planejado
 
-- **WhatsApp:** transcrição de áudios e um modo local (stdio) para o Claude Desktop.
 - **Documentos do ERP** (no conector `superlogica-erp`): contrato para impressão, PDF do laudo de vistoria e recibo de despesa. Testadas com a API real, as rotas não servem para isso: a de impressão só devolve um link que exige login (e registra a impressão no ERP), a do laudo devolve o catálogo de relatórios e a do recibo não gera nada. Volta à pauta se a Superlógica documentar os parâmetros. O código de barras de despesa fica de fora de propósito: é dado de pagamento.
 - **Validação do DRE e do fluxo de caixa com dados reais** (no `superlogica-erp`): `calcular_dre` e `calcular_fluxo_caixa` já estão implementados, porque o relatório 111A volta vazio pela API. Falta conferir com um caso real o formato da categoria nas apropriações (`st_conta_cont`); o diagnóstico de lançamentos sem categoria ajuda nisso.
 - **Servidor remoto:** limite de requisições por usuário e OAuth também no MCP do WhatsApp. A entrada HTTP nativa com OAuth 2.1 dos conectores Node já existe (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
