@@ -19,11 +19,11 @@ O mcp-imobiliarias é um projeto pequeno, com um único mantenedor. Este documen
 
 ## Acesso a recursos sensíveis
 
-O repositório não tem segredos: o CI roda sem tokens. Tokens das APIs pertencem a quem implanta o servidor e nunca passam pelo repositório. Quem tem acesso a recursos sensíveis:
+Tokens das APIs (ERP, Google, WhatsApp) pertencem a quem implanta o servidor e nunca passam pelo repositório. Os workflows usam um secret do repositório, o `RELEASE_PLEASE_TOKEN`: o release-please o usa para abrir e atualizar o PR de release (com ele o CI roda no PR) e os workflows de auto-merge o usam para ligar o auto-merge e mergear em nome do mantenedor; sem o secret, caem no `GITHUB_TOKEN`, que não dispara os workflows seguintes. O restante usa só o `GITHUB_TOKEN` efêmero de cada execução (login no GHCR) e a identidade OIDC do workflow (atestados Sigstore), sem chaves guardadas. Quem tem acesso a recursos sensíveis:
 
 | Recurso | Quem tem acesso |
 | :---- | :---- |
-| Administração do repositório e secrets | [@danielsdian](https://github.com/danielsdian) |
+| Administração do repositório e secrets | [@danielsdian](https://github.com/danielsdian) (e, se o arranjo de continuidade for ativado, a pessoa de confiança descrita abaixo) |
 | Merge na `main`, releases e publicação das imagens no GHCR | [@danielsdian](https://github.com/danielsdian) |
 | Relatos privados de vulnerabilidade | [@danielsdian](https://github.com/danielsdian) |
 
@@ -52,17 +52,15 @@ Todo o necessário para trabalhar no projeto está neste repositório, e o servi
 
 ### Se o mantenedor ficar indisponível
 
-**Situação atual, dita sem rodeios:** o projeto tem um único mantenedor ([@danielsdian](https://github.com/danielsdian)) e **nenhum sucessor ou segundo mantenedor designado**. Por isso, hoje o projeto **não** consegue seguir com merges, releases e respostas a relatos de vulnerabilidade durante uma semana sem ele. O que acontece nesse período:
+**Arranjo de continuidade (registrado em 14/12/2026).** O mantenedor ([@danielsdian](https://github.com/danielsdian)) entregou a uma pessoa de confiança um envelope lacrado com os dados de acesso e de recuperação da conta do GitHub, instruções para a primeira semana e uma autorização assinada para administrar o projeto. A pessoa sabe quando abrir o envelope: falecimento, incapacidade, indisponibilidade sem contato ou pedido do mantenedor. Aberto o envelope, ela consegue, em até uma semana, criar e fechar issues, aceitar mudanças e publicar versões.
 
-| Área | Sem o mantenedor |
-| :---- | :---- |
-| Issues | Continuam abertas e podem ser abertas e comentadas por qualquer pessoa; ninguém as tria nem fecha. |
-| Mudanças | PRs podem ser enviados e o CI roda sozinho, mas ninguém tem permissão para fazer merge na `main`. |
-| Releases e imagens | O release-please mantém o PR de release aberto e o Dependabot abre PRs; nada é publicado até o mantenedor fazer o merge do PR de release. |
-| Relatos de vulnerabilidade | Ficam no relato privado do GitHub, sem resposta, até o mantenedor voltar (o prazo de 72 horas do [SECURITY.md](SECURITY.md) não é cumprido). |
-| Quem usa o projeto | Nada deixa de funcionar: as imagens e extensões já publicadas continuam disponíveis e nenhum serviço do mantenedor é necessário. Quem precisar de uma correção pode fazer um fork (AGPL-3.0). |
+**O que essa pessoa não é.** Ela **não é um segundo mantenedor no dia a dia** e **não revisa PRs**: no funcionamento normal, o mantenedor continua decidindo, revisando e fazendo o merge de tudo, e a pessoa não tem papel na rotina do projeto. O arranjo só entra em ação nos casos acima.
 
-**O que falta para cumprir uma semana de continuidade:** o mantenedor escolher uma pessoa de confiança que, passando pelos critérios de avaliação da seção *Permissões elevadas para novos colaboradores* e por aprovação prévia, receba permissão de escrita e de publicação, e registrar essa pessoa e a data de revisão neste documento por pull request. O acesso é concedido pelos meios do próprio GitHub (convite de colaborador ou de organização); senhas, códigos de recuperação e a localização deles **não** são registrados neste repositório. Enquanto isso não acontecer, este documento permanece como o registro honesto da lacuna.
+**O que fica fora deste repositório.** Senhas, códigos de recuperação, o conteúdo detalhado do envelope e a localização dele **não** são registrados aqui nem em nenhum arquivo, issue ou PR do projeto.
+
+**Revisão.** O arranjo é revisado a cada 12 meses (próxima revisão: dezembro de 2027); a revisão é registrada neste documento por pull request.
+
+Independentemente do arranjo, qualquer pessoa pode fazer um fork e continuar o trabalho com todo o histórico, nos termos da AGPL-3.0, e as imagens e extensões já publicadas continuam disponíveis.
 
 ## Mudanças neste documento
 
