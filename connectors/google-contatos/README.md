@@ -110,6 +110,7 @@ Mais simples: instale a extensão `google-contatos-<versão>.mcpb` das [releases
 Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/google-contatos` (`:nightly` a cada merge; `:latest` e versões fixas, como `1.0.0`). O refresh token é gerado no seu computador e copiado para o `env/google.env` do servidor. Exemplo de `compose.yaml` e regras de exposição em [DOCKER.md](../../DOCKER.md).
 
 **Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-imobiliarias --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
+
 - `ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:<versão>`
 
 ## 🔒 Segurança
