@@ -103,13 +103,17 @@ export function isValidCpf(raw: string): boolean {
   return calc(9) === Number(d[9]) && calc(10) === Number(d[10]);
 }
 
+/**
+ * CNPJ numérico ou alfanumérico (formato novo, a partir de 2026: 12 letras maiúsculas ou dígitos e 2 dígitos
+ * verificadores). Cada caractere vale seu código ASCII menos 48 (A = 17), o que mantém os CNPJs numéricos iguais.
+ */
 export function isValidCnpj(raw: string): boolean {
-  const d = raw.replace(/\D/g, "");
-  if (d.length !== 14 || allSameDigit(d)) return false;
+  const d = raw.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(d) || allSameDigit(d)) return false;
   const calc = (len: number) => {
     const weights = len === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
     let sum = 0;
-    for (let i = 0; i < len; i++) sum += Number(d[i]) * weights[i];
+    for (let i = 0; i < len; i++) sum += (d.charCodeAt(i) - 48) * weights[i];
     const r = sum % 11;
     return r < 2 ? 0 : 11 - r;
   };
@@ -124,13 +128,14 @@ export function maskCpf(raw: string): string {
 
 /** CNPJ: mantém só a raiz parcial e a filial. */
 export function maskCnpj(raw: string): string {
-  const d = raw.replace(/\D/g, "");
+  const d = raw.toUpperCase().replace(/[^0-9A-Z]/g, "");
   return `**.***.${d.slice(5, 8)}/${d.slice(8, 12)}-**`;
 }
 
 const FORMATTED_CPF = /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g;
-const FORMATTED_CNPJ = /(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)/g;
-const RAW_14 = /(?<!\d)\d{14}(?!\d)/g;
+const FORMATTED_CNPJ = /(?<![0-9A-Z])[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}\/[0-9A-Z]{4}-\d{2}(?![0-9A-Z])/g;
+// Sem pontuação, 12 letras maiúsculas ou dígitos e 2 dígitos (CNPJ numérico ou alfanumérico).
+const RAW_14 = /(?<![0-9A-Z])[0-9A-Z]{12}\d{2}(?![0-9A-Z])/g;
 const RAW_11 = /(?<!\d)\d{11}(?!\d)/g;
 
 /** Mascara CPFs e CNPJs encontrados em qualquer texto livre. */
@@ -149,6 +154,9 @@ function maskDocumentValue(value: unknown): unknown {
   const digits = text.replace(/\D/g, "");
   if (digits.length === 11) return maskCpf(digits);
   if (digits.length === 14) return maskCnpj(digits);
+  // CNPJ alfanumérico: 14 caracteres, com letras.
+  const alfanumerico = text.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (/^[0-9A-Z]{12}\d{2}$/.test(alfanumerico)) return maskCnpj(alfanumerico);
   return MASK;
 }
 
