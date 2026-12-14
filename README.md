@@ -119,8 +119,14 @@ Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`; no WhatsA
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
-gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias
-gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-imobiliarias
+gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias \
+  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
+```
+
+`--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo. As imagens Docker não têm atestado Sigstore: a proveniência (SLSA) e o SBOM são do BuildKit e ficam na própria imagem:
+
+```bash
+docker buildx imagetools inspect ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --format '{{json .Provenance}}'
 ```
 
 ---
