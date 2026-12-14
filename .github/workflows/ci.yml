@@ -142,8 +142,12 @@ jobs:
       - name: Go (instruções)
         working-directory: connectors/whatsapp/bridge
         run: go test -coverprofile="$RUNNER_TEMP/go-coverage.out" ./...
+      # gobco mede ramos (verdadeiro e falso de cada condição) em Go; a versão é fixa e o go.sum/sumdb confere o módulo.
+      - name: Go (ramos, gobco)
+        working-directory: connectors/whatsapp/bridge
+        run: go run github.com/rillig/gobco@v1.3.4 -branch -stats "$RUNNER_TEMP/gobco.json" -test=-vet=off .
       - name: Conferir os mínimos
-        run: node scripts/conferir-cobertura.mjs coverage/coverage-summary.json "$RUNNER_TEMP/python-coverage.json" "$RUNNER_TEMP/go-coverage.out" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/conferir-cobertura.mjs coverage/coverage-summary.json "$RUNNER_TEMP/python-coverage.json" "$RUNNER_TEMP/go-coverage.out" "$RUNNER_TEMP/gobco.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
   docs:
     name: markdown
