@@ -123,11 +123,16 @@ gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imob
   --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
 ```
 
-`--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo. As imagens Docker não têm atestado Sigstore: a proveniência (SLSA) e o SBOM são do BuildKit e ficam na própria imagem:
+`--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo.
+
+As imagens Docker do GHCR também têm atestado Sigstore de proveniência, gravado no registro e ligado ao digest da imagem. O `gh` resolve a tag para o digest da imagem e confere o atestado desse digest:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --format '{{json .Provenance}}'
+gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-imobiliarias \
+  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml
 ```
+
+O mesmo vale para `google-contatos`, `whatsapp-bridge` e `whatsapp-mcp`. O atestado vale para as imagens publicadas depois da data em que foi adotado; imagens mais antigas não têm. A proveniência e o SBOM do BuildKit continuam disponíveis com `docker buildx imagetools inspect <imagem> --format '{{json .Provenance}}'`.
 
 ---
 
