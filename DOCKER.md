@@ -211,11 +211,14 @@ services:
       - traefik.http.services.mcp-whatsapp.loadbalancer.server.port=8765
 ```
 
-A transcrição é opcional. Sem `-audios` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes um modelo, como o [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main), para `./data/whisper`; `interna` é uma rede do compose com `internal: true`):
+A transcrição é opcional. Sem `-audios` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) para `./data/whisper`; `interna` é uma rede do compose com `internal: true`). A imagem oficial (`ghcr.io/ggml-org/whisper.cpp:main`) só existe para amd64; numa VPS ARM, o compose compila a partir de uma tag do repositório, que serve nas duas arquiteturas:
 
 ```yaml
   whisper:
-    image: ghcr.io/ggml-org/whisper.cpp:main
+    build:
+      context: https://github.com/ggml-org/whisper.cpp.git#v1.9.6
+      dockerfile: .devops/main.Dockerfile
+    image: whisper-cpp-local:1.9.6
     restart: unless-stopped
     entrypoint: ["whisper-server"]
     command: ["-m", "/models/ggml-small.bin", "-l", "pt", "--convert",
@@ -224,6 +227,8 @@ A transcrição é opcional. Sem `-audios` na ponte e sem `WA_TRANSCRICAO_URL` n
       - ./data/whisper:/models:ro
     networks: [interna]   # rede sem proxy: o serviço não fica exposto
 ```
+
+Use o modelo `small`. Numa CPU ARM de VPS, ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, o MCP espera 3 s por segundo de áudio (no mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s).
 
 O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whatsapp`, e o do MCP (uid 10001) precisa poder ler. Sem `stripprefix`: o segredo chega ao contêiner. URL no Claude: `https://mcp.exemplo.com.br/<WA_MCP_TOKEN>/mcp`.
 

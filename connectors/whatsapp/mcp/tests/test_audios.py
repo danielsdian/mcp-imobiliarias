@@ -122,3 +122,16 @@ def test_stdio_responde_initialize(server):
     primeira = proc.stdout.splitlines()[0]
     resposta = json.loads(primeira)
     assert resposta["id"] == 1 and "WhatsApp teste" in resposta["result"]["serverInfo"]["name"]
+
+
+def test_timeout_proporcional_a_duracao(server, monkeypatch):
+    import config
+    import ferramentas_audios as fa
+
+    monkeypatch.setattr(config, "TRANSCRICAO_TIMEOUT", 120)
+    assert fa._duracao("1:42", 0) == 102
+    assert fa._duracao("[mensagem de voz, não transcrita]", 600_000) == 300  # estimativa pelo tamanho
+    assert fa._timeout(10) == 120  # áudio curto: vale o mínimo
+    assert fa._timeout(300) == 930  # 5 min de áudio: 3 s por segundo + 30
+    monkeypatch.setattr(config, "TRANSCRICAO_TIMEOUT", 1000)
+    assert fa._timeout(300) == 1000
