@@ -64,7 +64,12 @@ export async function buscarCaixa(
   for (const [i, [de, ate]] of fatiasMensais(inicio, fim).entries()) {
     coleta.chamadas++;
     const itens = lista(
-      await client.getFinanceiro("/caixa", { dtInicio: diaParaApi(de), dtFim: diaParaApi(ate), flcreditodebito: 0, ...extra }),
+      await client.getFinanceiro("/caixa", {
+        dtInicio: diaParaApi(de),
+        dtFim: diaParaApi(ate),
+        flcreditodebito: 0,
+        ...extra,
+      }),
     );
     for (const item of itens) {
       if (ehSaldoAnterior(item)) {

@@ -21,7 +21,10 @@ export type ErpConfig = CommonConfig &
   };
 
 export function loadErpConfig(env: Env = process.env): ErpConfig {
-  const [appToken, accessToken] = required(env, "ERP Superlógica", ["SUPERLOGICA_APP_TOKEN", "SUPERLOGICA_ACCESS_TOKEN"]);
+  const [appToken, accessToken] = required(env, "ERP Superlógica", [
+    "SUPERLOGICA_APP_TOKEN",
+    "SUPERLOGICA_ACCESS_TOKEN",
+  ]);
   return {
     ...loadCommonConfig(env),
     appToken,

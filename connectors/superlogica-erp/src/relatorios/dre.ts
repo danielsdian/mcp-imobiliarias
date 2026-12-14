@@ -3,8 +3,8 @@
 /** DRE: leitura das apropriações, montagem por conta do plano e escolha do plano de contas. */
 
 import type { SuperlogicaClient } from "../client.js";
+import { type Coleta, lista, type Registro } from "./coleta.js";
 import { r2, valorNumerico } from "./datas.js";
-import { type Coleta, type Registro, lista } from "./coleta.js";
 
 export interface ContaPlano {
   codigo: string;

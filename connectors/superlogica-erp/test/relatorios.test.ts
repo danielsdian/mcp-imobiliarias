@@ -123,14 +123,46 @@ describe("calcularFluxoCaixa", () => {
       saldoInicial: 1000,
     });
     expect(fluxo.periodos).toEqual([
-      { periodo: "2026-11", entradas: 500, saidas: 200, transferencias: 0, liquido: 300, lancamentos: 2, saldoFinal: 1300 },
-      { periodo: "2026-12", entradas: 0, saidas: 50, transferencias: 0, liquido: -50, lancamentos: 3, saldoFinal: 1250 },
+      {
+        periodo: "2026-11",
+        entradas: 500,
+        saidas: 200,
+        transferencias: 0,
+        liquido: 300,
+        lancamentos: 2,
+        saldoFinal: 1300,
+      },
+      {
+        periodo: "2026-12",
+        entradas: 0,
+        saidas: 50,
+        transferencias: 0,
+        liquido: -50,
+        lancamentos: 3,
+        saldoFinal: 1250,
+      },
     ]);
     expect(fluxo.totais).toMatchObject({ entradas: 500, saidas: 250, liquido: 250, saldoFinal: 1250 });
     // Transferências se anulam no consolidado, mas aparecem em cada conta.
     expect(fluxo.porConta).toEqual([
-      { idConta: "1", conta: "Conta corrente", entradas: 500, saidas: 200, transferencias: -300, liquido: 0, lancamentos: 3 },
-      { idConta: "2", conta: "Caixa interno", entradas: 0, saidas: 50, transferencias: 300, liquido: 250, lancamentos: 2 },
+      {
+        idConta: "1",
+        conta: "Conta corrente",
+        entradas: 500,
+        saidas: 200,
+        transferencias: -300,
+        liquido: 0,
+        lancamentos: 3,
+      },
+      {
+        idConta: "2",
+        conta: "Caixa interno",
+        entradas: 0,
+        saidas: 50,
+        transferencias: 300,
+        liquido: 250,
+        lancamentos: 2,
+      },
     ]);
     // Não liquidado fica à parte; fora do período é contado e ignorado.
     expect(fluxo.naoLiquidados).toMatchObject({ entradas: 999, lancamentos: 1 });
@@ -168,14 +200,13 @@ describe("apropriacoesDe", () => {
 
   it("aceita apropriações num objeto indexado e deixa a diferença sem categoria", () => {
     const item = { apropriacao: { "0": { st_conta_cont: "1.1.1", vl_valor: "80.00" } } };
-    expect(apropriacoesDe(item, 100)).toEqual([
-      { codigo: "1.1.1", descricao: undefined, valor: 80 },
-      { valor: 20 },
-    ]);
+    expect(apropriacoesDe(item, 100)).toEqual([{ codigo: "1.1.1", descricao: undefined, valor: 80 }, { valor: 20 }]);
   });
 
   it("usa st_conta_cont do próprio lançamento ou deixa sem categoria", () => {
-    expect(apropriacoesDe({ st_conta_cont: "1.1.1" }, 10)).toEqual([{ codigo: "1.1.1", descricao: undefined, valor: 10 }]);
+    expect(apropriacoesDe({ st_conta_cont: "1.1.1" }, 10)).toEqual([
+      { codigo: "1.1.1", descricao: undefined, valor: 10 },
+    ]);
     expect(apropriacoesDe({ st_historico_mov: "x" }, -10)).toEqual([{ valor: -10 }]);
   });
 });
@@ -251,9 +282,17 @@ describe("ferramentas pelo servidor MCP", () => {
 
   it("calcular_fluxo_caixa rejeita período invertido, longo demais ou por dia acima de 93 dias", async () => {
     const fetch = fetchPor(() => []);
-    expect((await chamar(fetch, "calcular_fluxo_caixa", { dataInicio: "2026-12-01", dataFim: "2026-11-01" })).result.isError).toBe(true);
-    expect((await chamar(fetch, "calcular_fluxo_caixa", { dataInicio: "2025-01-01", dataFim: "2026-06-30" })).result.isError).toBe(true);
-    const porDia = await chamar(fetch, "calcular_fluxo_caixa", { dataInicio: "2026-01-01", dataFim: "2026-06-30", agruparPor: "dia" });
+    expect(
+      (await chamar(fetch, "calcular_fluxo_caixa", { dataInicio: "2026-12-01", dataFim: "2026-11-01" })).result.isError,
+    ).toBe(true);
+    expect(
+      (await chamar(fetch, "calcular_fluxo_caixa", { dataInicio: "2025-01-01", dataFim: "2026-06-30" })).result.isError,
+    ).toBe(true);
+    const porDia = await chamar(fetch, "calcular_fluxo_caixa", {
+      dataInicio: "2026-01-01",
+      dataFim: "2026-06-30",
+      agruparPor: "dia",
+    });
     expect(porDia.result.isError).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -262,10 +301,11 @@ describe("ferramentas pelo servidor MCP", () => {
     const fetch = fetchPor((url) => {
       if (url.pathname.endsWith("/planocontas")) {
         const id = url.searchParams.get("id");
-        if (!id) return [
-          { id_planoconta_plc: "1", st_nome_plc: "Plano modelo" },
-          { id_planoconta_plc: "2", st_nome_plc: "Plano da imobiliária" },
-        ];
+        if (!id)
+          return [
+            { id_planoconta_plc: "1", st_nome_plc: "Plano modelo" },
+            { id_planoconta_plc: "2", st_nome_plc: "Plano da imobiliária" },
+          ];
         return id === "2" ? PLANO : [{ st_conta_cont: "9.9", st_descricao_cont: "Outra" }];
       }
       expect(url.pathname).toBe("/v2/financeiro/caixa");
@@ -314,8 +354,19 @@ describe("ferramentas pelo servidor MCP", () => {
         expect(url.searchParams.get("exibirComposicaoDosBoletos")).toBe("1");
         if (status !== "liquidadas" || pagina !== "1") return [];
         return [
-          { id_recebimento_recb: "10", dt_competencia_recb: "11/01/2026", dt_vencimento_recb: "12/05/2026", vl_emitido_recb: "1000.00", vl_total_recb: "1100.00" },
-          { id_recebimento_recb: "11", dt_competencia_recb: "12/01/2026", dt_vencimento_recb: "01/05/2027", vl_emitido_recb: "800.00" },
+          {
+            id_recebimento_recb: "10",
+            dt_competencia_recb: "11/01/2026",
+            dt_vencimento_recb: "12/05/2026",
+            vl_emitido_recb: "1000.00",
+            vl_total_recb: "1100.00",
+          },
+          {
+            id_recebimento_recb: "11",
+            dt_competencia_recb: "12/01/2026",
+            dt_vencimento_recb: "01/05/2027",
+            vl_emitido_recb: "800.00",
+          },
         ];
       }
       expect(p).toBe("/v2/financeiro/despesas");
@@ -323,10 +374,19 @@ describe("ferramentas pelo servidor MCP", () => {
       expect(url.searchParams.get("status")).toBeNull();
       // Página cheia na 1 e repetida na 2 (API que ignorasse a paginação): a busca para sem duplicar.
       const despesas = [
-        { id_contabanco_mov: "20", vl_valor_mov: "-200.00", dt_vencimento_mov: "11/10/2026", fl_status_mov: "1", apropriacoes: [{ st_conta_cont: "2.1.4", vl_valor_mova: "200.00" }] },
+        {
+          id_contabanco_mov: "20",
+          vl_valor_mov: "-200.00",
+          dt_vencimento_mov: "11/10/2026",
+          fl_status_mov: "1",
+          apropriacoes: [{ st_conta_cont: "2.1.4", vl_valor_mova: "200.00" }],
+        },
         { id_contabanco_mov: "21", vl_valor_mov: "-50.00", dt_vencimento_mov: "11/12/2026", fl_status_mov: "0" },
       ];
-      return [...despesas, ...Array.from({ length: 198 }, (_, i) => ({ id_contabanco_mov: String(100 + i), vl_valor_mov: "0" }))];
+      return [
+        ...despesas,
+        ...Array.from({ length: 198 }, (_, i) => ({ id_contabanco_mov: String(100 + i), vl_valor_mov: "0" })),
+      ];
     });
     const { json } = await chamar(fetch, "calcular_dre", {
       dataInicio: "2026-11-01",
@@ -335,7 +395,10 @@ describe("ferramentas pelo servidor MCP", () => {
       nivel: 3,
     });
 
-    expect(json.receitas).toEqual({ total: 1000, contas: [{ descricao: "Sem categoria", valor: 1000, lancamentos: 1 }] });
+    expect(json.receitas).toEqual({
+      total: 1000,
+      contas: [{ descricao: "Sem categoria", valor: 1000, lancamentos: 1 }],
+    });
     expect(json.despesas).toEqual({
       total: 250,
       contas: [
@@ -351,9 +414,17 @@ describe("ferramentas pelo servidor MCP", () => {
 
   it("calcular_dre avisa quando nenhum lançamento tem categoria", async () => {
     const fetch = fetchPor((url) =>
-      url.pathname.endsWith("/planocontas") ? (url.searchParams.get("id") ? PLANO : [{ id_planoconta_plc: "1" }]) : [mov(1, "10.00", "11/03/2026")],
+      url.pathname.endsWith("/planocontas")
+        ? url.searchParams.get("id")
+          ? PLANO
+          : [{ id_planoconta_plc: "1" }]
+        : [mov(1, "10.00", "11/03/2026")],
     );
-    const { json } = await chamar(fetch, "calcular_dre", { dataInicio: "01/11/2026", dataFim: "30/11/2026", idPlano: 1 });
+    const { json } = await chamar(fetch, "calcular_dre", {
+      dataInicio: "01/11/2026",
+      dataFim: "30/11/2026",
+      idPlano: 1,
+    });
     expect(json.observacoes.join(" ")).toMatch(/Nenhum lançamento veio com categoria/);
     // Com idPlano, a lista de planos não é consultada.
     expect(fetch.mock.calls.filter(([u]) => /planocontas(\?|$)/.test(u) && !/id=/.test(u))).toHaveLength(0);

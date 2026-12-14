@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it } from "vitest";
-import {
-  classifyField,
-  isValidCnpj,
-  isValidCpf,
-  MASK,
-  maskDocumentsInText,
-  maskSensitive,
-} from "../src/mask.js";
+import { classifyField, isValidCnpj, isValidCpf, MASK, maskDocumentsInText, maskSensitive } from "../src/mask.js";
 
 // Números gerados apenas para teste (dígitos verificadores válidos, não pertencem a ninguém real conhecido).
 const CPF = "529.982.247-25";
@@ -143,12 +136,14 @@ describe("maskSensitive", () => {
 
 describe("casos de borda da máscara", () => {
   it("ignora __proto__, constructor e prototype sem poluir protótipos", () => {
-    const malicioso = JSON.parse('{"__proto__":{"polluido":true},"constructor":{"prototype":{"x":1}},"prototype":1,"nome":"ok"}');
+    const malicioso = JSON.parse(
+      '{"__proto__":{"polluido":true},"constructor":{"prototype":{"x":1}},"prototype":1,"nome":"ok"}',
+    );
     const out = maskSensitive(malicioso) as Record<string, unknown>;
     expect(out).toEqual({ nome: "ok" });
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
     expect(({} as Record<string, unknown>).polluido).toBeUndefined();
-    expect(Object.prototype.hasOwnProperty.call(out, "__proto__")).toBe(false);
+    expect(Object.hasOwn(out, "__proto__")).toBe(false);
   });
 
   it("ignora essas chaves também em níveis aninhados e dentro de listas", () => {

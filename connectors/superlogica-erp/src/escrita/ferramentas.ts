@@ -15,8 +15,8 @@
  * Não há DELETE.
  */
 
-import { z } from "zod";
 import type { ToolAnnotations, ToolDefinition } from "@mcp-imobiliarias/core/tool.js";
+import { z } from "zod";
 import type { SuperlogicaClient } from "../client.js";
 import { toSuperlogicaDate } from "../tools.js";
 import { Auditoria, resumirCorpo } from "./auditoria.js";
@@ -32,15 +32,16 @@ const data = (desc: string) =>
     .string()
     .regex(/^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/, "Use DD/MM/AAAA ou AAAA-MM-DD")
     .describe(desc);
-const hora = (desc: string) => z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").describe(desc);
+const hora = (desc: string) =>
+  z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM")
+    .describe(desc);
 const codigo = (desc: string, max: number) => z.number().int().min(0).max(max).describe(desc);
 
 /** Campos de confirmação, comuns a todas as ferramentas de escrita. */
 const confirmacao = {
-  confirmar: z
-    .boolean()
-    .optional()
-    .describe("Só após o 'sim' do usuário à prévia."),
+  confirmar: z.boolean().optional().describe("Só após o 'sim' do usuário à prévia."),
   idPrevia: z.string().max(80).optional().describe("Da prévia; exigido com confirmar."),
 };
 
@@ -122,7 +123,10 @@ function lista(data: unknown): unknown[] {
 async function lerManutencao(leitura: SuperlogicaClient, idManutencao: number): Promise<Record<string, unknown>> {
   const resposta = await leitura.get("/manutencoes", { id: idManutencao, pagina: 1, itensPorPagina: 500 });
   const achado = lista(resposta).find(
-    (m) => m !== null && typeof m === "object" && String((m as Record<string, unknown>).id_manutencao_man) === String(idManutencao),
+    (m) =>
+      m !== null &&
+      typeof m === "object" &&
+      String((m as Record<string, unknown>).id_manutencao_man) === String(idManutencao),
   );
   if (!achado) throw new Error(`Manutenção ${idManutencao} não encontrada. Confira o ID com listar_manutencoes.`);
   return achado as Record<string, unknown>;
@@ -132,8 +136,7 @@ const OPERACOES: OperacaoSpec[] = [
   {
     name: "adicionar_historico_contrato",
     title: "Adicionar histórico ao contrato (escrita)",
-    description:
-      "Grava uma anotação no histórico do contrato. Sem CPF, RG ou dados bancários no texto.",
+    description: "Grava uma anotação no histórico do contrato. Sem CPF, RG ou dados bancários no texto.",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/contratos/historico",
@@ -147,8 +150,7 @@ const OPERACOES: OperacaoSpec[] = [
   {
     name: "cadastrar_manutencao",
     title: "Cadastrar chamado de manutenção (escrita)",
-    description:
-      "Abre um chamado de manutenção. Códigos: os de listar_manutencoes (completo=true).",
+    description: "Abre um chamado de manutenção. Códigos: os de listar_manutencoes (completo=true).",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/manutencoes",
@@ -158,7 +160,10 @@ const OPERACOES: OperacaoSpec[] = [
       idImovel: id("id_imovel_imo.").optional(),
       idProprietario: id("id_proprietario_imo.").optional(),
       idInquilino: id("id_locatario_imo.").optional(),
-      solicitante: codigo("Código de quem solicitou (fl_solicitante_man). Padrão: 1, o usado nos chamados existentes.", 9).optional(),
+      solicitante: codigo(
+        "Código de quem solicitou (fl_solicitante_man). Padrão: 1, o usado nos chamados existentes.",
+        9,
+      ).optional(),
       prioridade: codigo("Código da prioridade (fl_prioridade_man), ex.: 1 a 3.", 9).optional(),
       situacao: codigo("Código da situação (fl_situacao_man).", 20).optional(),
       categoria: z.number().int().positive().max(9999).optional().describe("Código da categoria (fl_categoria_man)."),
@@ -195,10 +200,19 @@ const OPERACOES: OperacaoSpec[] = [
     inputShape: {
       idManutencao: id("ID do chamado (id_manutencao_man, de listar_manutencoes)."),
       descricao: texto("Nova descrição, que SUBSTITUI a atual. Prefira acrescentarDescricao.", 4000).optional(),
-      acrescentarDescricao: texto("Linha acrescentada ao fim da descrição atual (ex.: andamento do serviço).", 1000).optional(),
+      acrescentarDescricao: texto(
+        "Linha acrescentada ao fim da descrição atual (ex.: andamento do serviço).",
+        1000,
+      ).optional(),
       prioridade: codigo("Novo código de prioridade (fl_prioridade_man).", 9).optional(),
       situacao: codigo("Novo código de situação (fl_situacao_man).", 20).optional(),
-      categoria: z.number().int().positive().max(9999).optional().describe("Novo código de categoria (fl_categoria_man)."),
+      categoria: z
+        .number()
+        .int()
+        .positive()
+        .max(9999)
+        .optional()
+        .describe("Novo código de categoria (fl_categoria_man)."),
       previsaoEntrega: data("Nova previsão de conclusão.").optional(),
       horaPrevisaoEntrega: hora("Nova hora prevista, HH:MM.").optional(),
       ...confirmacao,
@@ -218,7 +232,10 @@ const OPERACOES: OperacaoSpec[] = [
       const descricaoAtual = String(atual.st_descricao_man ?? "");
       if (a.descricao !== undefined) mudancas.ST_DESCRICAO_MAN = a.descricao;
       if (a.acrescentarDescricao !== undefined) {
-        mudancas.ST_DESCRICAO_MAN = descricaoAtual.trimEnd() === "" ? a.acrescentarDescricao : `${descricaoAtual.trimEnd()}\n${a.acrescentarDescricao}`;
+        mudancas.ST_DESCRICAO_MAN =
+          descricaoAtual.trimEnd() === ""
+            ? a.acrescentarDescricao
+            : `${descricaoAtual.trimEnd()}\n${a.acrescentarDescricao}`;
       }
       for (const k of Object.keys(mudancas)) if (mudancas[k] === undefined) delete mudancas[k];
       if (Object.keys(mudancas).length === 0) {
@@ -271,7 +288,9 @@ function normalizarCampos(campos: Record<string, unknown>): CorpoEscrita {
   const out: CorpoEscrita = {};
   for (const [k, v] of Object.entries(campos)) {
     out[k] = Array.isArray(v)
-      ? v.map((item) => Object.fromEntries(Object.entries(item as Record<string, unknown>).map(([ik, iv]) => [ik, valor(ik, iv)])))
+      ? v.map((item) =>
+          Object.fromEntries(Object.entries(item as Record<string, unknown>).map(([ik, iv]) => [ik, valor(ik, iv)])),
+        )
       : valor(k, v);
   }
   return out;
@@ -283,8 +302,7 @@ function deCatalogo(op: OperacaoCatalogo): OperacaoSpec {
   return {
     name: op.name,
     title: `${op.title} (escrita)`,
-    description:
-      `${aviso}${op.resumo.charAt(0).toUpperCase()}${op.resumo.slice(1)}.`,
+    description: `${aviso}${op.resumo.charAt(0).toUpperCase()}${op.resumo.slice(1)}.`,
     annotations: { readOnlyHint: false, destructiveHint: op.destrutiva, idempotentHint: op.idempotente },
     metodo: op.metodo,
     rota: op.rota,
@@ -292,22 +310,30 @@ function deCatalogo(op: OperacaoCatalogo): OperacaoSpec {
     inputShape: shapeCatalogo(op),
     montar: async (a, ctx) => {
       const validos = camposValidos.safeParse(a.campos);
-      if (!validos.success) throw new Error(`campos inválidos: ${validos.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+      if (!validos.success)
+        throw new Error(
+          `campos inválidos: ${validos.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`,
+        );
       const campos = normalizarCampos(validos.data);
       if (op.campos) {
         const fora = Object.keys(campos).filter((k) => !op.campos!.includes(k));
-        if (fora.length) throw new Error(`Campos não aceitos por ${op.metodo} ${op.rota}: ${fora.join(", ")}. Aceitos: ${op.campos.join(", ")}.`);
+        if (fora.length)
+          throw new Error(
+            `Campos não aceitos por ${op.metodo} ${op.rota}: ${fora.join(", ")}. Aceitos: ${op.campos.join(", ")}.`,
+          );
       }
       let corpo = campos;
       let antes: CorpoEscrita | undefined;
       if (op.mesclar) {
         const id = campos[op.mesclar.campoId];
-        if (id === undefined || !/^\d+$/.test(String(id))) throw new Error(`Informe ${op.mesclar.campoId} (número) em campos.`);
+        if (id === undefined || !/^\d+$/.test(String(id)))
+          throw new Error(`Informe ${op.mesclar.campoId} (número) em campos.`);
         const atual = await lerRegistro(ctx.leitura, op.mesclar.leitura, op.mesclar.campoId.toLowerCase(), String(id));
         const base: CorpoEscrita = {};
         for (const campo of op.campos ?? []) {
           const v = atual[campo.toLowerCase()];
-          if (v !== undefined && v !== null && v !== "" && typeof v !== "object") base[campo] = typeof v === "number" ? v : String(v);
+          if (v !== undefined && v !== null && v !== "" && typeof v !== "object")
+            base[campo] = typeof v === "number" ? v : String(v);
         }
         corpo = { ...base, ...campos };
         antes = {};
@@ -318,16 +344,24 @@ function deCatalogo(op: OperacaoCatalogo): OperacaoSpec {
         if (Object.keys(antes).length === 0) throw new Error("Os valores pedidos já são os atuais: nada para gravar.");
       }
       const faltando = (op.obrigatorios ?? []).filter((k) => corpo[k] === undefined || corpo[k] === "");
-      if (faltando.length) throw new Error(`Faltam campos obrigatórios para ${op.metodo} ${op.rota}: ${faltando.join(", ")}.`);
+      if (faltando.length)
+        throw new Error(`Faltam campos obrigatórios para ${op.metodo} ${op.rota}: ${faltando.join(", ")}.`);
       return { corpo, antes };
     },
   };
 }
 
 /** Lê um registro por ID e confere o ID (algumas rotas ignoram o filtro). */
-async function lerRegistro(leitura: SuperlogicaClient, rota: "/contratos" | "/imoveis" | "/vistorias", campoId: string, id: string) {
+async function lerRegistro(
+  leitura: SuperlogicaClient,
+  rota: "/contratos" | "/imoveis" | "/vistorias",
+  campoId: string,
+  id: string,
+) {
   const resposta = await leitura.get(rota, { id });
-  const achado = lista(resposta).find((r) => r !== null && typeof r === "object" && String((r as Record<string, unknown>)[campoId]) === id);
+  const achado = lista(resposta).find(
+    (r) => r !== null && typeof r === "object" && String((r as Record<string, unknown>)[campoId]) === id,
+  );
   if (!achado) throw new Error(`Registro ${id} não encontrado em ${rota}. Confira o ID com a ferramenta de leitura.`);
   return achado as Record<string, unknown>;
 }
@@ -337,12 +371,16 @@ export function valoresAcimaDoTeto(corpo: CorpoEscrita, teto: number): string[] 
   const acima: string[] = [];
   const conferir = (k: string, v: unknown) => {
     if (!/^(VL_|VALOR$)/i.test(k)) return;
-    const n = typeof v === "number" ? v : Number(String(v).includes(",") ? String(v).replace(/\./g, "").replace(",", ".") : v);
+    const n =
+      typeof v === "number" ? v : Number(String(v).includes(",") ? String(v).replace(/\./g, "").replace(",", ".") : v);
     if (Number.isFinite(n) && Math.abs(n) > teto) acima.push(`${k}=${v}`);
   };
   for (const [k, v] of Object.entries(corpo)) {
-    if (Array.isArray(v)) v.forEach((item) => Object.entries(item).forEach(([ik, iv]) => conferir(ik, iv)));
-    else conferir(k, v);
+    if (Array.isArray(v)) {
+      for (const item of v) {
+        for (const [ik, iv] of Object.entries(item)) conferir(ik, iv);
+      }
+    } else conferir(k, v);
   }
   return acima;
 }
@@ -417,10 +455,17 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
 
       const idPrevia = typeof args.idPrevia === "string" ? args.idPrevia : "";
       try {
-        if (idPrevia === "") throw new ErroPrevia("confirmar=true exige o idPrevia. Gere a prévia primeiro (chame sem confirmar).");
+        if (idPrevia === "")
+          throw new ErroPrevia("confirmar=true exige o idPrevia. Gere a prévia primeiro (chame sem confirmar).");
         previas.consumir(op.name, corpo, idPrevia, operacao);
       } catch (err) {
-        auditoria.registrar({ ...base, evento: "recusada", previa: idPrevia.slice(-8), hashCorpo: hash, motivo: (err as Error).message });
+        auditoria.registrar({
+          ...base,
+          evento: "recusada",
+          previa: idPrevia.slice(-8),
+          hashCorpo: hash,
+          motivo: (err as Error).message,
+        });
         throw err;
       }
 
@@ -431,7 +476,14 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
         resposta = await dep.escrita.enviar(op.metodo, op.rota, corpo);
       } catch (err) {
         const status = (err as { status?: number }).status;
-        registrarSemFalhar(auditoria, { ...base, evento: "falha", previa: idPrevia.slice(-8), hashCorpo: hash, statusHttp: status, motivo: "erro HTTP ou de rede" });
+        registrarSemFalhar(auditoria, {
+          ...base,
+          evento: "falha",
+          previa: idPrevia.slice(-8),
+          hashCorpo: hash,
+          statusHttp: status,
+          motivo: "erro HTTP ou de rede",
+        });
         throw err;
       }
       const problema = erroNoCorpo(resposta);
@@ -442,7 +494,10 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
         hashCorpo: hash,
         ...(problema ? { motivo: "API devolveu status de erro no corpo" } : {}),
       });
-      if (problema) throw new Error(`A Superlógica não aceitou a gravação (${problema}). Nada indica que foi gravado; confira no ERP.`);
+      if (problema)
+        throw new Error(
+          `A Superlógica não aceitou a gravação (${problema}). Nada indica que foi gravado; confira no ERP.`,
+        );
       return { gravado: true, operacao, respostaDaApi: resposta };
     },
   }));

@@ -10,7 +10,7 @@
 
 import type { AuthInfo, OAuthTokenVerifier } from "@modelcontextprotocol/server";
 import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
-import { createRemoteJWKSet, errors as joseErrors, type JWTPayload, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { createRemoteJWKSet, type JWTPayload, type JWTVerifyGetKey, errors as joseErrors, jwtVerify } from "jose";
 import { ConfigError, type Env, httpsUrl } from "./config.js";
 import { defaultFetch, type FetchLike, getJson } from "./http.js";
 
@@ -40,11 +40,16 @@ export function loadOAuthConfig(env: Env): OAuthConfig | undefined {
   const emissorBruto = env.MCP_OAUTH_EMISSOR?.trim();
   if (!emissorBruto) return undefined;
   const publica = env.MCP_URL_PUBLICA?.trim();
-  if (!publica) throw new ConfigError("Com MCP_OAUTH_EMISSOR, defina MCP_URL_PUBLICA (a URL do conector no Claude, terminada em /mcp).");
+  if (!publica)
+    throw new ConfigError(
+      "Com MCP_OAUTH_EMISSOR, defina MCP_URL_PUBLICA (a URL do conector no Claude, terminada em /mcp).",
+    );
   const recurso = new URL(httpsUrl("MCP_URL_PUBLICA", publica, publica));
   const usuarios = lista(env.MCP_OAUTH_USUARIOS).map((u) => u.toLowerCase());
   if (usuarios.length === 0) {
-    throw new ConfigError("Com MCP_OAUTH_EMISSOR, defina MCP_OAUTH_USUARIOS (sub ou e-mail de quem pode usar, separados por vírgula).");
+    throw new ConfigError(
+      "Com MCP_OAUTH_EMISSOR, defina MCP_OAUTH_USUARIOS (sub ou e-mail de quem pode usar, separados por vírgula).",
+    );
   }
   // O issuer é comparado como string exata; a barra final faz parte dele em alguns provedores (ex.: Auth0).
   httpsUrl("MCP_OAUTH_EMISSOR", emissorBruto, emissorBruto);
@@ -60,7 +65,11 @@ export function loadOAuthConfig(env: Env): OAuthConfig | undefined {
 }
 
 /** Descobre o jwks_uri nos metadados do emissor (OpenID Connect, depois RFC 8414). Só GET, sem redirecionamento. */
-export async function descobrirJwks(emissor: string, fetchImpl: FetchLike = defaultFetch, timeoutMs = 10_000): Promise<string> {
+export async function descobrirJwks(
+  emissor: string,
+  fetchImpl: FetchLike = defaultFetch,
+  timeoutMs = 10_000,
+): Promise<string> {
   const base = emissor.replace(/\/+$/, "");
   const opts = { service: "O provedor OAuth", timeoutMs, fetchImpl };
   let ultimoErro: unknown;
@@ -126,7 +135,8 @@ export class VerificadorJwt implements OAuthTokenVerifier {
         requiredClaims: ["exp", "sub"],
       }));
     } catch (err) {
-      if (err instanceof joseErrors.JOSEError) throw new OAuthError(OAuthErrorCode.InvalidToken, "Token inválido ou expirado.");
+      if (err instanceof joseErrors.JOSEError)
+        throw new OAuthError(OAuthErrorCode.InvalidToken, "Token inválido ou expirado.");
       throw err;
     }
     const sub = String(payload.sub).toLowerCase();
@@ -134,7 +144,8 @@ export class VerificadorJwt implements OAuthTokenVerifier {
     if (!this.config.usuarios.includes(sub) && !(email && this.config.usuarios.includes(email))) {
       throw new UsuarioNaoPermitido();
     }
-    const clientId = (payload as { azp?: unknown; client_id?: unknown }).azp ?? (payload as { client_id?: unknown }).client_id;
+    const clientId =
+      (payload as { azp?: unknown; client_id?: unknown }).azp ?? (payload as { client_id?: unknown }).client_id;
     return {
       token,
       clientId: typeof clientId === "string" ? clientId : "",

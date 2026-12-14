@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 import telefone
 from mascara import mascarar_documentos
 

@@ -60,6 +60,8 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | Arquivos | Código novo começa com `SPDX-License-Identifier: AGPL-3.0-only`; Markdown passa no `npm run lint:md` |
 | Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
 
+O estilo é conferido no CI (job `estilo`) e bloqueia o merge: [Biome](https://biomejs.dev) (`biome.json`) em TypeScript e JavaScript, [Ruff](https://docs.astral.sh/ruff/) (`ruff.toml`) em Python e `gofmt` mais `go vet` em Go. Para corrigir localmente, rode `npm run format` (precisa do `ruff` e do Go instalados); para só conferir o TypeScript, `npm run lint`.
+
 ## Testes locais e no CI
 
 | Comando | O que roda |
