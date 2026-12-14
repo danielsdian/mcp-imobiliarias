@@ -1,13 +1,36 @@
 # 🏢 MCP Imobiliárias
 
-[![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Escrita desligada por padrão](https://img.shields.io/badge/escrita-desligada%20por%20padr%C3%A3o-2E7D32)](#-segurança-e-lgpd) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
-<!-- Badge do bestpractices.dev: inserir aqui depois do cadastro em https://www.bestpractices.dev -->
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18159/badge)](https://www.bestpractices.dev/projects/18159) [![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml) [![Node.js 22+](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)](https://nodejs.org) [![MCP](https://img.shields.io/badge/MCP-conectores-6E56CF)](https://modelcontextprotocol.io) [![Escrita desligada por padrão](https://img.shields.io/badge/escrita-desligada%20por%20padr%C3%A3o-2E7D32)](#-segurança-e-lgpd) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE) [![Último commit](https://img.shields.io/github/last-commit/danielsdian/mcp-imobiliarias?color=blue)](https://github.com/danielsdian/mcp-imobiliarias/commits/main)
 
 Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso de **leitura e, com salvaguardas, de escrita** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro), agenda do Google Contatos e WhatsApp.
 
 Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"quais imóveis estão vagos e quanto gastamos com eles?"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
 
-**Links rápidos:** [Conectores](#-conectores) · [Google Contatos](#-por-que-um-conector-próprio-para-o-google-contatos) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
+## 🌎 Overview (English)
+
+**mcp-imobiliarias** is a set of [Model Context Protocol](https://modelcontextprotocol.io) servers that give Claude read access (and opt-in, human-approved write access) to the systems a Brazilian real-estate agency uses: the Superlógica ERP, Google Contacts and WhatsApp. Every response is masked for LGPD (CPF/CNPJ, bank data, secrets) before it reaches the model; writes are off by default and always need a preview, explicit user confirmation and an audit record.
+
+**Quick start:** download a `.mcpb` from [Releases](https://github.com/danielsdian/mcp-imobiliarias/releases) and open it in Claude Desktop, or build from source (Node.js 22+):
+
+```bash
+git clone https://github.com/danielsdian/mcp-imobiliarias.git && cd mcp-imobiliarias
+npm ci && npm run build && npm test
+```
+
+**Get help and contribute:** report bugs or ideas in [Issues](https://github.com/danielsdian/mcp-imobiliarias/issues), send changes via pull request ([CONTRIBUTING.md](CONTRIBUTING.md)), and report vulnerabilities privately ([SECURITY.md](SECURITY.md)). Issues and pull requests are welcome in **Portuguese or English**. Full interface reference (MCP tools, HTTP routes, environment variables): [docs/INTERFACES.md](docs/INTERFACES.md).
+
+**Links rápidos:** [Início rápido](#-início-rápido) · [Conectores](#-conectores) · [Google Contatos](#-por-que-um-conector-próprio-para-o-google-contatos) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
+
+---
+
+## 🚀 Início rápido
+
+1. **Obter:** baixe o `.mcpb` do conector nas [releases](https://github.com/danielsdian/mcp-imobiliarias/releases) e abra no Claude Desktop ([detalhes](#extensão-mcpb-recomendado)), ou clone e compile ([Instalação](#-instalação)).
+2. **Configurar:** preencha as credenciais pedidas (cada README de conector explica como obtê-las). A escrita fica desligada.
+3. **Usar:** pergunte ao Claude, por exemplo, *"quais contratos vencem o reajuste em janeiro?"*.
+4. **Reportar bugs e sugerir melhorias:** [issues](https://github.com/danielsdian/mcp-imobiliarias/issues/new/choose); **contribuir:** [CONTRIBUTING.md](CONTRIBUTING.md); **vulnerabilidades:** em particular, pela [política de segurança](SECURITY.md).
+
+Referência completa das interfaces externas (ferramentas MCP com parâmetros e modo leitura/escrita, saída mascarada, rotas HTTP e variáveis de ambiente): [docs/INTERFACES.md](docs/INTERFACES.md).
 
 ---
 
@@ -90,6 +113,16 @@ Extensões disponíveis: `superlogica-erp`, `google-contatos` e `whatsapp` (esta
 
 Para usar os conectores no claude.ai e no celular, sem instalar nada em cada computador, rode-os em um servidor com Docker, atrás de um proxy com HTTPS. Cada conector tem uma imagem pronta (`ghcr.io/danielsdian/mcp-imobiliarias/<conector>`, amd64 e arm64), publicada a cada merge na `main`, então o servidor só precisa de `docker compose pull`, sem build. Os conectores Node falam Streamable HTTP nativo, sem estado, com login por [OAuth 2.1](DOCKER.md#oauth-21-recomendado) e lista de usuários permitidos. Passo a passo e exemplo de `compose.yaml` em [DOCKER.md](DOCKER.md).
 
+### Verify releases
+
+Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`) e atestado de proveniência Sigstore; as imagens Docker têm SBOM e proveniência do BuildKit.
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias
+gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-imobiliarias
+```
+
 ---
 
 ## 🔒 Segurança e LGPD
@@ -146,7 +179,7 @@ Para criar um conector novo, veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conecto
 ## 🤝 Comunidade, segurança e contribuição
 
 - **Dúvidas e suporte:** veja [SUPPORT.md](.github/SUPPORT.md).
-- **Contribuir:** leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](.github/CODE_OF_CONDUCT.md).
+- **Contribuir:** leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
 - **Segurança:** reporte vulnerabilidades em particular, conforme a [política de segurança](SECURITY.md).
 - **Governança e roadmap:** [GOVERNANCE.md](GOVERNANCE.md) e [ROADMAP.md](ROADMAP.md). Mudanças em [CHANGELOG.md](CHANGELOG.md).
 - **Licença:** [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`). Você pode usar, estudar, modificar e redistribuir o código, inclusive comercialmente, desde que mantenha a mesma licença e publique o código-fonte das suas modificações, **também quando oferecer o software pela rede** (por exemplo, como serviço). Para usar sem essas obrigações, por exemplo num produto fechado, fale com o mantenedor sobre uma licença comercial.

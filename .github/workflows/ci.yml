@@ -32,6 +32,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: docs/INTERFACES.md em dia com as ferramentas
+        run: node scripts/gerar-interfaces.mjs --conferir
 
   mcpb:
     name: extensões .mcpb

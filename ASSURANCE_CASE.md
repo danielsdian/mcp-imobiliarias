@@ -1,6 +1,27 @@
 # Caso de Segurança
 
-Este documento explica por que os conectores Node (`superlogica-erp` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. A escrita tem argumentos próprios nas seções [Escrita no ERP](#escrita-no-erp) e [Google Contatos: escrita opcional](#google-contatos-escrita-opcional).
+Este documento explica por que os conectores Node (`superlogica-erp` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. O WhatsApp tem a seção [WhatsApp](#whatsapp). A escrita tem argumentos próprios nas seções [Escrita no ERP](#escrita-no-erp) e [Google Contatos: escrita opcional](#google-contatos-escrita-opcional).
+
+## Arquitetura, atores e fluxos de dados
+
+| Ator | Papel | Confiança |
+| :---- | :---- | :---- |
+| Usuário da imobiliária | Pergunta ao Claude e aprova cada escrita | Confiável (decide) |
+| Claude (cliente MCP) | Chama as ferramentas | Não confiável: pode ser induzido por texto de terceiros |
+| Servidor MCP (`superlogica-erp`, `google-contatos`, `whatsapp`) | Valida, chama a API em rotas fixas, mascara | Confiável |
+| Provedor OAuth (remoto) | Emite o JWT do usuário | Confiável quanto à assinatura |
+| APIs Superlógica e Google, ponte do WhatsApp | Fonte dos dados | Autenticação confiável; conteúdo não |
+| Mantenedor | Revisa e publica código e imagens | Confiável |
+
+| Fluxo | Caminho | Proteção |
+| :---- | :---- | :---- |
+| Leitura | Claude → MCP (stdio ou HTTPS + OAuth) → GET em rota fixa → máscara → Claude | zod, rotas fixas, máscara LGPD, corte da resposta |
+| Escrita | Claude → prévia (só leitura) → usuário aprova → `confirmar` + `idPrevia` → POST/PUT/PATCH fixo → auditoria | HMAC de uso único, anotações MCP, auditoria |
+| WhatsApp | Ponte grava mensagens no volume local → MCP lê o SQLite só para leitura | Banco montado `ro`, sem envio |
+| Credenciais | Variáveis de ambiente ou cofre do SO (`.mcpb`) → processo do conector | Nunca no repositório, logs ou respostas |
+| Publicação | PR → CI → merge → release → imagens e `.mcpb` com SBOM, `SHA256SUMS.txt` e atestado Sigstore | Revisão, Actions fixadas por SHA |
+
+Detalhes dos componentes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md); interfaces em [docs/INTERFACES.md](docs/INTERFACES.md).
 
 ## Modelo de ameaças
 
@@ -50,6 +71,21 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 | CWE-20: validação de entrada | Esquemas zod com limites em todas as ferramentas |
 | CWE-352 / CWE-345: ação não autorizada pelo usuário | Escrita em duas etapas com `idPrevia` assinado (HMAC), de uso único e com validade |
 | CWE-778: registro insuficiente | Auditoria de toda prévia, tentativa e resultado de escrita; sem registro, sem envio |
+
+## Contramedidas OWASP
+
+| Categoria (OWASP Top 10 2021 / API Security 2023) | Contramedida |
+| :---- | :---- |
+| A01 Controle de acesso / API1, API5 autorização | OAuth com lista de usuários; escrita desligada por padrão e por operação; ids validados |
+| A02 Falhas criptográficas | HTTPS obrigatório para as APIs; JWT assimétrico; HMAC-SHA256 nas prévias; segredos fora do código |
+| A03 Injeção | Rotas fixas, query codificada, zod; SQL parametrizado no WhatsApp |
+| A04 Design inseguro | Leitura e escrita separadas, prévia + confirmação humana, modelo de ameaças acima |
+| A05 Configuração | Padrões seguros (escrita off, máscara on), containers sem root, imagens por digest |
+| A06 Componentes vulneráveis | Dependabot, dependency review, lockfiles com hash, `apt-get`/`apk upgrade` no build |
+| A07 Autenticação / API2 | JWT com emissor, audiência e validade conferidos; limite por minuto (API4) |
+| A08 Integridade | Actions por SHA, SBOM e atestado Sigstore nas releases, DCO |
+| A09 Registro e monitoramento | Auditoria da escrita; logs sem conteúdo nem segredos |
+| A10 SSRF / API7 | Hosts definidos por configuração; nenhuma ferramenta recebe URL |
 
 ## Riscos conhecidos
 
@@ -122,6 +158,8 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 
 ## Revisões
 
+Registro da revisão humana de segurança: cada linha abaixo é revisada e aprovada pelo mantenedor ([@danielsdian](https://github.com/danielsdian)) no PR que a acrescenta; o PR aprovado é o registro.
+
 | Data | Escopo | Resultado |
 | :---- | :---- | :---- |
 | 2026-12-13 | Versão 0.3.0 (três servidores: ERP, CRM, Google Contatos) | Argumentos acima verificados pelos testes automatizados; nenhuma pendência aberta |
@@ -132,3 +170,4 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | 2026-12-14 | WhatsApp: modo local (stdio) e transcrição de áudios | Seção [WhatsApp](#whatsapp): download de áudios opcional com prazo, transcrição sob demanda sem armazenamento; riscos de transcrição externa e de cópia local documentados |
 | 2026-12-14 | Escrita no ERP ampliada a todas as rotas `POST` e `PUT` da especificação (44 operações) | Seção [Escrita no ERP](#escrita-no-erp): cada operação desligada por padrão; financeiras com liberação própria e teto de valor |
 | 2026-12-14 | Servidor HTTP nativo sem estado com OAuth 2.1 e extensões `.mcpb` | [Riscos conhecidos](#riscos-conhecidos): JWT de chave assimétrica com emissor, audiência e lista de usuários; sem emissor, sobe sem autenticação e avisa no log. A `.mcpb` guarda os tokens no cofre do sistema |
+| 2026-12-14 | Alerta CodeQL #19 (emissor OAuth no log), escrita do Google (nome vazio, resposta não JSON, atualização parcial), telefones 0800 e varredura das imagens | Log sem dados de configuração; validações com testes; npm removido da imagem Node, `setuptools` 84 e `apt-get upgrade` no WhatsApp; releases com SBOM, `SHA256SUMS.txt` e atestado Sigstore |
