@@ -5,8 +5,8 @@
  * Em stdio, stdout é o canal do protocolo MCP: logs vão sempre para stderr.
  */
 
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { ConfigError } from "./config.js";
 import { VERSION } from "./server.js";
 

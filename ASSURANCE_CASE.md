@@ -37,7 +37,7 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `perPage` máximo, formatos de data), e respostas grandes são truncadas.
 7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP e o escopo `contacts.readonly` no Google.
 8. **Isolamento entre sistemas.** Cada servidor roda em processo (ou container) próprio e recebe só as credenciais do seu sistema. Um problema num deles não expõe os tokens dos outros.
-9. **Cadeia de suprimentos.** Poucas dependências (`@modelcontextprotocol/sdk`, `zod`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
+9. **Cadeia de suprimentos.** Poucas dependências (`@modelcontextprotocol/server`, `zod`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
 
 ## Fraquezas tratadas (CWE)
 
