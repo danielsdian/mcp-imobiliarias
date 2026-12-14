@@ -55,7 +55,7 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 
 - **Nomes, telefones e e-mails continuam visíveis**, porque são necessários para o trabalho. Quem implanta decide se isso é adequado ao seu caso.
 - **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, descrições de leads). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
-- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Nos conectores Node, o OAuth 2.1 (`MCP_OAUTH_EMISSOR`) exige JWT de chave assimétrica do provedor, com emissor, audiência e validade conferidos, e usuário na lista `MCP_OAUTH_USUARIOS`; `packages/core/test/http-server.test.ts` cobre token ausente, vencido, de outro emissor, para outra URL, adulterado, HS256 e usuário fora da lista. Sem OAuth, e no WhatsApp, o segredo no caminho da URL é uma proteção mínima (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
+- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Nos conectores Node, o OAuth 2.1 (`MCP_OAUTH_EMISSOR`) exige JWT de chave assimétrica do provedor, com emissor, audiência e validade conferidos, e usuário na lista `MCP_OAUTH_USUARIOS`; `packages/core/test/http-server.test.ts` cobre token ausente, vencido, de outro emissor, para outra URL, adulterado, HS256 e usuário fora da lista. Cada usuário tem um limite de chamadas por minuto (`MCP_LIMITE_POR_MINUTO`). O WhatsApp aceita o mesmo OAuth. Sem OAuth, o segredo no caminho da URL é uma proteção mínima (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 
 ## Escrita no ERP
 
@@ -118,7 +118,7 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 - **Termos de Serviço.** O uso de um aparelho conectado não oficial viola os Termos do WhatsApp e pode levar ao banimento do número.
 - **Transcrição.** O áudio vai para o serviço configurado em `-transcricao` (ponte) ou `WA_TRANSCRICAO_URL` (MCP), e o texto feito pela ponte fica guardado como as mensagens. Prefira um serviço na mesma máquina (whisper.cpp); com um serviço de terceiros (OpenAI, Groq), a voz dos clientes sai do seu ambiente, o que precisa de base legal na LGPD.
 - **Modo local.** Em stdio, o MCP roda no computador e lê uma cópia local do banco; proteja essa pasta como o volume da VPS.
-- **Exposição.** O segredo do caminho chega ao contêiner; o log do servidor fica em `WARNING` para não gravá-lo, e o log de acesso do proxy deve ser desligado para essa rota. Restrinja a origem aos IPs da Anthropic.
+- **Exposição.** Prefira OAuth (`MCP_OAUTH_EMISSOR`, `mcp/oauth.py`, testado em `test_oauth.py`): JWT de chave assimétrica do provedor, emissor, audiência e validade conferidos, e só usuários da lista. Sem ele, o segredo do caminho chega ao contêiner; o log do servidor fica em `WARNING` para não gravá-lo, e o log de acesso do proxy deve ser desligado para essa rota. Restrinja a origem aos IPs da Anthropic.
 
 ## Revisões
 
