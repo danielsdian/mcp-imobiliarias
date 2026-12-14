@@ -19,7 +19,28 @@ O mcp-imobiliarias é um projeto pequeno, com um único mantenedor. Este documen
 
 ## Acesso a recursos sensíveis
 
-O repositório não tem segredos: o CI roda sem tokens. Tokens das APIs pertencem a quem implanta o servidor e nunca passam pelo repositório. Só o mantenedor tem acesso de administração e aos relatos privados de vulnerabilidade.
+O repositório não tem segredos: o CI roda sem tokens. Tokens das APIs pertencem a quem implanta o servidor e nunca passam pelo repositório. Quem tem acesso a recursos sensíveis:
+
+| Recurso | Quem tem acesso |
+| :---- | :---- |
+| Administração do repositório e secrets | [@danielsdian](https://github.com/danielsdian) |
+| Merge na `main`, releases e publicação das imagens no GHCR | [@danielsdian](https://github.com/danielsdian) |
+| Relatos privados de vulnerabilidade | [@danielsdian](https://github.com/danielsdian) |
+
+### Permissões elevadas para novos colaboradores
+
+Todo colaborador é **avaliado e aprovado pelo mantenedor antes** de receber permissão elevada: escrita no repositório, administração, acesso a secrets ou poder de publicar (merge, releases, imagens, pacotes). Enviar PRs, abrir issues e comentar não exigem permissão nem avaliação.
+
+**Critérios de avaliação** (todos precisam ser atendidos; a lista é uma proposta e pode mudar por pull request):
+
+1. **Histórico:** contribuições aceitas e de qualidade, em um período que mostre constância (referência: pelo menos 3 PRs mesclados em 60 dias), sem violações do [código de conduta](CODE_OF_CONDUCT.md).
+2. **Identidade verificável:** conta do GitHub com identidade reconhecível e commits assinados (DCO).
+3. **Conta protegida:** autenticação em dois fatores ativa; commits ou tags assinados quando o mantenedor pedir.
+4. **Necessidade concreta:** uma tarefa que só se resolve com a permissão pedida (por exemplo, triagem de issues pede *Triage*; revisar e mesclar pede *Write*).
+5. **Compreensão das regras:** leu e concorda com [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) e as regras invioláveis de [AGENTS.md](AGENTS.md) (leitura e escrita separadas, máscara LGPD, nenhum segredo).
+6. **Menor privilégio:** a concessão começa pelo menor nível que atende à tarefa, vale por prazo definido (revisão a cada 6 meses) e é revogada quando a necessidade termina ou a conta fica inativa por mais de 6 meses.
+
+**Processo:** a pessoa (ou quem a indica) pede em uma issue; o mantenedor confere os critérios na própria issue e decide; se aprovar, registra a concessão (pessoa, nível, data de revisão) neste documento por pull request e só então altera a permissão no GitHub. Acesso a secrets e administração nunca é concedido a quem não passou por todos os critérios, e o mantenedor pode revogar qualquer permissão a qualquer momento.
 
 ## Licença
 
