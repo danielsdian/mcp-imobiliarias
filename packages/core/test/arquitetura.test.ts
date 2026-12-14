@@ -296,4 +296,19 @@ describe("VEX (OpenVEX)", () => {
   it("a release publica o VEX", () => {
     expect(ler(".github/workflows/release.yml")).toContain("dist-mcpb/openvex.json");
   });
+
+  it("a release anexa a proveniência SLSA (.intoto.jsonl) e só publica o rascunho no fim", () => {
+    const wf = ler(".github/workflows/release.yml");
+    expect(wf.match(/\.intoto\.jsonl"/g)?.length).toBe(3);
+    expect(wf.match(/dist-mcpb\/\*\.intoto\.jsonl/g)?.length).toBe(3);
+    for (const c of ["erp", "google", "whatsapp"]) {
+      expect(wf).toMatch(
+        new RegExp(`publicar-${c}:\\n(?:.*\\n)*?    needs: \\[release-please, imagens-${c}, mcpb-${c}\\]`),
+      );
+    }
+    expect(wf).not.toMatch(/gh release create/);
+    const cfg = JSON.parse(ler("release-please-config.json"));
+    expect(cfg.draft).toBe(true);
+    expect(cfg["force-tag-creation"]).toBe(true);
+  });
 });

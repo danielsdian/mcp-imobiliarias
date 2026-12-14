@@ -7,7 +7,14 @@ name: Releases
 #      releases no GitHub, publica as imagens com as tags de versão e `latest` e
 #      anexa a extensão .mcpb do Claude Desktop às releases (no WhatsApp, também a ponte
 #      compilada para cada sistema), com VEX (OpenVEX), SBOM (CycloneDX; no WhatsApp, um do Python e outro da ponte Go), SHA256SUMS.txt e atestado de
-#      proveniência Sigstore (actions/attest-build-provenance).
+#      proveniência Sigstore (actions/attest-build-provenance) e, em formato SLSA, o arquivo
+#      <tag>.intoto.jsonl (o que o OpenSSF Scorecard procura em Signed-Releases).
+#   3. As releases nascem como RASCUNHO (draft + force-tag-creation no release-please-config.json):
+#      cada job anexa seus arquivos ao rascunho e só o último job de cada conector (publicar-*)
+#      publica, depois que imagens e .mcpb deram certo. Assim a release já nasce completa, o que
+#      também serve para releases imutáveis (depois de publicada, não aceita mais arquivos).
+#      Se algum job falhar, o rascunho fica no GitHub e a falha aparece na execução; corrija e
+#      rode de novo, ou publique à mão em Releases.
 # Configuração: release-please-config.json e .release-please-manifest.json.
 
 on:
@@ -120,14 +127,21 @@ jobs:
           cp .openvex.json dist-mcpb/openvex.json
           cd dist-mcpb && sha256sum *.mcpb *-sbom.cdx.json openvex.json > SHA256SUMS.txt
       # Assina (Sigstore) a proveniência de cada arquivo anexado; confira com `gh attestation verify`.
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - id: atestado
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: dist-mcpb/SHA256SUMS.txt
+      # Proveniência SLSA como arquivo da release: o pacote Sigstore (declaração in-toto/SLSA v1
+      # assinada) do atestado acima. Confira com `gh attestation verify <arquivo> --bundle <tag>.intoto.jsonl`.
+      - name: Proveniência SLSA (.intoto.jsonl)
+        env:
+          TAG: ${{ needs.release-please.outputs.erp_tag }}
+        run: cp "${{ steps.atestado.outputs.bundle-path }}" "dist-mcpb/$TAG.intoto.jsonl"
       - name: Anexar à release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.erp_tag }}
-        run: gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt dist-mcpb/*.intoto.jsonl --repo "$GITHUB_REPOSITORY" --clobber
 
   mcpb-google:
     name: extensão .mcpb google-contatos
@@ -155,14 +169,21 @@ jobs:
           cp .openvex.json dist-mcpb/openvex.json
           cd dist-mcpb && sha256sum *.mcpb *-sbom.cdx.json openvex.json > SHA256SUMS.txt
       # Assina (Sigstore) a proveniência de cada arquivo anexado; confira com `gh attestation verify`.
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - id: atestado
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: dist-mcpb/SHA256SUMS.txt
+      # Proveniência SLSA como arquivo da release: o pacote Sigstore (declaração in-toto/SLSA v1
+      # assinada) do atestado acima. Confira com `gh attestation verify <arquivo> --bundle <tag>.intoto.jsonl`.
+      - name: Proveniência SLSA (.intoto.jsonl)
+        env:
+          TAG: ${{ needs.release-please.outputs.google_tag }}
+        run: cp "${{ steps.atestado.outputs.bundle-path }}" "dist-mcpb/$TAG.intoto.jsonl"
       - name: Anexar à release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.google_tag }}
-        run: gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt dist-mcpb/*.intoto.jsonl --repo "$GITHUB_REPOSITORY" --clobber
 
   mcpb-whatsapp:
     name: extensão .mcpb e ponte whatsapp
@@ -205,11 +226,63 @@ jobs:
           # SHA256SUMS.txt lista os binários, os dois SBOMs e o VEX; o atestado cobre tudo que está nele.
           cd dist-mcpb && sha256sum *.mcpb wa-bridge-* *-sbom.cdx.json openvex.json > SHA256SUMS.txt
       # Assina (Sigstore) a proveniência de cada arquivo anexado; confira com `gh attestation verify`.
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - id: atestado
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: dist-mcpb/SHA256SUMS.txt
+      # Proveniência SLSA como arquivo da release: o pacote Sigstore (declaração in-toto/SLSA v1
+      # assinada) do atestado acima. Confira com `gh attestation verify <arquivo> --bundle <tag>.intoto.jsonl`.
+      - name: Proveniência SLSA (.intoto.jsonl)
+        env:
+          TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
+        run: cp "${{ steps.atestado.outputs.bundle-path }}" "dist-mcpb/$TAG.intoto.jsonl"
       - name: Anexar à release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
-        run: gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/wa-bridge-* dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/wa-bridge-* dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt dist-mcpb/*.intoto.jsonl --repo "$GITHUB_REPOSITORY" --clobber
+
+  publicar-erp:
+    name: publicar release superlogica-erp
+    needs: [release-please, imagens-erp, mcpb-erp]
+    if: needs.release-please.outputs.erp == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Só chega aqui se imagens e arquivos (inclusive o .intoto.jsonl) foram anexados.
+      - name: Publicar o rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.erp_tag }}
+        run: gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
+
+  publicar-google:
+    name: publicar release google-contatos
+    needs: [release-please, imagens-google, mcpb-google]
+    if: needs.release-please.outputs.google == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Só chega aqui se imagens e arquivos (inclusive o .intoto.jsonl) foram anexados.
+      - name: Publicar o rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.google_tag }}
+        run: gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
+
+  publicar-whatsapp:
+    name: publicar release whatsapp
+    needs: [release-please, imagens-whatsapp, mcpb-whatsapp]
+    if: needs.release-please.outputs.whatsapp == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Só chega aqui se imagens e arquivos (inclusive o .intoto.jsonl) foram anexados.
+      - name: Publicar o rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
+        run: gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
