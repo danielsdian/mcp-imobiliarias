@@ -5,6 +5,7 @@
       "Bash(npm test *)",
       "Bash(npm run typecheck *)",
       "Bash(npm run build *)",
+      "Bash(npm run check *)",
       "Bash(npx vitest *)",
       "Bash(npx -y markdownlint-cli2 *)",
       "WebFetch(domain:modelcontextprotocol.io)",
@@ -17,7 +18,14 @@
       "Bash(python -m pytest *)",
       "Bash(python3 -m pytest *)",
       "WebFetch(domain:py.sdk.modelcontextprotocol.io)",
-      "WebFetch(domain:pkg.go.dev)"
+      "WebFetch(domain:pkg.go.dev)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git switch *)",
+      "Bash(git checkout -b *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -27,10 +35,31 @@
     "deny": [
       "Read(./.env)",
       "Read(./**/.env)",
+      "Read(**/.env*)",
       "Read(**/claude_desktop_config.json)",
+      "Read(**/package-lock.json)",
+      "Read(**/go.sum)",
+      "Read(**/requirements*.txt)",
+      "Read(**/dist/**)",
+      "Read(**/*.db*)",
+      "Read(**/*.sqlite*)",
+      "Read(**/session/**)",
       "Edit(/connectors/whatsapp/mcp/requirements.txt)",
       "Edit(/connectors/whatsapp/mcp/requirements-dev.txt)",
       "Edit(/**/package-lock.json)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let f='';try{f=JSON.parse(d).tool_input.file_path||''}catch(e){}if(f.endsWith('.md')){require('child_process').spawnSync('npx',['--no-install','markdownlint-cli2',f],{stdio:'inherit',shell:process.platform==='win32'})}})\""
+          }
+        ]
+      }
     ]
   }
 }

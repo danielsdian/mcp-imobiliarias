@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { createMcpServer, formatResult, makeHandler, VERSION } from "../src/server.js";
+import type { ToolDefinition } from "../src/tool.js";
+
+const CONFIG = { timeoutMs: 1000, maxResponseChars: 200, maskSensitive: true };
+const CPF = "529.982.247-25";
+
+const eco: ToolDefinition = {
+  name: "eco",
+  title: "Eco",
+  description: "Devolve o que recebe.",
+  inputShape: { texto: z.string().describe("Texto.") },
+  run: async (a) => ({ texto: a.texto, st_cpf_pes: CPF, vazio: null }),
+};
+
+describe("formatResult", () => {
+  it("mascara antes de truncar e avisa quando trunca", () => {
+    const grande = Array.from({ length: 100 }, (_, i) => ({ id_x: i, st_cpf_pes: CPF }));
+    const texto = formatResult(grande, CONFIG);
+    expect(texto).not.toContain(CPF);
+    expect(texto).toMatch(/Resposta truncada em 200 caracteres: \d+ de 100 registros/);
+  });
+
+  it("não trunca respostas pequenas e respeita MCP_MASK_SENSITIVE=false", () => {
+    expect(formatResult({ a: 1 }, CONFIG)).toBe('{"a":1}');
+    expect(formatResult({ st_cpf_pes: CPF }, { ...CONFIG, maskSensitive: false })).toContain(CPF);
+  });
+});
+
+describe("makeHandler", () => {
+  it("devolve o resultado mascarado", async () => {
+    const r = await makeHandler(eco, CONFIG)({ texto: "oi" });
+    expect(r.isError).toBeUndefined();
+    expect((r.content[0] as { text: string }).text).not.toContain(CPF);
+  });
+
+  it("erros viram isError e não vazam CPF nem quebram o servidor", async () => {
+    const falha: ToolDefinition = { ...eco, run: async () => { throw new Error(`falhou para ${CPF}`); } };
+    const r = await makeHandler(falha, CONFIG)({});
+    expect(r.isError).toBe(true);
+    expect((r.content[0] as { text: string }).text).not.toContain(CPF);
+  });
+
+  it("aceita argumentos ausentes", async () => {
+    const r = await makeHandler(eco, CONFIG)(undefined as never);
+    expect(r.isError).toBeUndefined();
+  });
+});
+
+describe("createMcpServer", () => {
+  it("registra ferramentas somente leitura por padrão e respeita annotations próprias", async () => {
+    const escreve: ToolDefinition = {
+      ...eco,
+      name: "grava",
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    };
+    const server = createMcpServer({ name: "teste", instructions: "x", tools: [eco, escreve] }, CONFIG);
+    const client = new Client({ name: "cliente", version: "0" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), client.connect(b)]);
+
+    const { tools } = await client.listTools();
+    const porNome = Object.fromEntries(tools.map((t) => [t.name, t]));
+    expect(porNome.eco.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: true });
+    expect(porNome.grava.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+
+    const r = await client.callTool({ name: "eco", arguments: { texto: "oi" } });
+    expect(JSON.stringify(r)).not.toContain(CPF);
+    await client.close();
+  });
+
+  it("expõe a versão", () => {
+    expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+});

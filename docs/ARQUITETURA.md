@@ -32,7 +32,7 @@ Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. 
 | Credenciais e permissões diferentes por sistema | Cada servidor recebe só os próprios tokens; um vazamento ou erro fica restrito a um sistema |
 | Ligar e desligar por sistema | No Claude, cada servidor aparece e é habilitado separadamente |
 | Escrita isolada por conector | Cada conector liga a própria escrita com variável e token próprios; um problema na escrita de um sistema não afeta os outros |
-| Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre 21 |
+| Menos ferramentas por servidor | O modelo escolhe melhor entre 10 ferramentas do que entre as mais de 30 de leitura do ERP |
 
 ### Economia de tokens
 
@@ -72,7 +72,7 @@ claude.ai / Claude Desktop / celular
   Proxy reverso (TLS, domínio próprio, controle de acesso)
         │  http://<container>:8080/mcp
         ▼
-  superlogica-erp │ whatsapp   (um container cada)
+  superlogica-erp │ google-contatos │ whatsapp   (um container cada)
         │  HTTPS GET
         ▼
   APIs

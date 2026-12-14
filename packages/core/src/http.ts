@@ -20,6 +20,18 @@ export class ApiError extends Error {
   }
 }
 
+/** Parâmetros de URL que carregam credenciais e nunca devem aparecer em mensagens de erro. */
+const SENSITIVE_PARAMS = ["access_token", "app_token", "token", "secret", "key"];
+const SENSITIVE_PARAM_PATTERN = new RegExp(
+  `([?&;\\s"'(]|^)(${SENSITIVE_PARAMS.join("|")})=[^&\\s"')]*`,
+  "gi",
+);
+
+/** Troca o valor de parâmetros sensíveis (access_token=..., key=...) por [OCULTO]. */
+export function redactSecrets(text: string): string {
+  return text.replace(SENSITIVE_PARAM_PATTERN, (_m, sep: string, name: string) => `${sep}${name}=[OCULTO]`);
+}
+
 export const defaultFetch: FetchLike = (input, init) => fetch(input, init);
 
 export function buildQuery(params: QueryParams): string {
@@ -59,6 +71,8 @@ export async function getJson(
   try {
     response = await opts.fetchImpl(url, {
       method: "GET",
+      // Nunca segue redirecionamento: evitaria SSRF e o reenvio dos headers de autenticação.
+      redirect: "error",
       headers: { Accept: "application/json", ...headers },
       signal: controller.signal,
     });
@@ -68,7 +82,7 @@ export async function getJson(
         `${opts.service} não respondeu em ${opts.timeoutMs} ms. Tente novamente ou filtre a consulta.`,
       );
     }
-    throw new ApiError(`Falha de rede ao consultar ${opts.service}: ${(err as Error).message}`);
+    throw new ApiError(`Falha de rede ao consultar ${opts.service}: ${redactSecrets((err as Error).message)}`);
   } finally {
     clearTimeout(timer);
   }
@@ -81,7 +95,7 @@ export async function getJson(
         ? " Verifique o token e as permissões do usuário que o gerou."
         : "";
     throw new ApiError(
-      `${opts.service} respondeu HTTP ${response.status}.${hint} Detalhe: ${body.slice(0, 300)}`,
+      `${opts.service} respondeu HTTP ${response.status}.${hint} Detalhe: ${redactSecrets(body.slice(0, 300))}`,
       response.status,
     );
   }

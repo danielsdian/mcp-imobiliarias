@@ -69,4 +69,4 @@ Detalhes no [README do conector](connectors/superlogica-erp/README.md#-escrita-o
 
 ## LGPD
 
-Os conectores não armazenam dados das fontes (a auditoria opcional da escrita guarda só IDs, códigos e hashes, sem texto livre); ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet.
+Os conectores não armazenam dados das fontes (a auditoria opcional da escrita guarda só IDs, códigos e hashes, sem texto livre); ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet. O `google-contatos` lê a agenda inteira (escopo `contacts.readonly`), e o refresh token dá acesso de leitura a todos os contatos, por isso deve ser tratado como senha. A ponte do WhatsApp guarda localmente a sessão e as mensagens, como descrito no [caso de segurança](ASSURANCE_CASE.md#whatsapp).

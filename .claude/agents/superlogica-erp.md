@@ -1,4 +1,5 @@
 ---
+model: sonnet
 name: superlogica-erp
 description: Especialista no conector do ERP Superlógica (connectors/superlogica-erp). Use para criar ou ajustar ferramentas, rotas, parâmetros e testes do ERP e da API Financeiro.
 tools: Read, Grep, Glob, Edit, Write, Bash

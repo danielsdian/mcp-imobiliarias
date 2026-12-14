@@ -140,3 +140,56 @@ describe("maskSensitive", () => {
     expect(maskSensitive({ st_cpf_pes: null, st_conta_pes: "" })).toEqual({ st_cpf_pes: null, st_conta_pes: "" });
   });
 });
+
+describe("casos de borda da máscara", () => {
+  it("ignora __proto__, constructor e prototype sem poluir protótipos", () => {
+    const malicioso = JSON.parse('{"__proto__":{"polluido":true},"constructor":{"prototype":{"x":1}},"prototype":1,"nome":"ok"}');
+    const out = maskSensitive(malicioso) as Record<string, unknown>;
+    expect(out).toEqual({ nome: "ok" });
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).polluido).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(out, "__proto__")).toBe(false);
+  });
+
+  it("ignora essas chaves também em níveis aninhados e dentro de listas", () => {
+    const dado = JSON.parse('{"a":[{"__proto__":{"p":1},"id_x":1}],"b":{"c":{"constructor":"x","d":2}}}');
+    expect(maskSensitive(dado)).toEqual({ a: [{ id_x: 1 }], b: { c: { d: 2 } } });
+  });
+
+  it("classifica chaves em caixa mista e com acento", () => {
+    expect(classifyField("ST_CPF_PES")).toBe("document");
+    expect(classifyField("contaCorrente")).toBe("bank");
+    expect(classifyField("AgênciaBanco")).toBe("bank");
+    expect(classifyField("Senha")).toBe("secret");
+    expect(classifyField("ApiKey")).toBe("secret");
+  });
+
+  it("mascara objetos aninhados herdando o tipo do campo pai", () => {
+    const out = maskSensitive({ dados: { conta: { numero: "123456789", banco: { agencia: "0001" } } } }) as {
+      dados: { conta: { numero: string; banco: { agencia: string } } };
+    };
+    expect(out.dados.conta.numero).toBe("****89");
+    expect(out.dados.conta.banco.agencia).toBe(MASK);
+  });
+
+  it.each(["id_conta_cb", "fl_cpf", "dt_cnpj", "vl_conta", "ID_CONTA_CB"])(
+    "prefixo protegido %s não é mascarado, mesmo com valor de 11 dígitos",
+    (chave) => {
+      const out = maskSensitive({ [chave]: 12345678901 }) as Record<string, unknown>;
+      expect(out[chave]).toBe(12345678901);
+      const texto = maskSensitive({ [chave]: "12345678901" }) as Record<string, unknown>;
+      // 12345678901 não é um CPF válido: o conteúdo também passa intacto.
+      expect(texto[chave]).toBe("12345678901");
+    },
+  );
+
+  it("campo de documento numérico com 11 dígitos é mascarado como CPF", () => {
+    const out = maskSensitive({ st_cpf_pes: 52998224725 }) as Record<string, unknown>;
+    expect(out.st_cpf_pes).toBe("***.982.247-**");
+  });
+
+  it("não vaza o segredo em campo numérico nem em objeto dentro de campo secreto", () => {
+    expect(maskSensitive({ token: 123456 })).toEqual({ token: MASK });
+    expect(maskSensitive({ senha: { atual: "x", nova: "y" } })).toEqual({ senha: { atual: MASK, nova: MASK } });
+  });
+});

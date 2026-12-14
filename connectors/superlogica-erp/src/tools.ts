@@ -490,7 +490,7 @@ export const SUPERLOGICA_TOOLS: SuperlogicaToolSpec[] = [
   {
     name: "listar_lancamentos_iptu",
     title: "Listar lançamentos de IPTU",
-    description: "Lançamentos de IPTU.",
+    description: "Lançamentos de IPTU da imobiliária.",
     path: "/imoveis/lancamentosiptu",
     inputShape: { ...pagination },
   },

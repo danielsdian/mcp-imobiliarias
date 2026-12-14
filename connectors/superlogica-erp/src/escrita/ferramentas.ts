@@ -400,7 +400,7 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
       const hash = hashCorpo(corpo);
 
       if (args.confirmar !== true) {
-        const { idPrevia, expiraEm } = previas.emitir(op.name, corpo);
+        const { idPrevia, expiraEm } = previas.emitir(op.name, corpo, operacao);
         auditoria.registrar({ ...base, evento: "previa", previa: idPrevia.slice(-8), campos, hashCorpo: hash });
         return {
           previa: true,
@@ -418,7 +418,7 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
       const idPrevia = typeof args.idPrevia === "string" ? args.idPrevia : "";
       try {
         if (idPrevia === "") throw new ErroPrevia("confirmar=true exige o idPrevia. Gere a prévia primeiro (chame sem confirmar).");
-        previas.consumir(op.name, corpo, idPrevia);
+        previas.consumir(op.name, corpo, idPrevia, operacao);
       } catch (err) {
         auditoria.registrar({ ...base, evento: "recusada", previa: idPrevia.slice(-8), hashCorpo: hash, motivo: (err as Error).message });
         throw err;

@@ -102,4 +102,4 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 
 ## Código de conduta
 
-Este projeto segue o [Código de Conduta](CODE_OF_CONDUCT.md). Ao participar, você concorda em mantê-lo.
+Este projeto segue o [Código de Conduta](.github/CODE_OF_CONDUCT.md). Ao participar, você concorda em mantê-lo.

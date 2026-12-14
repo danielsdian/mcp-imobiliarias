@@ -1,0 +1,42 @@
+version = 1
+SPDX-PackageName = "mcp-imobiliarias"
+SPDX-PackageSupplier = "Daniel Sterzeck Dian"
+SPDX-PackageDownloadLocation = "https://github.com/danielsdian/mcp-imobiliarias"
+
+# Código-fonte (.ts, .py, .go, .sh) traz o cabeçalho SPDX em cada arquivo.
+# Este bloco cobre o que não tem cabeçalho: documentação, configuração, lockfiles e fixtures.
+
+[[annotations]]
+path = [
+  "**.md",
+  "**.yml",
+  "**.yaml",
+  "**.json",
+  "**.jsonc",
+  "**.toml",
+  "**.txt",
+  "**.in",
+  "**.gitignore",
+  "**.dockerignore",
+  "**.gitattributes",
+  "**.editorconfig",
+  "**/Dockerfile",
+  "**/*.Dockerfile",
+  "**/.gitignore",
+  "**/.dockerignore",
+  "**/.geminiignore",
+  "**/go.sum",
+  "**/package-lock.json",
+  "**/requirements*.txt",
+  "**/CLAUDE.md",
+  ".well-known/security.txt",
+  ".env.example",
+  ".vscode/**",
+  ".claude/**",
+  ".gemini/**",
+  ".github/**",
+  "LICENSE",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Daniel Sterzeck Dian e colaboradores"
+SPDX-License-Identifier = "AGPL-3.0-only"
