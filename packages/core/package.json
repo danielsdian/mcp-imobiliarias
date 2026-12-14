@@ -1,6 +1,6 @@
 {
   "name": "@mcp-imobiliarias/core",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Núcleo comum dos conectores TypeScript: HTTP de leitura, máscara LGPD, configuração e fábrica de servidor MCP",
   "type": "module",
   "private": true,

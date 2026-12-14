@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "superlogica-erp",
   "display_name": "Superlógica Imobiliárias (ERP)",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "description": "ERP Superlógica Imobiliárias e API Financeiro: contratos, imóveis, cobranças, repasses, pessoas, caixa, DRE. Escrita desligada por padrão.",
   "author": {
     "name": "Colaboradores do mcp-imobiliarias",
