@@ -99,7 +99,7 @@ describe("escrita HTTP só em escrita/", () => {
 });
 
 describe("hardening dos Dockerfiles", () => {
-  const DOCKERFILES = ["docker/node.Dockerfile", "connectors/whatsapp/bridge/Dockerfile", "connectors/whatsapp/mcp/Dockerfile"];
+  const DOCKERFILES = ["docker/node.Dockerfile", "connectors/whatsapp/bridge/Dockerfile", "connectors/whatsapp/mcp/Dockerfile", "docker/whisper.Dockerfile"];
   const instrucoes = (f: string) =>
     ler(f)
       .replace(/\\\n/g, " ")
