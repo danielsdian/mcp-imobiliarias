@@ -18,6 +18,7 @@
     "clean": "tsc -b --clean",
     "typecheck": "tsc -b && tsc -p tsconfig.test.json",
     "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=packages/*/src/** --coverage.include=connectors/*/src/** --coverage.reporter=json-summary --coverage.reporter=text-summary",
     "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
     "mcpb": "node scripts/empacotar-mcpb.mjs",
     "google:auth": "node connectors/google-contatos/dist/auth.js",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
