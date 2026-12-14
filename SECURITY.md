@@ -81,7 +81,7 @@ O documento começa vazio (`"statements": []`): nenhuma vulnerabilidade foi decl
 - **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos de contratos e manutenções. No Google, o escopo é `contacts.readonly` (ou `contacts`, só se for ligar a escrita).
 - **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano. No Google, revogue em <https://myaccount.google.com/permissions>.
 - **Credenciais do projeto:** o secret `RELEASE_PLEASE_TOKEN` é *fine-grained*, só deste repositório, com validade de no máximo um ano; é renovado antes de expirar e revogado na hora se houver suspeita. Publicação de imagens e atestados usa o `GITHUB_TOKEN` efêmero e OIDC (sem chaves guardadas). Só o mantenedor administra secrets.
-- **Repositório:** o CI não usa segredos. Ative o *secret scanning* com *push protection* nas configurações do GitHub.
+- **Repositório:** o único secret do CI é o `RELEASE_PLEASE_TOKEN` (acima); o restante usa o `GITHUB_TOKEN` efêmero e OIDC. Ative o *secret scanning* com *push protection* nas configurações do GitHub.
 
 ## Escrita no ERP
 

@@ -124,7 +124,7 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 
 ## Governança e mantenedores
 
-O projeto tem um **mantenedor único**, [@danielsdian](https://github.com/danielsdian), que decide a direção, revisa e faz o merge de todo PR, trata os relatos de segurança e é o único com acesso a recursos sensíveis (administração do repositório, secrets, relatos privados e publicação no GHCR). Contribuidores enviam issues e PRs; assistentes de IA trabalham sob direção humana e nunca fazem merge. Papéis, decisões e continuidade: [GOVERNANCE.md](GOVERNANCE.md).
+O projeto tem um **mantenedor único**, [@danielsdian](https://github.com/danielsdian), que decide a direção, revisa e faz o merge de todo PR, trata os relatos de segurança e é, no dia a dia, o único com acesso a recursos sensíveis (administração do repositório, secrets, relatos privados e publicação no GHCR). Uma pessoa de confiança tem um arranjo de continuidade para o caso de o mantenedor ficar indisponível; ela não revisa PRs. Contribuidores enviam issues e PRs; assistentes de IA trabalham sob direção humana e nunca fazem merge. Papéis, decisões e continuidade: [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Reportar bugs e sugerir melhorias
 
