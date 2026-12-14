@@ -12,7 +12,7 @@ Obrigado pelo interesse em contribuir com o **mcp-imobiliarias**! Correções, n
 
 O projeto é distribuído sob a [GNU AGPL-3.0](LICENSE) e o mantenedor pode oferecer, em paralelo, licenças comerciais (licenciamento duplo). Por isso:
 
-- **Sign-off (DCO) obrigatório:** cada commit precisa da linha `Signed-off-by: Seu Nome <email>` (use `git commit -s`; no editor web do GitHub ela é adicionada automaticamente). Com ela você declara, nos termos do [Developer Certificate of Origin](https://developercertificate.org/), que tem o direito de enviar o código sob a licença do projeto.
+- **Sign-off (DCO) obrigatório:** cada commit precisa da linha `Signed-off-by: Seu Nome <email>` (use `git commit -s`; no editor web do GitHub ela é adicionada automaticamente). Com ela você declara, nos termos do [Developer Certificate of Origin](https://developercertificate.org/), que tem o direito de enviar o código sob a licença do projeto. O CI (`scripts/conferir-dco.sh`) recusa PR com commit sem sign-off do autor ou de quem commitou; commits de bots e o PR de release do release-please são isentos. **Assistentes de IA não assinam o DCO:** a declaração é de uma pessoa, e um `Signed-off-by` em nome de uma IA não vale. Se uma IA ajudou, quem revisou e envia o PR assina (`git rebase --signoff main`).
 - **CLA para contribuições relevantes:** como o sign-off não autoriza relicenciar o código, contribuições além de correções pequenas podem exigir a assinatura de um acordo de licença de contribuidor (CLA), que permite ao mantenedor incluir o código também nas versões com licença comercial. O mantenedor avisa no PR quando for o caso.
 - Arquivos de código começam com `// SPDX-License-Identifier: AGPL-3.0-only`. Mantenha esse cabeçalho em arquivos novos.
 
@@ -69,9 +69,9 @@ O estilo é conferido no CI e bloqueia o merge: [Biome](https://biomejs.dev) (`b
 | `npm run check` | Typecheck, Biome, Vitest (núcleo e conectores Node, com `fetch` simulado), lint de Markdown e conferência de [`docs/INTERFACES.md`](docs/INTERFACES.md) |
 | `npm run test:core`, `test:erp`, `test:google` | Testes de um pacote |
 | `python -m pytest -q` em `connectors/whatsapp/mcp` | MCP do WhatsApp |
-| `go vet ./... && go test ./...` em `connectors/whatsapp/bridge` | Ponte do WhatsApp |
+| `go vet ./... && go test -race ./...` em `connectors/whatsapp/bridge` | Ponte do WhatsApp (o CI também roda 30 s de fuzzing) |
 
-O CI ([`ci.yml`](.github/workflows/ci.yml)) roda o mesmo em todo PR (Node 22, 24 e 26), mais o build das extensões `.mcpb` e das imagens. **Interpretar:** um job vermelho bloqueia o merge; abra o job e procure a primeira linha `FAIL` (Vitest), `FAILED` (pytest) ou `--- FAIL` (Go), que mostra o teste e o valor esperado. O teste de arquitetura (`packages/core/test/arquitetura.test.ts`) falha com a lista de arquivos que quebram uma regra (SPDX, isolamento, Dockerfiles, segredos).
+O CI ([`ci.yml`](.github/workflows/ci.yml)) roda o mesmo em todo PR (Node 22, 24 e 26), mais a conferência de DCO, o build das extensões `.mcpb` e das imagens. **Interpretar:** um job vermelho bloqueia o merge; abra o job e procure a primeira linha `FAIL` (Vitest), `FAILED` (pytest) ou `--- FAIL` (Go), que mostra o teste e o valor esperado. O teste de arquitetura (`packages/core/test/arquitetura.test.ts`) falha com a lista de arquivos que quebram uma regra (SPDX, isolamento, Dockerfiles, segredos).
 
 ## Primeiras contribuições
 

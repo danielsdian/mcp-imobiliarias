@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 name: CI
 
 on:
@@ -34,6 +36,22 @@ jobs:
       - run: npm run build
       - name: docs/INTERFACES.md em dia com as ferramentas
         run: node scripts/gerar-interfaces.mjs --conferir
+
+  # Declaração de origem (DCO): cada commit de pessoa precisa do Signed-off-by do autor.
+  # PRs de release (release-please) e commits de bots são isentos.
+  dco:
+    name: DCO
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: scripts/conferir-dco.sh "$BASE_SHA" "$HEAD_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
   mcpb:
     name: extensões .mcpb
@@ -72,7 +90,10 @@ jobs:
           go-version-file: connectors/whatsapp/bridge/go.mod
           cache-dependency-path: connectors/whatsapp/bridge/go.sum
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -race ./...
+      # Fuzzing curto da leitura de mensagens; o corpus de falhas fica em testdata/fuzz.
+      - name: Fuzz (30 s)
+        run: go test -run '^$' -fuzz FuzzDescribe -fuzztime 30s .
       # Binários anexados à release, para rodar a ponte junto da extensão .mcpb.
       - name: Compilar para cada sistema
         run: |

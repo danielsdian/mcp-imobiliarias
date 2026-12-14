@@ -15,8 +15,21 @@
         "required_status_checks": [
           { "context": "test (22)", "integration_id": 15368 },
           { "context": "test (24)", "integration_id": 15368 },
+          { "context": "test (26)", "integration_id": 15368 },
+          { "context": "extensões .mcpb", "integration_id": 15368 },
+          { "context": "whatsapp (ponte Go)", "integration_id": 15368 },
+          { "context": "whatsapp (MCP Python)", "integration_id": 15368 },
+          { "context": "DCO", "integration_id": 15368 },
           { "context": "markdown", "integration_id": 15368 },
           { "context": "Dependency review", "integration_id": 15368 }
+        ]
+      }
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          { "tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "high_or_higher" }
         ]
       }
     },

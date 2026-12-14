@@ -115,13 +115,19 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ### Verify releases
 
-Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`) e atestado de proveniência Sigstore; as imagens Docker têm SBOM e proveniência do BuildKit.
+Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`) e atestado de proveniência Sigstore; as imagens Docker têm SBOM e proveniência do BuildKit e, desde que o atestado foi adicionado ao `docker.yml`, atestado de proveniência Sigstore (as publicadas antes disso não têm).
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
-gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias
-gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-imobiliarias
+# Arquivos da release: assinados pelo release.yml
+gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias \
+  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
+# Imagens: assinadas pelo docker.yml (que o release.yml chama)
+gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-imobiliarias \
+  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml
 ```
+
+O `--signer-workflow` confere qual workflow assinou: um atestado de outro workflow do mesmo repositório não passa. A ponte Go tem o próprio SBOM (`whatsapp-bridge-sbom.cdx.json`, gerado com `cyclonedx-gomod`).
 
 ---
 

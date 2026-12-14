@@ -1,12 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 name: Releases
 
 # Versionamento por conector com o release-please (modo monorepo):
 #   1. A cada push na main, mantém aberto um PR de release com as próximas versões
 #      (calculadas pelos Conventional Commits) e os CHANGELOGs de cada conector.
 #   2. Ao fazer merge desse PR, cria as tags (ex.: superlogica-erp-v0.5.0) e as
-#      releases no GitHub, publica as imagens com as tags de versão e `latest` e
+#      releases no GitHub, publica as imagens (com atestado de proveniência Sigstore) com as tags de versão e `latest` e
 #      anexa a extensão .mcpb do Claude Desktop às releases (no WhatsApp, também a ponte
-#      compilada para cada sistema), com SBOM (CycloneDX), SHA256SUMS.txt e atestado de
+#      compilada para cada sistema), com SBOM (CycloneDX, inclusive o da ponte Go), SHA256SUMS.txt e atestado de
 #      proveniência Sigstore (actions/attest-build-provenance).
 # Configuração: release-please-config.json e .release-please-manifest.json.
 
@@ -56,6 +58,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/docker.yml
     with:
       alvo: superlogica-erp
@@ -69,6 +73,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/docker.yml
     with:
       alvo: google-contatos
@@ -82,6 +88,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/docker.yml
     with:
       alvo: whatsapp
@@ -191,6 +199,8 @@ jobs:
       - name: SBOM e SHA256SUMS
         run: |
           uv export --directory dist-mcpb/whatsapp/server --format cyclonedx1.5 --frozen --no-dev --quiet > dist-mcpb/whatsapp-sbom.cdx.json
+          # SBOM da ponte Go (módulos compilados), na versão fixa do cyclonedx-gomod.
+          (cd connectors/whatsapp/bridge && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -licenses -json -output ../../../dist-mcpb/whatsapp-bridge-sbom.cdx.json .)
           cd dist-mcpb && sha256sum *.mcpb wa-bridge-* *-sbom.cdx.json > SHA256SUMS.txt
       # Assina (Sigstore) a proveniência de cada arquivo anexado; confira com `gh attestation verify`.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

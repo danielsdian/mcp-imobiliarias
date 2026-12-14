@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 name: Dependency Review
 
 # Bloqueia PRs que adicionem uma dependência (pacote npm ou GitHub Action) com
@@ -23,3 +25,8 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
+          # Só licenças compatíveis com a AGPL-3.0-only (permissivas e copyleft fraco/compatível).
+          allow-licenses: >-
+            AGPL-3.0-only, AGPL-3.0-or-later, GPL-3.0-only, GPL-3.0-or-later, LGPL-3.0-only, LGPL-3.0-or-later,
+            LGPL-2.1-only, LGPL-2.1-or-later, MPL-2.0, Apache-2.0, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause,
+            ISC, 0BSD, Unlicense, CC0-1.0, BlueOak-1.0.0, Python-2.0, Zlib, PSF-2.0, CC-BY-4.0
