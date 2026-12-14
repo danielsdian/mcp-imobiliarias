@@ -216,6 +216,8 @@ Os nomes antigos `SUPERLOGICA_TIMEOUT_MS`, `SUPERLOGICA_MAX_RESPONSE_CHARS` e `S
 
 ## 💻 Claude Desktop
 
+Mais simples: instale a extensão `superlogica-erp-<versão>.mcpb` das [releases](https://github.com/danielsdian/mcp-imobiliarias/releases) (dois cliques). Os campos do formulário são as variáveis acima, e os tokens ficam no cofre do sistema. Ou configure à mão:
+
 ```json
 {
   "mcpServers": {

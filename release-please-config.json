@@ -22,12 +22,14 @@
     "connectors/superlogica-erp": {
       "release-type": "node",
       "component": "superlogica-erp",
+      "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
       "package-name": "@mcp-imobiliarias/superlogica-erp",
       "additional-paths": ["packages/core", "docker"]
     },
     "connectors/google-contatos": {
       "release-type": "node",
       "component": "google-contatos",
+      "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
       "package-name": "@mcp-imobiliarias/google-contatos",
       "additional-paths": ["packages/core", "docker/node.Dockerfile", "docker/supergateway"]
     },

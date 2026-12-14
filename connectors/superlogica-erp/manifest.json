@@ -1,0 +1,110 @@
+{
+  "manifest_version": "0.3",
+  "name": "superlogica-erp",
+  "display_name": "Superlógica Imobiliárias (ERP)",
+  "version": "0.9.0",
+  "description": "ERP Superlógica Imobiliárias e API Financeiro: contratos, imóveis, cobranças, repasses, pessoas, caixa, DRE. Escrita desligada por padrão.",
+  "author": {
+    "name": "Colaboradores do mcp-imobiliarias",
+    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+  },
+  "homepage": "https://github.com/danielsdian/mcp-imobiliarias/tree/main/connectors/superlogica-erp",
+  "license": "AGPL-3.0-only",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {
+        "SUPERLOGICA_APP_TOKEN": "${user_config.app_token}",
+        "SUPERLOGICA_ACCESS_TOKEN": "${user_config.access_token}",
+        "SUPERLOGICA_ESCRITA": "${user_config.escrita}",
+        "SUPERLOGICA_ESCRITA_FINANCEIRA": "${user_config.escrita_financeira}",
+        "SUPERLOGICA_ESCRITA_VALOR_MAXIMO": "${user_config.escrita_valor_maximo}",
+        "SUPERLOGICA_ESCRITA_ACCESS_TOKEN": "${user_config.escrita_access_token}",
+        "SUPERLOGICA_AUDITORIA_ARQUIVO": "${user_config.auditoria_arquivo}",
+        "SUPERLOGICA_ESCRITA_OPERADOR": "${user_config.operador}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "keywords": [
+    "superlogica",
+    "imobiliaria",
+    "erp",
+    "locacao"
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=22.0.0"
+    }
+  },
+  "user_config": {
+    "app_token": {
+      "type": "string",
+      "title": "App token",
+      "description": "app_token da integração Superlógica.",
+      "sensitive": true,
+      "required": true
+    },
+    "access_token": {
+      "type": "string",
+      "title": "Access token",
+      "description": "access_token de um usuário dedicado do ERP.",
+      "sensitive": true,
+      "required": true
+    },
+    "escrita": {
+      "type": "string",
+      "title": "Escrita",
+      "description": "Vazio = só leitura. 1 = operações sem dinheiro, ou lista de ferramentas de escrita separadas por vírgula.",
+      "required": false
+    },
+    "escrita_financeira": {
+      "type": "boolean",
+      "title": "Liberar escrita financeira",
+      "description": "Exigido para operações com dinheiro da lista acima.",
+      "default": false,
+      "required": false
+    },
+    "escrita_valor_maximo": {
+      "type": "number",
+      "title": "Teto por operação (R$)",
+      "description": "Valor máximo de uma operação financeira.",
+      "default": 5000,
+      "min": 1,
+      "required": false
+    },
+    "escrita_access_token": {
+      "type": "string",
+      "title": "Access token da escrita",
+      "description": "Token de um usuário próprio para gravar. Vazio = usa o de leitura.",
+      "sensitive": true,
+      "required": false
+    },
+    "auditoria_arquivo": {
+      "type": "string",
+      "title": "Arquivo de auditoria",
+      "description": "Caminho do arquivo JSON Lines da auditoria das escritas (opcional).",
+      "required": false
+    },
+    "operador": {
+      "type": "string",
+      "title": "Operador",
+      "description": "Rótulo de quem opera, gravado na auditoria.",
+      "required": false
+    }
+  }
+}
