@@ -135,3 +135,19 @@ def test_timeout_proporcional_a_duracao(server, monkeypatch):
     assert fa._timeout(300) == 930  # 5 min de áudio: 3 s por segundo + 30
     monkeypatch.setattr(config, "TRANSCRICAO_TIMEOUT", 1000)
     assert fa._timeout(300) == 1000
+
+
+def test_transcricao_da_ponte_aparece_na_conversa_e_na_busca(server):
+    conversa = server.ler_conversa("Fiador Antigo")
+    assert "[áudio 12:05] Sobre a vistoria do apartamento" in conversa
+    assert "529.982.247-25" not in conversa and "***.982.247-**" in conversa
+    busca = server.buscar_mensagens("vistoria")
+    assert "Fiador Antigo" in busca and "[áudio 12:05] Sobre a vistoria" in busca
+    # A busca em texto comum continua funcionando.
+    assert "reajuste" in server.buscar_mensagens("reajuste")
+
+
+def test_transcrever_usa_texto_da_ponte_sem_chamar_servico(server, transcritor):
+    saida = server.transcrever_audios(["AUDIO3"])
+    assert "Sobre a vistoria" in saida and "529.982.247-25" not in saida
+    assert not transcritor

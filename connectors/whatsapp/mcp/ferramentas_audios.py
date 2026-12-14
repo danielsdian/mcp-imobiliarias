@@ -2,8 +2,10 @@
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 """Transcrição de mensagens de voz, sob demanda.
 
-A ponte (com -audios N) baixa os áudios para WA_AUDIOS/<id>.ogg. Esta ferramenta
-envia o arquivo a um serviço de transcrição compatível com /v1/audio/transcriptions,
+A ponte (com -audios N) baixa os áudios para WA_AUDIOS/<id>.ogg e, com
+-transcricao, já grava o texto na tabela transcricoes (o caminho para áudios
+longos, que não cabem no tempo de uma chamada). Esta ferramenta devolve esse
+texto ou, se ainda não houver, envia o arquivo a um serviço de transcrição compatível com /v1/audio/transcriptions,
 configurado em WA_TRANSCRICAO_URL (de preferência local, como o whisper.cpp na
 mesma máquina), e devolve o texto. Nada é guardado: a transcrição só vive na resposta.
 """
@@ -20,7 +22,7 @@ import uuid
 
 import config
 from app import LEITURA_EXTERNA, _mascarado, mcp
-from banco import _db, _e164, _fmt_ts
+from banco import _db, _e164, _fmt_ts, _tem_transcricoes
 
 MAX_IDS = 10
 MAX_BYTES = 16 * 1024 * 1024
@@ -80,6 +82,7 @@ def transcrever_audios(ids: list[str]) -> str:
         return f"No máximo {MAX_IDS} áudios por vez."
     linhas = []
     with _db() as conn:
+        prontas = _tem_transcricoes(conn)
         for id_ in ids:
             if not _ID.match(id_):
                 linhas.append(f"#{id_}: id inválido.")
@@ -93,6 +96,11 @@ def transcrever_audios(ids: list[str]) -> str:
                 linhas.append(f"#{id_}: não é uma mensagem de voz gravada.")
                 continue
             cab = f"#{id_} [{_fmt_ts(r['timestamp'])}] {r['chat_name'] or _e164(r['chat_jid'])} | {r['sender']}"
+            if prontas and (t := conn.execute(
+                "SELECT texto FROM transcricoes WHERE chat_jid = ? AND id = ?", (r["chat_jid"], id_)
+            ).fetchone()):
+                linhas.append(f"{cab}: {t['texto'].replace(chr(10), ' ⏎ ') or '(sem fala)'}")
+                continue
             caminho = os.path.join(config.AUDIOS_DIR, f"{id_}.ogg")
             if not os.path.isfile(caminho):
                 linhas.append(f"{cab}: áudio não baixado (a ponte guarda só os recentes, com -audios).")

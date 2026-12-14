@@ -183,9 +183,11 @@ services:
     image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:latest
     restart: unless-stopped
     read_only: true
-    command: ["-data", "/data", "-nome", "Leitura", "-eu", "Imobiliaria", "-audios", "30"]
+    command: ["-data", "/data", "-nome", "Leitura", "-eu", "Imobiliaria",
+              "-audios", "30", "-transcricao", "http://whisper:8080/v1/audio/transcriptions"]   # opcionais
     volumes:
       - ./data/whatsapp:/data          # sessão do aparelho + messages.db: faça backup e proteja (chmod 700)
+    networks: [default, interna]       # default: internet para o WhatsApp; interna: o whisper
 
   whatsapp-mcp:
     image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:latest
@@ -201,7 +203,7 @@ services:
       WA_EU: Imobiliaria
       WA_MCP_TOKEN: ${WA_MCP_TOKEN}
       WA_MCP_HOST: mcp.exemplo.com.br
-      WA_TRANSCRICAO_URL: http://whisper:8080/v1/audio/transcriptions   # opcional
+      WA_TRANSCRICAO_URL: http://whisper:8080/v1/audio/transcriptions   # opcional: só para áudio ainda sem texto
     networks: [proxy, interna]
     labels:
       - traefik.enable=true
@@ -211,7 +213,7 @@ services:
       - traefik.http.services.mcp-whatsapp.loadbalancer.server.port=8765
 ```
 
-A transcrição é opcional. Sem `-audios` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) para `./data/whisper`; `interna` é uma rede do compose com `internal: true`). A imagem oficial (`ghcr.io/ggml-org/whisper.cpp:main`) só existe para amd64; numa VPS ARM, o compose compila a partir de uma tag do repositório, que serve nas duas arquiteturas:
+A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Com `-transcricao`, a ponte transcreve cada áudio assim que o baixa, um por vez e sem limite de duração, e o texto aparece direto nas conversas e nas buscas. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) para `./data/whisper`; `interna` é uma rede do compose com `internal: true`). A imagem oficial (`ghcr.io/ggml-org/whisper.cpp:main`) só existe para amd64; numa VPS ARM, o compose compila a partir de uma tag do repositório, que serve nas duas arquiteturas:
 
 ```yaml
   whisper:
@@ -228,7 +230,7 @@ A transcrição é opcional. Sem `-audios` na ponte e sem `WA_TRANSCRICAO_URL` n
     networks: [interna]   # rede sem proxy: o serviço não fica exposto
 ```
 
-Use o modelo `small`. Numa CPU ARM de VPS, ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, o MCP espera 3 s por segundo de áudio (no mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s).
+Use o modelo `small`. Numa CPU ARM de VPS, ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, um áudio de 10 minutos leva uns 10 minutos: por isso a ponte transcreve em segundo plano (espera 3 s por segundo de áudio), e o texto já está pronto quando o Claude lê a conversa. A transcrição sob demanda do MCP fica para os áudios que ainda não têm texto, com a mesma regra (mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s); um áudio longo pedido assim pode passar do tempo que o cliente espera por uma ferramenta.
 
 O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whatsapp`, e o do MCP (uid 10001) precisa poder ler. Sem `stripprefix`: o segredo chega ao contêiner. URL no Claude: `https://mcp.exemplo.com.br/<WA_MCP_TOKEN>/mcp`.
 
