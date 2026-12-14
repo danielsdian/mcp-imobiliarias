@@ -57,6 +57,21 @@ jobs:
           path: dist-mcpb/*.mcpb
           retention-days: 14
 
+  # Build repetível: dois clones do mesmo commit, em pastas diferentes, geram pacotes idênticos.
+  build-repetivel:
+    name: build repetível (.mcpb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - run: scripts/conferir-build-repetivel.sh
+
   whatsapp-bridge:
     name: whatsapp (ponte Go)
     runs-on: ubuntu-latest

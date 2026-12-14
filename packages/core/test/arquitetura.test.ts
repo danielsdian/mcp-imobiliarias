@@ -242,3 +242,48 @@ describe("links relativos nos .md", () => {
     expect(quebrados).toEqual([]);
   });
 });
+
+describe("VEX (OpenVEX)", () => {
+  const vex = JSON.parse(ler(".openvex.json")) as {
+    "@context": string;
+    author: string;
+    version: number;
+    statements: {
+      vulnerability: { name: string };
+      products: unknown[];
+      status: string;
+      justification?: string;
+      impact_statement?: string;
+    }[];
+  };
+  const justificativas = [
+    "component_not_present",
+    "vulnerable_code_not_present",
+    "vulnerable_code_not_in_execute_path",
+    "vulnerable_code_cannot_be_controlled_by_adversary",
+    "inline_mitigations_already_exist",
+  ];
+
+  it("é um documento OpenVEX válido", () => {
+    expect(vex["@context"]).toMatch(/^https:\/\/openvex\.dev\/ns\/v0\./);
+    expect(vex.author).toBeTruthy();
+    expect(vex.version).toBeGreaterThanOrEqual(1);
+    expect(Array.isArray(vex.statements)).toBe(true);
+  });
+
+  it("toda declaração not_affected tem justificativa e a evidência (impact_statement)", () => {
+    for (const d of vex.statements) {
+      expect(d.vulnerability.name).toBeTruthy();
+      expect(d.products.length).toBeGreaterThan(0);
+      expect(["not_affected", "affected", "fixed", "under_investigation"]).toContain(d.status);
+      if (d.status === "not_affected") {
+        expect(justificativas).toContain(d.justification);
+        expect(d.impact_statement?.length ?? 0).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it("a release publica o VEX", () => {
+    expect(ler(".github/workflows/release.yml")).toContain("dist-mcpb/openvex.json");
+  });
+});

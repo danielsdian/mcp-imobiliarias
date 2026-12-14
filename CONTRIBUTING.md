@@ -61,6 +61,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
 
 O estilo é conferido no CI (job `estilo`) e bloqueia o merge: [Biome](https://biomejs.dev) (`biome.json`) em TypeScript e JavaScript, [Ruff](https://docs.astral.sh/ruff/) (`ruff.toml`) em Python e `gofmt` mais `go vet` em Go. Para corrigir localmente, rode `npm run format` (precisa do `ruff` e do Go instalados); para só conferir o TypeScript, `npm run lint`.
+O build dos pacotes `.mcpb` é repetível: o job `build repetível (.mcpb)` compila duas vezes do zero, em pastas diferentes, e falha se os SHA-256 diferirem. Localmente: `scripts/conferir-build-repetivel.sh`. Se mexer em `scripts/empacotar-mcpb.mjs`, não dependa de ordem do sistema de arquivos, de datas nem de caminhos absolutos.
 
 ## Testes locais e no CI
 

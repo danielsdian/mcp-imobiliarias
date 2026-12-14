@@ -17,7 +17,16 @@
           { "context": "test (24)", "integration_id": 15368 },
           { "context": "markdown", "integration_id": 15368 },
           { "context": "estilo (TS, Python, Go)", "integration_id": 15368 },
+          { "context": "build repetível (.mcpb)", "integration_id": 15368 },
           { "context": "Dependency review", "integration_id": 15368 }
+        ]
+      }
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          { "tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "medium_or_higher" }
         ]
       }
     },
