@@ -95,6 +95,7 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 O endpoint é `/mcp` com OAuth, ou `/<WA_MCP_TOKEN>/mcp` sem ele: nesse caso, diferente dos conectores Node, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](../../DOCKER.md#whatsapp).
 
 **Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-imobiliarias --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
+
 - `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:<versão>`
 - `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:<versão>`
 
