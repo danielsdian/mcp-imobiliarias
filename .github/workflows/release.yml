@@ -5,7 +5,8 @@ name: Releases
 #      (calculadas pelos Conventional Commits) e os CHANGELOGs de cada conector.
 #   2. Ao fazer merge desse PR, cria as tags (ex.: superlogica-erp-v0.5.0) e as
 #      releases no GitHub, publica as imagens com as tags de versão e `latest` e
-#      anexa a extensão .mcpb do Claude Desktop às releases dos conectores Node.
+#      anexa a extensão .mcpb do Claude Desktop às releases (no WhatsApp, também a ponte
+#      compilada para cada sistema).
 # Configuração: release-please-config.json e .release-please-manifest.json.
 
 on:
@@ -133,3 +134,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.google_tag }}
         run: gh release upload "$TAG" dist-mcpb/*.mcpb --repo "$GITHUB_REPOSITORY" --clobber
+
+  mcpb-whatsapp:
+    name: extensão .mcpb e ponte whatsapp
+    needs: release-please
+    if: needs.release-please.outputs.whatsapp == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.whatsapp_tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: connectors/whatsapp/bridge/go.mod
+          cache-dependency-path: connectors/whatsapp/bridge/go.sum
+      - run: npm ci
+      - run: npm run mcpb -- whatsapp
+      - name: Compilar a ponte
+        working-directory: connectors/whatsapp/bridge
+        run: |
+          for alvo in darwin/arm64 darwin/amd64 windows/amd64 linux/amd64 linux/arm64; do
+            os=${alvo%/*}; arch=${alvo#*/}; ext=""; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "../../../dist-mcpb/wa-bridge-$os-$arch$ext" .
+          done
+          cd ../../../dist-mcpb && sha256sum wa-bridge-* > wa-bridge-sha256.txt
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
+        run: gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/wa-bridge-* --repo "$GITHUB_REPOSITORY" --clobber

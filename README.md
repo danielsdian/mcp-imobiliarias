@@ -53,7 +53,7 @@ Como obter as credenciais de cada sistema está no README de cada conector.
 
 Sem Node.js nem clone do repositório: baixe o `.mcpb` do conector na [página de releases](https://github.com/danielsdian/mcp-imobiliarias/releases) (ex.: `superlogica-erp-<versão>.mcpb`) e dê dois cliques nele, ou arraste para a janela do Claude Desktop. O Desktop pede as credenciais num formulário e guarda os tokens no cofre do sistema operacional (Keychain no macOS, Credential Manager no Windows). Escrita continua desligada até você preencher o campo **Escrita**. Para gerar o pacote do código atual: `npm run mcpb` (sai em `dist-mcpb/`).
 
-Extensões disponíveis: `superlogica-erp` e `google-contatos`.
+Extensões disponíveis: `superlogica-erp`, `google-contatos` e `whatsapp` (esta exige o [uv](https://docs.astral.sh/uv/) e a ponte rodando no computador; veja o [modo local](connectors/whatsapp/README.md#-modo-local-claude-desktop)).
 
 ### Configuração manual
 
@@ -133,7 +133,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | :---- | :---- |
 | `packages/core/` | Núcleo compartilhado (`@mcp-imobiliarias/core`): `http.ts` (GET, timeout, erros sem vazar tokens), `mask.ts` (LGPD), `config.ts`, `server.ts` (fábrica MCP), `entrada.ts` (stdio ou HTTP), `oauth.ts`, `escrita.ts` (prévia e auditoria) |
 | `connectors/<conector>/` | Um conector: `src/` (cliente, ferramentas, configuração e entrada), `test/` (com `fetch` simulado) e `README.md` |
-| `scripts/` | `empacotar-mcpb.mjs`: gera as extensões `.mcpb` (bundle com esbuild e teste de fumaça) |
+| `scripts/` | `empacotar-mcpb.mjs`: gera as extensões `.mcpb` (esbuild nos conectores Node, `uv.lock` conferido contra os hashes no WhatsApp, e teste de fumaça) |
 | `test-utils/` | Utilidades de teste compartilhadas (`fetch` simulado) |
 | `docker/node.Dockerfile` | Imagem de um conector Node (`--build-arg CONNECTOR=<conector>`) |
 | `docs/ARQUITETURA.md` | Arquitetura, decisões e fases futuras |

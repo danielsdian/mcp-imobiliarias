@@ -35,7 +35,8 @@
     },
     "connectors/whatsapp": {
       "release-type": "simple",
-      "component": "whatsapp"
+      "component": "whatsapp",
+      "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }]
     }
   }
 }
