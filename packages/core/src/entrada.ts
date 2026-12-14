@@ -44,7 +44,7 @@ export function iniciar(nome: string, preparar: () => Preparado, env: Env = proc
   (async () => {
     const http = loadHttpConfig(env);
     const { criar, summary } = preparar();
-    const servidor = await escutar({ nome, criar, oauth: http.oauth }, http.porta, http.host);
+    const servidor = await escutar({ nome, criar, oauth: http.oauth, limitePorMinuto: http.limitePorMinuto }, http.porta, http.host);
     const { port } = servidor.address() as AddressInfo;
     const acesso = http.oauth
       ? `OAuth ligado (emissor ${http.oauth.emissor}, ${http.oauth.usuarios.length} usuário(s) permitido(s)).`

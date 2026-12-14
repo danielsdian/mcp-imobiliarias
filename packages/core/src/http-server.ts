@@ -5,6 +5,7 @@
  * (createMcpHandler do SDK), então qualquer réplica atende qualquer chamada e nada fica em sessão.
  * Rotas: POST /mcp (protocolo), GET /healthz e, com OAuth, os metadados do recurso (RFC 9728).
  * Logs em stderr só com método, rota, status e duração: nunca corpo, token ou resposta.
+ * Limite de chamadas por usuário (sub do token; sem OAuth, um balde só) em memória, por minuto.
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -29,6 +30,8 @@ export interface HttpConfig {
   porta: number;
   host: string;
   oauth?: OAuthConfig;
+  /** Chamadas por minuto por usuário; 0 desliga. */
+  limitePorMinuto: number;
 }
 
 export function loadHttpConfig(env: Env): HttpConfig {
@@ -37,7 +40,37 @@ export function loadHttpConfig(env: Env): HttpConfig {
   if (!Number.isInteger(porta) || porta < 0 || porta > 65535) {
     throw new ConfigError(`MCP_HTTP_PORTA inválida: "${bruta}".`);
   }
-  return { porta, host: env.MCP_HTTP_HOST?.trim() || "0.0.0.0", oauth: loadOAuthConfig(env) };
+  const limiteBruto = env.MCP_LIMITE_POR_MINUTO?.trim() || "120";
+  const limitePorMinuto = Number(limiteBruto);
+  if (!Number.isInteger(limitePorMinuto) || limitePorMinuto < 0) {
+    throw new ConfigError(`MCP_LIMITE_POR_MINUTO deve ser um inteiro (0 desliga); recebido: "${limiteBruto}".`);
+  }
+  return { porta, host: env.MCP_HTTP_HOST?.trim() || "0.0.0.0", oauth: loadOAuthConfig(env), limitePorMinuto };
+}
+
+/** Janela fixa de um minuto por chave. Só contadores em memória; a cada minuto novo, tudo zera. */
+export class LimiteDeRequisicoes {
+  private janela = 0;
+  private readonly contagem = new Map<string, number>();
+
+  constructor(
+    private readonly porMinuto: number,
+    private readonly agora: () => number = Date.now,
+  ) {}
+
+  /** Devolve os segundos até liberar, ou 0 se a chamada pode seguir. */
+  consumir(chave: string): number {
+    if (this.porMinuto <= 0) return 0;
+    const t = this.agora();
+    const janela = Math.floor(t / 60_000);
+    if (janela !== this.janela) {
+      this.janela = janela;
+      this.contagem.clear();
+    }
+    const n = (this.contagem.get(chave) ?? 0) + 1;
+    this.contagem.set(chave, n);
+    return n > this.porMinuto ? Math.ceil(((janela + 1) * 60_000 - t) / 1000) : 0;
+  }
 }
 
 /** Documento RFC 9728 que diz ao Claude onde fazer login. */
@@ -59,6 +92,8 @@ export interface OpcoesHttp {
   /** Servidor MCP novo a cada requisição; clientes e prévias de escrita ficam fora, compartilhados. */
   criar: () => McpServer;
   oauth?: OAuthConfig;
+  /** Chamadas por minuto por usuário (padrão 120); 0 desliga. */
+  limitePorMinuto?: number;
   /** Para testes: verificador com chave local. */
   verificador?: VerificadorJwt;
 }
@@ -72,6 +107,7 @@ export function criarHandlerHttp(opcoes: OpcoesHttp): (request: Request) => Prom
   const { oauth } = opcoes;
   const verificador = oauth ? (opcoes.verificador ?? new VerificadorJwt(oauth)) : undefined;
   const urlMetadados = oauth ? getOAuthProtectedResourceMetadataUrl(oauth.recurso) : undefined;
+  const limite = new LimiteDeRequisicoes(opcoes.limitePorMinuto ?? 120);
 
   async function autenticar(request: Request): Promise<AuthInfo | Response> {
     if (!oauth || !verificador) return { token: "", clientId: "", scopes: [] };
@@ -95,6 +131,10 @@ export function criarHandlerHttp(opcoes: OpcoesHttp): (request: Request) => Prom
     if (pathname !== CAMINHO_MCP) return json(404, { error: "not_found" });
     const auth = await autenticar(request);
     if (auth instanceof Response) return auth;
+    const espera = limite.consumir(String(auth.extra?.sub ?? "anonimo"));
+    if (espera > 0) {
+      return json(429, { error: "rate_limited", error_description: `Limite de chamadas por minuto atingido. Tente em ${espera} s.` }, { "retry-after": String(espera) });
+    }
     return mcp.fetch(request, oauth ? { authInfo: auth } : undefined);
   };
 }

@@ -72,19 +72,17 @@ claude.ai / Claude Desktop / celular
   Proxy reverso (TLS, domínio próprio)             │
         │  http://<container>:8080/mcp             │
         ▼                                          │
-  superlogica-erp │ google-contatos ───────────────┘   whatsapp (Python, segredo no caminho)
+  superlogica-erp │ google-contatos │ whatsapp ──────┘
         │  HTTPS GET
         ▼
   APIs
 ```
 
-**OAuth 2.1** (`packages/core/src/oauth.ts`), conforme a especificação de autorização do MCP: o conector é *resource server*. Sem token, responde `401` com `resource_metadata`; publica os metadados RFC 9728 apontando para o provedor (`MCP_OAUTH_EMISSOR`); aceita só JWT assinado com chave assimétrica do provedor, com emissor, audiência (a URL pública), validade e escopos conferidos, e só para quem está em `MCP_OAUTH_USUARIOS`. Login, consentimento, registro de clientes e emissão ficam no provedor, então o conector continua sem estado. Sem `MCP_OAUTH_EMISSOR`, o servidor sobe sem autenticação e avisa no log (compatível com o segredo no caminho).
+**OAuth 2.1** (`packages/core/src/oauth.ts`), conforme a especificação de autorização do MCP: o conector é *resource server*. Sem token, responde `401` com `resource_metadata`; publica os metadados RFC 9728 apontando para o provedor (`MCP_OAUTH_EMISSOR`); aceita só JWT assinado com chave assimétrica do provedor, com emissor, audiência (a URL pública), validade e escopos conferidos, e só para quem está em `MCP_OAUTH_USUARIOS`. Login, consentimento, registro de clientes e emissão ficam no provedor, então o conector continua sem estado. Sem `MCP_OAUTH_EMISSOR`, o servidor sobe sem autenticação e avisa no log (compatível com o segredo no caminho). Cada usuário (o `sub` do token) tem um limite de chamadas por minuto (`MCP_LIMITE_POR_MINUTO`, contadores em memória). O MCP do WhatsApp (`connectors/whatsapp/mcp/oauth.py`) aceita as mesmas variáveis de OAuth, com o `TokenVerifier` do SDK Python.
 
 Próximos passos:
 
-1. Limite de requisições por usuário (hoje dá para fazer no proxy).
-2. OAuth no MCP do WhatsApp.
-3. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
+1. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
 
 ## Fase 3 (em andamento): acesso de escrita
 
