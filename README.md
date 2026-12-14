@@ -187,6 +187,12 @@ Para criar um conector novo, veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conecto
 
 ---
 
+## 🙋 Como contribuir
+
+O projeto tem um único mantenedor e procura mais gente. Para começar, escolha uma das issues marcadas [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue) (testes, exemplos de uso nos READMEs e instalação do zero). Leia o [guia de contribuição](CONTRIBUTING.md) (inclusive o sign-off DCO em todo commit) e abra o PR; o CI confere o resto. Outros sistemas usados por imobiliárias também são bem-vindos como conectores novos.
+
+---
+
 ## 🤝 Comunidade, segurança e contribuição
 
 - **Dúvidas e suporte:** veja [SUPPORT.md](.github/SUPPORT.md).

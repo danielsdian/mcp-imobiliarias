@@ -6,7 +6,7 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 | Meta | Indicador | Situação (14/12/2026) |
 | :---- | :---- | :---- |
-| Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) | *Passing* conquistado em 14/12/2026 e *Silver* conquistado em 14/12/2026 (a página do projeto e o selo do README mostram *silver*). *Gold* e *Baseline* 1 a 3: ajustes de código, CI e documentação em PRs; o que depende do mantenedor está abaixo |
+| Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) | *Passing*, *Silver* e *Baseline* 2 conquistados em 14/12/2026. *Gold* em 87% (relato do mantenedor); faltam só três critérios, que dependem de mais gente no projeto (abaixo) |
 | OpenSSF Scorecard ≥ 8 | Badge do README | Em acompanhamento depois do ruleset da `main` e das correções de segurança |
 | Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
 | Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
@@ -14,12 +14,14 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 ## Selos OpenSSF Best Practices: o que falta
 
-O projeto tem um único mantenedor, então alguns critérios só fecham quando houver um segundo:
+Estado em 14/12/2026, segundo o mantenedor (a página do projeto é a fonte): *Passing*, *Silver* e *Baseline* 2 conquistados; *Gold* em 87%. O README mostra o selo de Best Practices (que acompanha o nível atual) e o de *Baseline*.
 
-- **Bloqueados por falta de um segundo mantenedor:** *bus factor* de pelo menos 2, contribuidores independentes e metade das mudanças revisada por outra pessoa (*Gold*), e a aprovação de outra pessoa nas mudanças (*Baseline 3*).
-- **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev, conferir as evidências antes de qualquer declaração de VEX. Já feitos em 14/12/2026: ruleset ativo com os checks `DCO`, `estilo`, `build repetível`, `cobertura` e CodeQL, e gobco aprovado. DCO (OSPS-LE-01.01): commits de IA levam o `Signed-off-by` do mantenedor, por autorização dele de 14/12/2026 (revogável), conferido no PR e no commit da main. O sign-off de uma IA em nome do mantenedor é uma escolha dele; avalie se atende o critério ao responder o formulário.
-
-O README mostra dois selos oficiais do bestpractices.dev: o de Best Practices, que reflete o nível atual (hoje *silver*, sem trocar o código), e o de *Baseline* (o *Baseline* 2 foi conquistado). A continuidade em até uma semana (*Silver* `access_continuity`) é atendida pelo arranjo de 14/12/2026 descrito no [GOVERNANCE.md](GOVERNANCE.md#se-o-mantenedor-ficar-indisponível). O selo de cada outro nível entra no README só depois que ele aparecer como conquistado na página do projeto.
+- ***Gold*, três critérios que só fecham com mais gente no projeto:** `bus_factor` (pelo menos duas pessoas capazes de tocar o projeto), `contributors_unassociated` (contribuidores relevantes sem vínculo entre si) e `two_person_review` (metade das mudanças revisada por quem não é o autor). O próximo passo é atrair colaboradores: as issues [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue) são o começo.
+- ***Baseline* 3:** a aprovação de outra pessoa nas mudanças depende do mesmo.
+- **A pessoa de confiança não conta para o `bus_factor`:** ela só entra em ação nos casos do arranjo de continuidade de 14/12/2026 ([GOVERNANCE.md](GOVERNANCE.md#se-o-mantenedor-ficar-indisponível)); não participa do dia a dia nem revisa PRs. O arranjo atende a continuidade em até uma semana (*Silver* `access_continuity`).
+- **Depende do mantenedor:** conferir as evidências antes de qualquer declaração de VEX (hoje o `.openvex.json` está vazio).
+- **DCO:** commits de IA levam o `Signed-off-by` do mantenedor, por autorização dele de 14/12/2026 (revogável, registrada em `.github/dco-autorizados.txt`), conferido no PR e no commit da main. É escolha dele, e cabe a ele avaliar se atende o critério no formulário.
+- **Verificação de releases:** os arquivos de release têm atestado Sigstore, e as imagens do GHCR passam a ter também (conferido na `nightly`; as versionadas ganham o atestado na próxima release). Como conferir: [README, "Verify releases"](README.md#verify-releases).
 
 ## Planejado
 
