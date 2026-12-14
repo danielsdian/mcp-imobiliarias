@@ -59,6 +59,8 @@ Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** 
 
 Antes de uma release: nenhum alerta de SCA ou SAST com CVSS ≥ 4.0 aberto sem correção ou justificativa registrada (falso positivo, não explorável ou sem correção do fornecedor, com data de revisão). Achados aceitos ficam no aviso de segurança ou no PR que os justifica.
 
+**Vulnerabilidades que não afetam o projeto (VEX):** quando um alerta em uma dependência não for explorável, o mantenedor registra a justificativa em um documento [OpenVEX](https://openvex.dev) no repositório (`.openvex.json`), antes da release seguinte.
+
 ## Segredos e credenciais
 
 - **Onde ficam:** só em variáveis de ambiente de quem roda o servidor (configuração do Claude Desktop, `.env` com permissão `600` no servidor, ou secrets do orquestrador). Nunca em arquivos versionados, issues, PRs ou logs. O `.gitignore` ignora `.env`.

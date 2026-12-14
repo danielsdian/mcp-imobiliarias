@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import re
 from pathlib import Path
 
@@ -90,7 +91,13 @@ def test_ferramentas_registradas_somente_leitura(server):
 
     ferramentas = asyncio.run(server.mcp.list_tools())
     nomes = {f.name for f in ferramentas}
-    assert {"buscar_conversa_por_telefone", "listar_contatos", "ler_conversa", "conversas_sem_resposta", "preparar_resposta"} <= nomes
+    assert {
+        "buscar_conversa_por_telefone",
+        "listar_contatos",
+        "ler_conversa",
+        "conversas_sem_resposta",
+        "preparar_resposta",
+    } <= nomes
     assert all(f.annotations and f.annotations.read_only_hint for f in ferramentas)
 
 
@@ -117,3 +124,15 @@ def test_preparar_resposta_recusas(server):
     assert "Mais de uma conversa" in server.preparar_resposta("Teste", "oi")
     assert "Nenhuma conversa 1:1" in server.preparar_resposta("Grupo Condomínio", "oi")
     assert "longo demais" in server.preparar_resposta("Inquilino Teste", "x" * 4001)
+
+
+def test_filtros_de_periodo_nome_e_contato(server):
+    assert "Inquilino Teste" in server.listar_conversas(busca="Inquilino", ativas_nos_ultimos_dias=7)
+    assert "Inquilino Teste" in server.listar_conversas(busca="11900000001")
+    assert "Nenhuma conversa encontrada" in server.ler_conversa("Ninguém")
+    assert "Nenhuma mensagem no período" in server.ler_conversa("Inquilino Teste", de="2000-01-01", ate="2000-01-02")
+    assert "reajuste" in server.buscar_mensagens(
+        "reajuste", contato="Inquilino Teste", de="2000-01-01", ate="2100-01-01"
+    )
+    assert "Nenhuma conversa encontrada" in server.buscar_mensagens("reajuste", contato="Ninguém")
+    assert "Nenhuma mensagem contém" in server.buscar_mensagens("termo inexistente")

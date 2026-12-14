@@ -60,16 +60,22 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | Arquivos | Código novo começa com `SPDX-License-Identifier: AGPL-3.0-only`; Markdown passa no `npm run lint:md` |
 | Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
 
+O estilo é conferido no CI e bloqueia o merge: [Biome](https://biomejs.dev) (`biome.json`) em TypeScript e JavaScript, [Ruff](https://docs.astral.sh/ruff/) (`ruff.toml`) em Python e `gofmt` em Go. Para corrigir localmente, rode `npm run format` (precisa do `ruff` e do Go instalados); para só conferir o TypeScript, `npm run lint`.
+
 ## Testes locais e no CI
 
 | Comando | O que roda |
 | :---- | :---- |
-| `npm run check` | Typecheck, Vitest (núcleo e conectores Node, com `fetch` simulado), lint de Markdown e conferência de [`docs/INTERFACES.md`](docs/INTERFACES.md) |
+| `npm run check` | Typecheck, Biome, Vitest (núcleo e conectores Node, com `fetch` simulado), lint de Markdown e conferência de [`docs/INTERFACES.md`](docs/INTERFACES.md) |
 | `npm run test:core`, `test:erp`, `test:google` | Testes de um pacote |
 | `python -m pytest -q` em `connectors/whatsapp/mcp` | MCP do WhatsApp |
 | `go vet ./... && go test ./...` em `connectors/whatsapp/bridge` | Ponte do WhatsApp |
 
 O CI ([`ci.yml`](.github/workflows/ci.yml)) roda o mesmo em todo PR (Node 22, 24 e 26), mais o build das extensões `.mcpb` e das imagens. **Interpretar:** um job vermelho bloqueia o merge; abra o job e procure a primeira linha `FAIL` (Vitest), `FAILED` (pytest) ou `--- FAIL` (Go), que mostra o teste e o valor esperado. O teste de arquitetura (`packages/core/test/arquitetura.test.ts`) falha com a lista de arquivos que quebram uma regra (SPDX, isolamento, Dockerfiles, segredos).
+
+## Primeiras contribuições
+
+Tarefas pequenas, boas para quem está chegando, recebem o rótulo [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 ## Versões e releases
 

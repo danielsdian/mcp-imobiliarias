@@ -115,7 +115,8 @@ export function criarHandlerHttp(opcoes: OpcoesHttp): (request: Request) => Prom
     try {
       return await verifyBearerToken(request.headers.get("authorization"), opts);
     } catch (err) {
-      if (err instanceof UsuarioNaoPermitido) return json(403, { error: "access_denied", error_description: err.message });
+      if (err instanceof UsuarioNaoPermitido)
+        return json(403, { error: "access_denied", error_description: err.message });
       return bearerAuthChallengeResponse(err, opts);
     }
   }
@@ -133,7 +134,11 @@ export function criarHandlerHttp(opcoes: OpcoesHttp): (request: Request) => Prom
     if (auth instanceof Response) return auth;
     const espera = limite.consumir(String(auth.extra?.sub ?? "anonimo"));
     if (espera > 0) {
-      return json(429, { error: "rate_limited", error_description: `Limite de chamadas por minuto atingido. Tente em ${espera} s.` }, { "retry-after": String(espera) });
+      return json(
+        429,
+        { error: "rate_limited", error_description: `Limite de chamadas por minuto atingido. Tente em ${espera} s.` },
+        { "retry-after": String(espera) },
+      );
     }
     return mcp.fetch(request, oauth ? { authInfo: auth } : undefined);
   };
@@ -198,7 +203,9 @@ export async function escutar(opcoes: OpcoesHttp, porta: number, host: string): 
     } finally {
       const rota = (req.url ?? "").split("?")[0];
       if (rota !== CAMINHO_SAUDE) {
-        console.error(`[${opcoes.nome}] ${req.method} ${rota.startsWith(PRM) ? PRM : rota} ${status} ${Math.round(performance.now() - inicio)}ms`);
+        console.error(
+          `[${opcoes.nome}] ${req.method} ${rota.startsWith(PRM) ? PRM : rota} ${status} ${Math.round(performance.now() - inicio)}ms`,
+        );
       }
     }
   });

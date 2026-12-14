@@ -13,7 +13,12 @@
  */
 
 import { createHash } from "node:crypto";
-import { AuditoriaEscrita, type Escritor, type EventoAuditoria, type RegistroBase } from "@mcp-imobiliarias/core/escrita.js";
+import {
+  AuditoriaEscrita,
+  type Escritor,
+  type EventoAuditoria,
+  type RegistroBase,
+} from "@mcp-imobiliarias/core/escrita.js";
 import { maskSensitive } from "@mcp-imobiliarias/core/mask.js";
 import type { CorpoEscrita } from "./cliente.js";
 
@@ -35,7 +40,9 @@ function resumir(obj: Record<string, unknown>): Record<string, unknown> {
     if (typeof v === "string" && /^(ST_|NOME)/i.test(k)) {
       out[k] = { tamanho: v.length, sha256: createHash("sha256").update(v).digest("hex").slice(0, 16) };
     } else if (Array.isArray(v)) {
-      out[k] = v.map((item) => (item !== null && typeof item === "object" ? resumir(item as Record<string, unknown>) : item));
+      out[k] = v.map((item) =>
+        item !== null && typeof item === "object" ? resumir(item as Record<string, unknown>) : item,
+      );
     } else {
       out[k] = v;
     }

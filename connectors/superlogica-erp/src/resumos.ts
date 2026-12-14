@@ -9,8 +9,8 @@
  * no lugar e o resto continua.
  */
 
-import { z } from "zod";
 import type { ToolDefinition } from "@mcp-imobiliarias/core/tool.js";
+import { z } from "zod";
 import type { QueryParams, ReadOnlyPath, SuperlogicaClient } from "./client.js";
 import { CAMPOS_PRINCIPAIS_MANUTENCAO, ocultarCampos } from "./tools.js";
 
@@ -93,7 +93,15 @@ const CAMPOS_IMOVEL = [
   "fl_status_imo",
 ];
 
-const CAMPOS_CONTATO = ["id_pessoa_pes", "id_sacado_sac", "st_nome_pes", "st_fantasia_pes", "st_celular_pes", "st_telefone_pes", "st_email_pes"];
+const CAMPOS_CONTATO = [
+  "id_pessoa_pes",
+  "id_sacado_sac",
+  "st_nome_pes",
+  "st_fantasia_pes",
+  "st_celular_pes",
+  "st_telefone_pes",
+  "st_email_pes",
+];
 const CAMPOS_PROPRIETARIO = [...CAMPOS_CONTATO, "fl_principal_prb", "nm_fracao_prb"];
 const CAMPOS_INQUILINO = [...CAMPOS_CONTATO, "st_nomeinquilino", "fl_principal_inq", "nm_fracao_inq"];
 
@@ -145,7 +153,10 @@ const SITUACAO_CONCLUIDA_PROVAVEL = "6";
 function resumoManutencoes(todas: Registro[], max: number) {
   const ativas = todas.filter((m) => String(m.fl_desativada_man ?? "0") !== "1");
   ativas.sort((a, b) => ordemData(b.dt_criacao_man) - ordemData(a.dt_criacao_man));
-  const resumir = (m: Registro) => ({ ...campos(m, CAMPOS_PRINCIPAIS_MANUTENCAO), st_descricao_man: resumirTexto(m.st_descricao_man) });
+  const resumir = (m: Registro) => ({
+    ...campos(m, CAMPOS_PRINCIPAIS_MANUTENCAO),
+    st_descricao_man: resumirTexto(m.st_descricao_man),
+  });
   const emAberto = ativas.filter((m) => String(m.fl_situacao_man ?? "") !== SITUACAO_CONCLUIDA_PROVAVEL);
   return {
     total: ativas.length,
@@ -159,7 +170,13 @@ function resumoManutencoes(todas: Registro[], max: number) {
 }
 
 function resumoRepasses(itens: Registro[], max: number) {
-  const pendentes = itens.filter((r) => r.id_repasse_rep === undefined || r.id_repasse_rep === null || r.id_repasse_rep === "" || r.id_repasse_rep === "0");
+  const pendentes = itens.filter(
+    (r) =>
+      r.id_repasse_rep === undefined ||
+      r.id_repasse_rep === null ||
+      r.id_repasse_rep === "" ||
+      r.id_repasse_rep === "0",
+  );
   return {
     total: pendentes.length,
     itens: pendentes.slice(0, max).map((r) => ocultarCampos(escalares(r), OCULTAR_REPASSE)),
@@ -167,14 +184,21 @@ function resumoRepasses(itens: Registro[], max: number) {
 }
 
 async function cobrancasPendentes(client: SuperlogicaClient, filtro: QueryParams, max: number) {
-  const itens = lista(await client.get("/cobrancas", { status: "pendentes", apenasColunasPrincipais: 1, itensPorPagina: max, ...filtro }));
+  const itens = lista(
+    await client.get("/cobrancas", { status: "pendentes", apenasColunasPrincipais: 1, itensPorPagina: max, ...filtro }),
+  );
   return { total: itens.length, itens: itens.map(escalares) };
 }
 
 /** Busca o imóvel pelo ID ou pelo código da imobiliária (st_identificador_imo). */
-async function acharImovel(client: SuperlogicaClient, args: Registro): Promise<{ imovel?: Registro; candidatos?: Registro[] }> {
+async function acharImovel(
+  client: SuperlogicaClient,
+  args: Registro,
+): Promise<{ imovel?: Registro; candidatos?: Registro[] }> {
   if (args.id !== undefined) {
-    const [imovel] = lista(await client.get("/imoveis", { id: args.id as number })).filter((i) => mesmo(i.id_imovel_imo, args.id));
+    const [imovel] = lista(await client.get("/imoveis", { id: args.id as number })).filter((i) =>
+      mesmo(i.id_imovel_imo, args.id),
+    );
     return { imovel };
   }
   const codigo = String(args.codigo).trim();
@@ -184,7 +208,8 @@ async function acharImovel(client: SuperlogicaClient, args: Registro): Promise<{
 }
 
 async function situacaoImovel(client: SuperlogicaClient, baseUrl: string, args: Registro): Promise<unknown> {
-  if (args.id === undefined && args.codigo === undefined) throw new Error("Informe o código do imóvel (ex.: AP0038) ou o ID.");
+  if (args.id === undefined && args.codigo === undefined)
+    throw new Error("Informe o código do imóvel (ex.: AP0038) ou o ID.");
   const { imovel, candidatos } = await acharImovel(client, args);
   if (!imovel) {
     return {
@@ -209,24 +234,26 @@ async function situacaoImovel(client: SuperlogicaClient, baseUrl: string, args: 
     ),
     parte(async () =>
       resumoRepasses(
-        lista(await client.get("/imoveisdespesa", { apenasNaoRepassadas: 1, ID_IMOVEL_IMO: idImovel, itensPorPagina: 100 })).filter(
-          (r) => r.id_imovel_imo === undefined || mesmo(r.id_imovel_imo, idImovel),
-        ),
+        lista(
+          await client.get("/imoveisdespesa", { apenasNaoRepassadas: 1, ID_IMOVEL_IMO: idImovel, itensPorPagina: 100 }),
+        ).filter((r) => r.id_imovel_imo === undefined || mesmo(r.id_imovel_imo, idImovel)),
         max,
       ),
     ),
     // A API devolve todas as manutenções e ignora o filtro de imóvel: filtra aqui.
     parte(async () =>
       resumoManutencoes(
-        lista(await client.get("/manutencoes", { pagina: 1, itensPorPagina: 500 })).filter((m) => mesmo(m.id_imovel_imo, idImovel)),
+        lista(await client.get("/manutencoes", { pagina: 1, itensPorPagina: 500 })).filter((m) =>
+          mesmo(m.id_imovel_imo, idImovel),
+        ),
         5,
       ),
     ),
     // O filtro de imóvel das vistorias também é ignorado; o imóvel vem em id_imovel_vis.
     parte(async () => {
-      const todas = lista(await client.get("/vistorias", { id_imovel_imo: idImovel, pagina: 1, itensPorPagina: 500 })).filter(
-        (v) => mesmo(v.id_imovel_vis ?? v.id_imovel_imo, idImovel),
-      );
+      const todas = lista(
+        await client.get("/vistorias", { id_imovel_imo: idImovel, pagina: 1, itensPorPagina: 500 }),
+      ).filter((v) => mesmo(v.id_imovel_vis ?? v.id_imovel_imo, idImovel));
       todas.sort((a, b) => ordemData(b.dt_vistoria_vis) - ordemData(a.dt_vistoria_vis));
       return todas.length ? campos(todas[0], CAMPOS_VISTORIA) : "nenhuma vistoria encontrada";
     }),
@@ -248,7 +275,9 @@ async function situacaoImovel(client: SuperlogicaClient, baseUrl: string, args: 
         ? { ...resumoContrato(contratoAtivo), link_erp: linkErp(baseUrl, "contratos", contratoAtivo.id_contrato_con) }
         : "nenhum contrato ativo"
       : contratos,
-    ...(Array.isArray(contratos) && contratos.length > 1 ? { outrosContratosAtivos: contratos.slice(1).map(resumoContrato) } : {}),
+    ...(Array.isArray(contratos) && contratos.length > 1
+      ? { outrosContratosAtivos: contratos.slice(1).map(resumoContrato) }
+      : {}),
     cobrancasPendentes: cobrancas,
     repassesPendentes: repasses,
     manutencoes,
@@ -259,9 +288,14 @@ async function situacaoImovel(client: SuperlogicaClient, baseUrl: string, args: 
 const soDigitos = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 
 /** Busca a pessoa pelo ID, pelo CPF/CNPJ (comparado só com os dígitos) ou pelo nome. */
-async function acharPessoa(client: SuperlogicaClient, args: Registro): Promise<{ pessoa?: Registro; candidatos?: Registro[] }> {
+async function acharPessoa(
+  client: SuperlogicaClient,
+  args: Registro,
+): Promise<{ pessoa?: Registro; candidatos?: Registro[] }> {
   if (args.id !== undefined) {
-    const [pessoa] = lista(await client.get("/pessoas", { id: args.id as number })).filter((p) => mesmo(p.id_pessoa_pes, args.id));
+    const [pessoa] = lista(await client.get("/pessoas", { id: args.id as number })).filter((p) =>
+      mesmo(p.id_pessoa_pes, args.id),
+    );
     return { pessoa };
   }
   if (args.cpfCnpj !== undefined) {
@@ -273,12 +307,23 @@ async function acharPessoa(client: SuperlogicaClient, args: Registro): Promise<{
   const achados = lista(await client.get("/pessoas", { pesquisa: String(args.nome).trim(), itensPorPagina: 50 }));
   if (achados.length === 1) return { pessoa: achados[0] };
   const nome = String(args.nome).trim().toLowerCase();
-  const exatos = achados.filter((p) => String(p.st_nome_pes ?? "").trim().toLowerCase() === nome);
+  const exatos = achados.filter(
+    (p) =>
+      String(p.st_nome_pes ?? "")
+        .trim()
+        .toLowerCase() === nome,
+  );
   if (exatos.length === 1) return { pessoa: exatos[0] };
   return { candidatos: achados.slice(0, 10).map((p) => campos(p, CAMPOS_PESSOA)) };
 }
 
-async function contratosDa(client: SuperlogicaClient, filtro: QueryParams, idPessoa: unknown, chave: "inquilinos" | "proprietarios_beneficiarios", status: string) {
+async function contratosDa(
+  client: SuperlogicaClient,
+  filtro: QueryParams,
+  idPessoa: unknown,
+  chave: "inquilinos" | "proprietarios_beneficiarios",
+  status: string,
+) {
   const todos = lista(
     await client.get("/contratos", {
       ...filtro,
@@ -312,9 +357,13 @@ async function situacaoPessoa(client: SuperlogicaClient, baseUrl: string, args: 
 
   const [comoInquilino, comoProprietario, imoveis, cobrancas, repasses] = await Promise.all([
     parte(() => contratosDa(client, { INQUILINOS: String(idPessoa) }, idPessoa, "inquilinos", status)),
-    parte(() => contratosDa(client, { PROPRIETARIOS: String(idPessoa) }, idPessoa, "proprietarios_beneficiarios", status)),
+    parte(() =>
+      contratosDa(client, { PROPRIETARIOS: String(idPessoa) }, idPessoa, "proprietarios_beneficiarios", status),
+    ),
     parte(async () => {
-      const itens = lista(await client.get("/imoveis", { PROPRIETARIOS: String(idPessoa), comStatus: "todos", itensPorPagina: 50 }))
+      const itens = lista(
+        await client.get("/imoveis", { PROPRIETARIOS: String(idPessoa), comStatus: "todos", itensPorPagina: 50 }),
+      )
         .filter(
           (i) =>
             !Array.isArray(i.proprietarios_beneficiarios) ||
@@ -356,14 +405,23 @@ const maxItens = z
   .describe("Itens listados por parte (padrão: 10); o total vem sempre.");
 
 /** Rotas usadas pelos resumos (todas GET e todas em READ_ONLY_PATHS); serve de documentação e para testes. */
-export const ROTAS_RESUMOS: readonly ReadOnlyPath[] = ["/imoveis", "/pessoas", "/contratos", "/cobrancas", "/imoveisdespesa", "/manutencoes", "/vistorias"];
+export const ROTAS_RESUMOS: readonly ReadOnlyPath[] = [
+  "/imoveis",
+  "/pessoas",
+  "/contratos",
+  "/cobrancas",
+  "/imoveisdespesa",
+  "/manutencoes",
+  "/vistorias",
+];
 
 export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDefinition[] {
   return [
     {
       name: "situacao_imovel",
       title: "Situação de um imóvel",
-      description: "Resumo de um imóvel numa chamada: imóvel, proprietários, contrato ativo com inquilinos, cobranças pendentes, repasses não feitos, manutenções e última vistoria, com links do ERP. Comece por aqui para \"como está o AP0038?\".",
+      description:
+        'Resumo de um imóvel numa chamada: imóvel, proprietários, contrato ativo com inquilinos, cobranças pendentes, repasses não feitos, manutenções e última vistoria, com links do ERP. Comece por aqui para "como está o AP0038?".',
       inputShape: {
         codigo: z
           .string()
@@ -378,7 +436,8 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
     {
       name: "situacao_pessoa",
       title: "Situação de uma pessoa",
-      description: "Resumo de uma pessoa numa chamada: contatos, contratos como inquilino e proprietário, imóveis, cobranças pendentes e repasses não feitos. Se o nome achar várias, lista as candidatas.",
+      description:
+        "Resumo de uma pessoa numa chamada: contatos, contratos como inquilino e proprietário, imóveis, cobranças pendentes e repasses não feitos. Se o nome achar várias, lista as candidatas.",
       inputShape: {
         nome: z.string().min(2).max(200).optional().describe("Nome ou parte."),
         cpfCnpj: z

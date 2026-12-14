@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 # Imagem de um conector MCP em Node, exposto em HTTP (Streamable HTTP, sem estado),
 # pela entrada HTTP nativa do núcleo (MCP_TRANSPORTE=http). OAuth: veja DOCKER.md.
 #

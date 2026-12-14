@@ -55,6 +55,9 @@ async function servidorNode(pasta, saida) {
     platform: "node",
     format: "esm",
     target: "node22",
+    // tsconfig explícito: sem ele, o esbuild aplica (ou não) as opções aos arquivos do núcleo
+    // conforme a ordem de resolução, e o pacote deixa de ser reproduzível.
+    tsconfig: join(RAIZ, "tsconfig.base.json"),
     outfile: join(saida, "server/index.js"),
     // Dependências CommonJS que chamam require() dentro do pacote ESM.
     banner: { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
@@ -125,7 +128,8 @@ async function empacotar(nome) {
   const version = python
     ? readFileSync(join(pasta, "version.txt"), "utf8").trim()
     : JSON.parse(readFileSync(join(pasta, "package.json"), "utf8")).version;
-  if (manifesto.version !== version) throw new Error(`${nome}: manifest.json (${manifesto.version}) ≠ versão do conector (${version}).`);
+  if (manifesto.version !== version)
+    throw new Error(`${nome}: manifest.json (${manifesto.version}) ≠ versão do conector (${version}).`);
 
   const saida = join(RAIZ, "dist-mcpb", nome);
   rmSync(saida, { recursive: true, force: true });

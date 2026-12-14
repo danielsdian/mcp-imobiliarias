@@ -19,7 +19,17 @@ O mcp-imobiliarias é um projeto pequeno, com um único mantenedor. Este documen
 
 ## Acesso a recursos sensíveis
 
-O repositório não tem segredos: o CI roda sem tokens. Tokens das APIs pertencem a quem implanta o servidor e nunca passam pelo repositório. Só o mantenedor tem acesso de administração e aos relatos privados de vulnerabilidade.
+O repositório não tem segredos: o CI roda sem tokens. Tokens das APIs pertencem a quem implanta o servidor e nunca passam pelo repositório. Quem tem acesso a recursos sensíveis:
+
+| Recurso | Quem tem acesso |
+| :---- | :---- |
+| Administração do repositório e secrets | [@danielsdian](https://github.com/danielsdian) |
+| Merge na `main`, releases e publicação das imagens no GHCR | [@danielsdian](https://github.com/danielsdian) |
+| Relatos privados de vulnerabilidade | [@danielsdian](https://github.com/danielsdian) |
+
+### Novos colaboradores
+
+Ninguém recebe permissão de escrita, administração ou acesso a secrets sem revisão prévia do mantenedor: histórico de contribuições, identidade verificável, 2FA ativo na conta e necessidade concreta do acesso. A concessão é registrada neste documento por pull request e começa pelo menor nível que atende à tarefa.
 
 ## Licença
 

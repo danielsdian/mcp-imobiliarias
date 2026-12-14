@@ -24,7 +24,9 @@ export const ROTAS_ESCRITA: readonly RotaEscrita[] = [
   { metodo: "POST", rota: "/contratos/historico" },
   { metodo: "POST", rota: "/manutencoes" },
   { metodo: "PUT", rota: "/manutencoes" },
-  ...CATALOGO.map((o) => ({ metodo: o.metodo, rota: o.rota })).filter((r) => !(r.metodo === "PUT" && r.rota === "/manutencoes")),
+  ...CATALOGO.map((o) => ({ metodo: o.metodo, rota: o.rota })).filter(
+    (r) => !(r.metodo === "PUT" && r.rota === "/manutencoes"),
+  ),
 ];
 
 export type ValorEscrita = string | number;
@@ -81,8 +83,14 @@ export class SuperlogicaEscritaClient {
 
     const texto = await response.text();
     if (!response.ok) {
-      const dica = response.status === 401 || response.status === 403 ? " Verifique o token de escrita e as permissões do usuário." : "";
-      throw new ApiError(`A Superlógica recusou a gravação: HTTP ${response.status}.${dica} Detalhe: ${texto.slice(0, 300)}`, response.status);
+      const dica =
+        response.status === 401 || response.status === 403
+          ? " Verifique o token de escrita e as permissões do usuário."
+          : "";
+      throw new ApiError(
+        `A Superlógica recusou a gravação: HTTP ${response.status}.${dica} Detalhe: ${texto.slice(0, 300)}`,
+        response.status,
+      );
     }
     if (texto.trim() === "") return { status: response.status };
     try {

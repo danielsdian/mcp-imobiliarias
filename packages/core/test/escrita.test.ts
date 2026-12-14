@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it, vi } from "vitest";
-import { AuditoriaEscrita, ErroPrevia, hashConteudo, jsonCanonico, Previas, VALIDADE_PREVIA_PADRAO_MS } from "../src/escrita.js";
+import {
+  AuditoriaEscrita,
+  ErroPrevia,
+  hashConteudo,
+  jsonCanonico,
+  Previas,
+  VALIDADE_PREVIA_PADRAO_MS,
+} from "../src/escrita.js";
 import { ApiError } from "../src/http.js";
 
 const SEGREDO = Buffer.alloc(32, 7);
@@ -115,13 +122,18 @@ describe("prévia: cenários adversariais", () => {
     expect(() => p.consumir("x", {}, `${expira}.${"A".repeat(43)}`)).toThrow("não corresponde");
   });
 
-  it.each([undefined, "", "abc", "123.abc", ".", "1800000000000", `${T0}.${"!".repeat(43)}`])("id malformado %j é recusado", (id) => {
-    expect(() => previas().consumir("x", {}, id)).toThrow("ausente ou inválido");
-  });
+  it.each([undefined, "", "abc", "123.abc", ".", "1800000000000", `${T0}.${"!".repeat(43)}`])(
+    "id malformado %j é recusado",
+    (id) => {
+      expect(() => previas().consumir("x", {}, id)).toThrow("ausente ou inválido");
+    },
+  );
 
   it("segredo diferente (outro processo) não aceita a prévia; o mesmo segredo aceita", () => {
     const { idPrevia } = previas().emitir("x", { a: 1 });
-    expect(() => previas(60_000, () => T0, Buffer.alloc(32, 8)).consumir("x", { a: 1 }, idPrevia)).toThrow("não corresponde");
+    expect(() => previas(60_000, () => T0, Buffer.alloc(32, 8)).consumir("x", { a: 1 }, idPrevia)).toThrow(
+      "não corresponde",
+    );
     expect(() => previas().consumir("x", { a: 1 }, idPrevia)).not.toThrow();
   });
 
@@ -178,7 +190,14 @@ describe("auditoria", () => {
   function auditoria(arquivo?: string) {
     const stderr: string[] = [];
     const anexados: string[] = [];
-    const a = new AuditoriaEscrita("conector-teste", "operador-1", arquivo, (l) => stderr.push(l), (_f, l) => anexados.push(l), () => new Date(T0));
+    const a = new AuditoriaEscrita(
+      "conector-teste",
+      "operador-1",
+      arquivo,
+      (l) => stderr.push(l),
+      (_f, l) => anexados.push(l),
+      () => new Date(T0),
+    );
     return { a, stderr, anexados };
   }
   const base = { ferramenta: "f", metodo: "POST", rota: "/r" } as const;
@@ -205,9 +224,15 @@ describe("auditoria", () => {
   });
 
   it("falha no arquivo sobe o erro (quem chama recusa a escrita)", () => {
-    const a = new AuditoriaEscrita("c", undefined, "/x", () => {}, () => {
-      throw new Error("disco cheio");
-    });
+    const a = new AuditoriaEscrita(
+      "c",
+      undefined,
+      "/x",
+      () => {},
+      () => {
+        throw new Error("disco cheio");
+      },
+    );
     expect(() => a.registrar({ ...base, evento: "tentativa" })).toThrow("disco cheio");
   });
 
@@ -231,7 +256,11 @@ describe("auditoria", () => {
   it("o registro do chamador não sobrescreve ts, conector nem operador", () => {
     const { a, stderr } = auditoria();
     a.registrar({ ...base, evento: "previa", ts: "falso", conector: "outro", operador: "intruso" } as never);
-    expect(JSON.parse(stderr[0])).toMatchObject({ ts: new Date(T0).toISOString(), conector: "conector-teste", operador: "operador-1" });
+    expect(JSON.parse(stderr[0])).toMatchObject({
+      ts: new Date(T0).toISOString(),
+      conector: "conector-teste",
+      operador: "operador-1",
+    });
   });
 
   it("não deixa a linha quebrar o JSON Lines: quebras de linha no motivo viram escape", () => {

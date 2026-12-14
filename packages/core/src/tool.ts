@@ -12,7 +12,11 @@ export interface ToolAnnotations {
   idempotentHint: boolean;
 }
 
-export const READ_ONLY_ANNOTATIONS: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true };
+export const READ_ONLY_ANNOTATIONS: ToolAnnotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+};
 
 /** Ferramenta MCP pronta para registro. Sem annotations, é somente leitura. */
 export interface ToolDefinition {
