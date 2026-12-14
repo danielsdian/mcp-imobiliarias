@@ -59,6 +59,20 @@ Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** 
 
 Antes de uma release: nenhum alerta de SCA ou SAST com CVSS ≥ 4.0 aberto sem correção ou justificativa registrada (falso positivo, não explorável ou sem correção do fornecedor, com data de revisão). Achados aceitos ficam no aviso de segurança ou no PR que os justifica.
 
+## Vulnerabilidades que não afetam o projeto (VEX)
+
+Quando um alerta (Dependabot, CodeQL, varredura das imagens) aponta uma vulnerabilidade em um componente que o projeto usa, mas que **não é explorável** aqui, o mantenedor registra a conclusão em um documento [OpenVEX](https://openvex.dev) (`.openvex.json`, na raiz), em vez de só fechar o alerta. O documento é anexado a cada release como `openvex.json`, entra no `SHA256SUMS.txt` e no atestado Sigstore.
+
+**Processo:**
+
+1. Quem analisa reúne a **evidência** (por exemplo: o código vulnerável não é importado, a função afetada nunca é chamada, a condição de ativação não existe na configuração) e a mostra no PR ou no aviso de segurança.
+2. Só o **mantenedor** aprova. Nada é declarado `not_affected` sem a evidência registrada e sem essa aprovação.
+3. O PR acrescenta uma declaração em `statements` com `vulnerability` (CVE ou GHSA), `products` (o pacote, em formato purl, ex.: `pkg:npm/exemplo@1.2.3`), `status` e, para `not_affected`, a `justification` (`component_not_present`, `vulnerable_code_not_present`, `vulnerable_code_not_in_execute_path`, `vulnerable_code_cannot_be_controlled_by_adversary` ou `inline_mitigations_already_exist`) e um `impact_statement` com a evidência. Outros status: `affected` (com `action_statement`), `fixed` e `under_investigation`.
+4. A cada mudança, aumente `version` e atualize `timestamp`. A declaração é revisada quando o componente ou a versão muda e, no mais tardar, na data de revisão registrada no `impact_statement`.
+5. Se a análise concluir que o projeto **é** afetado, o alerta segue os prazos de correção acima.
+
+O documento começa vazio (`"statements": []`): nenhuma vulnerabilidade foi declarada como não explorável.
+
 ## Segredos e credenciais
 
 - **Onde ficam:** só em variáveis de ambiente de quem roda o servidor (configuração do Claude Desktop, `.env` com permissão `600` no servidor, ou secrets do orquestrador). Nunca em arquivos versionados, issues, PRs ou logs. O `.gitignore` ignora `.env`.
