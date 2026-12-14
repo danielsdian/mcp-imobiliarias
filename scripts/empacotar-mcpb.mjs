@@ -59,6 +59,10 @@ async function servidorNode(pasta, saida) {
     // Dependências CommonJS que chamam require() dentro do pacote ESM.
     banner: { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
     legalComments: "eof",
+    // Fixa as opções de TypeScript em vez de deixar o esbuild ler os tsconfig.json: a leitura concorrente
+    // dos arquivos fazia o `"use strict"` aparecer em módulos diferentes a cada compilação, e o .mcpb
+    // mudava de SHA-256 sem mudar o código. Mesmos valores de tsconfig.base.json.
+    tsconfigRaw: { compilerOptions: { target: "ES2022", strict: true, alwaysStrict: true, esModuleInterop: true } },
     plugins: [nucleoDoFonte],
     logLevel: "warning",
   });
@@ -69,7 +73,9 @@ async function servidorNode(pasta, saida) {
 function servidorPython(pasta, saida) {
   const mcp = join(pasta, "mcp");
   const server = join(saida, "server");
-  const modulos = readdirSync(mcp).filter((f) => f.endsWith(".py"));
+  const modulos = readdirSync(mcp)
+    .filter((f) => f.endsWith(".py"))
+    .sort(); // a ordem do readdir depende do sistema de arquivos e mudaria o zip
   for (const f of modulos) copyFileSync(join(mcp, f), join(server, f));
   copyFileSync(join(pasta, "extensao/iniciar.py"), join(server, "iniciar.py"));
 
