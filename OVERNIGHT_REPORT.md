@@ -136,6 +136,27 @@ Branch: `chore/overnight-improvements` (a partir de `main`). Nada foi enviado pa
 - Não alterei permissões do `messages.db` (chmod 0600 na ponte): o MCP roda como outro usuário no contêiner e depende de poder ler o arquivo.
 - Não acessei a VPS nem rodei a imagem Docker no sandbox.
 
+## Etapa 6: validação final integrada
+
+**Status:** concluída. **Commit:** hash no histórico da branch (`git log -1`).
+
+### Verificações
+
+- `npm run typecheck`, `npm test` (25 arquivos, 414 testes), `npm run build` e `npm run lint:md` (0 problemas) passaram.
+- `go vet` e `go test ./...` na ponte do WhatsApp passaram; `python -m pytest -q` em `connectors/whatsapp/mcp`: 70 passaram.
+- `git diff origin/main...HEAD`: nenhum `package-lock.json`, `go.sum`, `requirements*.txt`, `.release-please-manifest.json`, `version.txt`, `CHANGELOG.md` de conector ou campo `version` mudou. Em `package.json` só entraram scripts. O `CHANGELOG.md` da raiz é histórico e só ganhou texto. A busca por segredos (tokens, chaves privadas) não achou nada; os CPFs e CNPJs que aparecem nos testes e nas fixtures são fictícios e válidos só pelo dígito verificador.
+- A `main` não andou desde a etapa 1: nenhum commit novo em `origin/main` fora da branch.
+
+### Pendências para o mantenedor
+
+- CodeQL: setup padrão (ativo) ou workflow próprio, nunca os dois (ver Desvios da etapa 1).
+- Cadastro no bestpractices.dev e badge no `README`.
+- Ativar *Allow auto-merge* em *Settings → General*.
+- Ruleset com 0 aprovações exigidas: com o `auto-merge.yml`, um PR do mantenedor entra sem revisão humana quando as verificações passam.
+- Fatiar `connectors/superlogica-erp/src/tools.ts` só depois que o PR #36 entrar na `main`.
+- Conflitos previstos com o PR #36 (aberto): `AGENTS.md`, `tools.ts`/`server.ts` do ERP, README e docs, e os padrões de `server.py` do WhatsApp, agora divididos em `ferramentas_*.py` (mapa na etapa 5). O teto de 900 caracteres nas descrições MCP pode baixar depois.
+- Prévias emitidas antes desta branch deixam de valer (o HMAC passou a incluir o identificador). A validade é de minutos.
+
 ## Ações manuais do mantenedor
 
 1. **Cadastro no bestpractices.dev.** Depois de cadastrar, insira o badge no lugar do comentário HTML do `README.md`.
@@ -147,4 +168,4 @@ Branch: `chore/overnight-improvements` (a partir de `main`). Nada foi enviado pa
 
 Título: `chore: adiciona governança open-source, otimiza IA e alinha docs`
 
-Ainda sem PR: as etapas 2 a 6 vão para a mesma branch antes da revisão.
+PR: título `chore: governança open-source, núcleo seguro e módulos menores no ERP e no WhatsApp`. A descrição resume as seis etapas deste relatório. Como o merge é por squash, o título vira o commit lido pelo release-please.
