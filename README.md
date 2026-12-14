@@ -125,6 +125,15 @@ gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imob
 
 `--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo.
 
+Cada release também traz `<tag>.intoto.jsonl`: a proveniência SLSA (declaração in-toto assinada via Sigstore) do mesmo atestado, para conferir sem consultar a API do GitHub:
+
+```bash
+gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias \
+  --bundle superlogica-erp-v<versão>.intoto.jsonl
+```
+
+As releases nascem como rascunho e só são publicadas depois que as imagens e todos os arquivos foram anexados (preparo para releases imutáveis). A proveniência existe só nas releases geradas a partir da adoção; as anteriores não a têm.
+
 As imagens Docker do GHCR também têm atestado Sigstore de proveniência, gravado no registro e ligado ao digest da imagem. O `gh` resolve a tag para o digest da imagem e confere o atestado desse digest:
 
 ```bash

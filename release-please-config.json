@@ -4,6 +4,8 @@
   "include-component-in-tag": true,
   "include-v-in-tag": true,
   "separate-pull-requests": false,
+  "draft": true,
+  "force-tag-creation": true,
   "bump-minor-pre-major": true,
   "pull-request-title-pattern": "chore: release${component} ${version}",
   "changelog-sections": [
