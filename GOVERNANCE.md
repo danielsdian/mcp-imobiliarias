@@ -29,6 +29,20 @@ O código é distribuído sob a [GNU AGPL-3.0](LICENSE). O mantenedor detém os 
 
 Todo o necessário para trabalhar no projeto está neste repositório, e o servidor não depende de nenhum serviço do mantenedor. Qualquer pessoa pode fazer um fork e continuar o trabalho com todo o histórico, nos termos da AGPL-3.0.
 
+### Se o mantenedor ficar indisponível
+
+**Situação atual, dita sem rodeios:** o projeto tem um único mantenedor ([@danielsdian](https://github.com/danielsdian)) e **nenhum sucessor ou segundo mantenedor designado**. Por isso, hoje o projeto **não** consegue seguir com merges, releases e respostas a relatos de vulnerabilidade durante uma semana sem ele. O que acontece nesse período:
+
+| Área | Sem o mantenedor |
+| :---- | :---- |
+| Issues | Continuam abertas e podem ser abertas e comentadas por qualquer pessoa; ninguém as tria nem fecha. |
+| Mudanças | PRs podem ser enviados e o CI roda sozinho, mas ninguém tem permissão para fazer merge na `main`. |
+| Releases e imagens | O release-please mantém o PR de release aberto e o Dependabot abre PRs; nada é publicado até o mantenedor fazer o merge do PR de release. |
+| Relatos de vulnerabilidade | Ficam no relato privado do GitHub, sem resposta, até o mantenedor voltar (o prazo de 72 horas do [SECURITY.md](SECURITY.md) não é cumprido). |
+| Quem usa o projeto | Nada deixa de funcionar: as imagens e extensões já publicadas continuam disponíveis e nenhum serviço do mantenedor é necessário. Quem precisar de uma correção pode fazer um fork (AGPL-3.0). |
+
+**O que falta para cumprir uma semana de continuidade:** o mantenedor escolher uma pessoa de confiança que, passando pelos critérios de avaliação da seção *Permissões elevadas para novos colaboradores* e por aprovação prévia, receba permissão de escrita e de publicação, e registrar essa pessoa e a data de revisão neste documento por pull request. O acesso é concedido pelos meios do próprio GitHub (convite de colaborador ou de organização); senhas, códigos de recuperação e a localização deles **não** são registrados neste repositório. Enquanto isso não acontecer, este documento permanece como o registro honesto da lacuna.
+
 ## Mudanças neste documento
 
 Por pull request, aprovado pelo mantenedor.
