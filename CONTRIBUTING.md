@@ -57,6 +57,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 Cada conector tem versão própria ([SemVer](https://semver.org/lang/pt-BR/)), calculada pelo [release-please](https://github.com/googleapis/release-please) a partir dos títulos dos PRs (o merge é por squash):
 
 - `feat(erp): ...` sobe a versão menor; `fix(...)` e `deps(...)` sobem a de correção; `docs`, `ci`, `chore`, `test` e `refactor` não geram release.
+- O núcleo (`packages/core`) tem versão própria. Quando ele sai, o plugin `node-workspace` sobe a versão de correção do `superlogica-erp` e do `google-contatos`, que dependem dele. Mudança só em `docker/` não gera release (sai na imagem `nightly`).
 - A cada merge na `main`, o workflow [`release.yml`](.github/workflows/release.yml) atualiza um PR de release com as próximas versões e os CHANGELOGs. O mantenedor decide quando fazer o merge dele.
 - O merge do PR de release cria as tags (`superlogica-erp-vX.Y.Z`, `google-contatos-vX.Y.Z`, `whatsapp-vX.Y.Z`), as releases no GitHub e as imagens com as tags `X.Y.Z`, `X.Y`, `X` e `latest`. Veja [DOCKER.md](DOCKER.md#tags-da-imagem).
 - O secret `RELEASE_PLEASE_TOKEN` (token *fine-grained* só deste repositório, com **Contents**, **Pull requests** e **Workflows** em leitura e escrita) cria o PR de release e liga o auto-merge. Com o `GITHUB_TOKEN`, o PR de release fica sem checks e o merge automático não dispara Releases, Imagens Docker nem CI na `main`. Para os PRs do Dependabot, cadastre o mesmo token também em *Secrets > Dependabot*.
