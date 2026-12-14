@@ -11,6 +11,6 @@
     // O CHANGELOG repete "Adicionado"/"Corrigido" em cada versão.
     "MD024": { "siblings_only": true }
   },
-  // Os CHANGELOGs dos conectores são gerados pelo release-please.
-  "ignores": ["node_modules/**", "dist/**", "connectors/*/CHANGELOG.md"]
+  // Os CHANGELOGs dos conectores e do núcleo são gerados pelo release-please.
+  "ignores": ["node_modules/**", "dist/**", "connectors/*/CHANGELOG.md", "packages/*/CHANGELOG.md"]
 }
