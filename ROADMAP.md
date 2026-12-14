@@ -6,7 +6,7 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 | Meta | Indicador | Situação (14/12/2026) |
 | :---- | :---- | :---- |
-| Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) | *Passing*, *Silver* e *Baseline* 2 conquistados em 14/12/2026. *Gold* em 87% (relato do mantenedor); faltam só três critérios, que dependem de mais gente no projeto (abaixo) |
+| Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) ([JSON](https://www.bestpractices.dev/projects/18159.json)) | Em 14/12/2026: *Passing* e *Silver* conquistados, *Baseline* 1 e 2 conquistados, *Gold* em 87% e *Baseline* 3 em 95%. Faltam só critérios que dependem de um segundo colaborador (abaixo) |
 | OpenSSF Scorecard ≥ 8 | Badge do README | Em acompanhamento depois do ruleset da `main` e das correções de segurança |
 | Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
 | Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
@@ -14,14 +14,16 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 ## Selos OpenSSF Best Practices: o que falta
 
-Estado em 14/12/2026, segundo o mantenedor (a página do projeto é a fonte): *Passing*, *Silver* e *Baseline* 2 conquistados; *Gold* em 87%. O README mostra o selo de Best Practices (que acompanha o nível atual) e o de *Baseline*.
+Estado em 14/12/2026 na página do projeto: *Passing*, *Silver*, *Baseline* 1 e 2 conquistados; *Gold* em 87% e *Baseline* 3 em 95%. O selo do README (Best Practices) acompanha o nível atual e hoje mostra *silver*; o selo *Baseline* aparece ao lado.
 
-- ***Gold*, três critérios que só fecham com mais gente no projeto:** `bus_factor` (pelo menos duas pessoas capazes de tocar o projeto), `contributors_unassociated` (contribuidores relevantes sem vínculo entre si) e `two_person_review` (metade das mudanças revisada por quem não é o autor). O próximo passo é atrair colaboradores: as issues [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue) são o começo.
-- ***Baseline* 3:** a aprovação de outra pessoa nas mudanças depende do mesmo.
-- **A pessoa de confiança não conta para o `bus_factor`:** ela só entra em ação nos casos do arranjo de continuidade de 14/12/2026 ([GOVERNANCE.md](GOVERNANCE.md#se-o-mantenedor-ficar-indisponível)); não participa do dia a dia nem revisa PRs. O arranjo atende a continuidade em até uma semana (*Silver* `access_continuity`).
-- **Depende do mantenedor:** conferir as evidências antes de qualquer declaração de VEX (hoje o `.openvex.json` está vazio).
-- **DCO:** commits de IA levam o `Signed-off-by` do mantenedor, por autorização dele de 14/12/2026 (revogável, registrada em `.github/dco-autorizados.txt`), conferido no PR e no commit da main. É escolha dele, e cabe a ele avaliar se atende o critério no formulário.
-- **Verificação de releases:** os arquivos de release têm atestado Sigstore, e as imagens do GHCR passam a ter também (conferido na `nightly`; as versionadas ganham o atestado na próxima release). Como conferir: [README, "Verify releases"](README.md#verify-releases).
+Falta só o que depende de um segundo colaborador no projeto:
+
+- ***Gold*:** `bus_factor` (pelo menos duas pessoas capazes de tocar o projeto), `contributors_unassociated` (contribuidores relevantes sem vínculo entre si) e `two_person_review` (metade das mudanças revisada por quem não é o autor).
+- ***Baseline* 3:** OSPS-QA-07.01 (aprovação das mudanças por outra pessoa).
+
+## Meta: atrair um segundo colaborador
+
+Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, ativa e com vínculo próprio, que contribua e revise PRs: manter as issues [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue) abertas e divulgar o projeto em comunidades de Superlógica e de MCP. **A pessoa de confiança do arranjo de continuidade não conta para o *bus factor*:** ela só entra em ação nos casos descritos no [GOVERNANCE.md](GOVERNANCE.md#se-o-mantenedor-ficar-indisponível) e não participa do dia a dia nem revisa PRs.
 
 ## Planejado
 
