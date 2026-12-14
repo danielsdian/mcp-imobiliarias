@@ -109,7 +109,11 @@ Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/a
 
 ## 📝 Escrita (opcional, desligada por padrão)
 
-Sem configuração extra, o conector **só lê**: nenhuma ferramenta de escrita é registrada. Com `SUPERLOGICA_ESCRITA`, ele ganha estas ferramentas, todas de baixo risco (nada que envolva dinheiro, e nenhum DELETE):
+Sem configuração extra, o conector **só lê**: nenhuma ferramenta de escrita é registrada. Cada operação de escrita é uma ferramenta própria, ligada individualmente por `SUPERLOGICA_ESCRITA`. São 44: todas as rotas `POST` e `PUT` da especificação, menos a importação de arquivos CSV. A API não tem `DELETE`.
+
+### Operações com campos próprios
+
+Três operações de baixo risco têm argumentos com nomes amigáveis:
 
 | Ferramenta | O que grava | Rota da API | Anotações MCP |
 | :---- | :---- | :---- | :---- |
@@ -117,7 +121,64 @@ Sem configuração extra, o conector **só lê**: nenhuma ferramenta de escrita 
 | `cadastrar_manutencao` | Um chamado de manutenção novo | `POST /manutencoes` | não destrutiva, não idempotente |
 | `atualizar_manutencao` | Situação, prioridade, categoria, previsão ou descrição de um chamado (substituir ou acrescentar uma linha) | `PUT /manutencoes` | destrutiva, idempotente |
 
-**Como funciona uma gravação:**
+### Demais operações (catálogo)
+
+As outras 41 recebem o corpo da API em `campos`, com os nomes da Superlógica (ex.: `{ "ID_LANCAMENTO_IMOD": 9130, "VL_PAGAMENTO": 170 }`). Datas vão em DD/MM/AAAA ou AAAA-MM-DD, e o conector converte para MM/DD/AAAA. Quando a especificação documenta o corpo, só os campos dela são aceitos e os obrigatórios são conferidos. Quando não documenta, o conector aceita nomes no padrão da Superlógica, e a descrição da ferramenta avisa que o corpo não foi conferido. `atualizar_contrato`, `atualizar_imovel` e `atualizar_vistoria` leem o registro atual e enviam todos os campos documentados, mudando só os pedidos. Nas demais atualizações (`PUT`), envie todos os campos, porque a API substitui o registro.
+
+| Ferramenta | O que grava | Rota da API | Risco | Corpo na spec | Anotações MCP |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| `cadastrar_contrato` | Cadastra um contrato de locação (aluguel, taxas, vencimento, inquilinos) | `POST /contratos` | 💰 financeira | documentado | não destrutiva, não idempotente |
+| `atualizar_contrato` | Altera um contrato (aluguel, taxas, datas, inquilinos); lê o contrato e envia todos os campos, mudando só os pedidos | `PUT /contratos` | 💰 financeira | documentado | destrutiva, idempotente |
+| `atualizar_historico_contrato` | Edita uma anotação existente do histórico do contrato | `PUT /contratos/historico` | padrão | **não documentado** | destrutiva, idempotente |
+| `reajustar_contrato` | Aplica o reajuste do aluguel de um contrato | `POST /contratos/reajustar` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `adiar_reajuste_contrato` | Adia o próximo reajuste do aluguel de um contrato | `POST /contratos/adiarreajuste` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `cadastrar_imovel` | Cadastra um imóvel com endereço e proprietários | `POST /imoveis` | padrão | documentado | não destrutiva, não idempotente |
+| `atualizar_imovel` | Altera o cadastro de um imóvel; lê o imóvel e envia todos os campos, mudando só os pedidos | `PUT /imoveis` | padrão | documentado | destrutiva, idempotente |
+| `inativar_imovel` | Inativa um imóvel (desfaz com reativar_imovel) | `POST /imoveis/invalidar` | padrão | **não documentado** | destrutiva, idempotente |
+| `reativar_imovel` | Reativa um imóvel inativado | `POST /imoveis/reativar` | padrão | **não documentado** | não destrutiva, idempotente |
+| `cadastrar_encargo_imovel` | Cadastra um encargo (IPTU, condomínio etc.) num imóvel | `POST /imoveis/encargos` | 💰 financeira | documentado | não destrutiva, não idempotente |
+| `atualizar_encargo_imovel` | Altera um encargo do imóvel; envie todos os campos do encargo, porque a API substitui o cadastro | `PUT /imoveis/encargos` | 💰 financeira | documentado | destrutiva, idempotente |
+| `lancar_encargo_imovel` | Lança as parcelas de um encargo (ex.: IPTU do ano) | `POST /imoveis/putlancamentoencargo` | 💰 financeira | documentado | não destrutiva, não idempotente |
+| `invalidar_lancamento_encargo` | Invalida um lançamento de encargo | `POST /imoveis/invalidarlancamentoencargo` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `atualizar_historico_manutencao` | Registra ou edita o histórico de andamento de um chamado de manutenção | `PUT /manutencoes/historico` | padrão | **não documentado** | destrutiva, idempotente |
+| `vincular_fornecedor_manutencao` | Vincula um fornecedor a um chamado de manutenção | `PUT /manutencoes/fornecedores` | padrão | **não documentado** | destrutiva, idempotente |
+| `atualizar_orcamento_manutencao` | Registra ou altera o orçamento (valores) de uma manutenção | `PUT /manutencoes/orcamentos` | 💰 financeira | **não documentado** | destrutiva, idempotente |
+| `aprovar_manutencao` | Aprova uma manutenção (e o orçamento dela) | `POST /manutencoes/aprovarmanutencao` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `lancar_despesas_manutencao` | Lança no financeiro a despesa de uma manutenção | `POST /manutencoes/lancardespesas` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `cadastrar_vistoria` | Agenda ou registra uma vistoria de entrada, saída ou periódica | `POST /vistorias` | padrão | documentado | não destrutiva, não idempotente |
+| `atualizar_vistoria` | Altera data, status, vistoriador ou observação de uma vistoria; lê a vistoria e envia todos os campos, mudando só os pedidos | `PUT /vistorias` | padrão | documentado | destrutiva, idempotente |
+| `adicionar_item_vistoria` | Adiciona um item (cômodo, objeto) a uma vistoria | `POST /vistorias/item` | padrão | **não documentado** | não destrutiva, não idempotente |
+| `atualizar_item_vistoria` | Altera um item de uma vistoria | `PUT /vistorias/item` | padrão | **não documentado** | destrutiva, idempotente |
+| `criar_modelo_vistoria` | Cria um modelo de vistoria | `POST /vistorias/modelos` | padrão | **não documentado** | não destrutiva, não idempotente |
+| `atualizar_modelo_vistoria` | Altera um modelo de vistoria | `PUT /vistorias/modelos` | padrão | **não documentado** | destrutiva, idempotente |
+| `gerar_laudo_vistoria` | Gera o laudo de uma vistoria no ERP | `POST /vistorias/gerarlaudo` | padrão | **não documentado** | não destrutiva, não idempotente |
+| `atualizar_historico_vistoria` | Registra ou edita o histórico de uma vistoria | `PUT /vistorias/historico` | padrão | **não documentado** | destrutiva, idempotente |
+| `cadastrar_despesa_contrato` | Lança uma despesa num contrato (valor, parcelas, débito e crédito) | `POST /despesas` | 💰 financeira | documentado | não destrutiva, não idempotente |
+| `atualizar_despesa_contrato` | Altera um lançamento de despesa de contrato; envie todos os campos, porque a API substitui o lançamento | `PUT /despesas` | 💰 financeira | documentado | destrutiva, idempotente |
+| `invalidar_despesa_contrato` | Invalida (cancela) uma despesa de contrato | `POST /despesas/invalidar` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `liquidar_despesa_contrato` | Dá baixa (paga) numa despesa de contrato | `POST /despesas/liquidar` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `estornar_despesa_contrato` | Estorna a liquidação de uma despesa de contrato | `POST /despesas/estornar` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `atualizar_parcela_despesa` | Altera uma parcela de um lançamento de despesa | `PUT /despesas/putdespesa` | 💰 financeira | **não documentado** | destrutiva, idempotente |
+| `lancar_despesa_adicional` | Lança uma despesa adicional num contrato | `POST /despesas/postdespesa` | 💰 financeira | **não documentado** | não destrutiva, não idempotente |
+| `liquidar_parcela_despesa` | Dá baixa (paga) numa parcela específica de despesa | `POST /despesas/liquidardespesa` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `lancar_despesa_principal` | Lança a despesa principal (aluguel) de um contrato | `POST /despesas/lancardespesaprincipal` | 💰 financeira | **não documentado** | não destrutiva, não idempotente |
+| `converter_despesas_recorrentes` | Converte despesas recorrentes virtuais em lançamentos reais | `POST /despesas/converterrecorrentes` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `cadastrar_despesa_imovel_vago` | Lança uma despesa num imóvel desocupado | `POST /imoveisdespesa` | 💰 financeira | documentado | não destrutiva, não idempotente |
+| `atualizar_despesa_imovel_vago` | Altera uma despesa de imóvel desocupado; envie todos os campos, porque a API substitui o lançamento | `PUT /imoveisdespesa` | 💰 financeira | documentado | destrutiva, idempotente |
+| `invalidar_despesa_imovel_vago` | Invalida (cancela) uma despesa de imóvel desocupado | `POST /imoveisdespesa/invalidar` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `pagar_despesa_imovel_vago` | Liquida (paga) uma despesa de imóvel desocupado | `POST /imoveisdespesa/pagar` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+| `remover_split_despesa_imovel_vago` | Remove a divisão (split) de uma despesa de imóvel desocupado | `POST /imoveisdespesa/removersplit` | 💰 financeira | **não documentado** | destrutiva, não idempotente |
+
+**Operações financeiras (💰):** mexem com dinheiro (valores, despesas, encargos, reajustes, liquidações, orçamentos e o cadastro de contratos) ou desfazem lançamentos (invalidar, estornar). Têm cuidados extras:
+
+- Não são ligadas por `SUPERLOGICA_ESCRITA=1`. Precisam aparecer pelo nome na lista, ou com `financeiro`, que liga todas elas, **e** de `SUPERLOGICA_ESCRITA_FINANCEIRA=1`. Sem as duas, o servidor não inicia.
+- Qualquer campo de valor (`VL_*` ou `VALOR`, inclusive em parcelas) acima de `SUPERLOGICA_ESCRITA_VALOR_MAXIMO` (padrão: R$ 5.000) é recusado antes da prévia.
+- A descrição da ferramenta começa com "DINHEIRO:", e a prévia traz um aviso para conferir valores, contas e datas.
+- São marcadas como destrutivas, para o Claude pedir aprovação.
+
+> **Não conferido com a API real:** 28 rotas do catálogo (além de `POST /contratos/historico`) não têm o corpo documentado na especificação. Antes de usar uma delas em produção, teste com um registro de homologação e confira os nomes dos campos com o suporte da Superlógica.
+
+### Como funciona uma gravação
 
 1. O Claude chama a ferramenta **sem** `confirmar`. O conector valida os argumentos, monta o corpo exato que seria enviado e devolve uma **prévia** com um `idPrevia`. Nada é gravado. Em `atualizar_manutencao`, o conector lê o chamado atual e a prévia mostra os valores atuais dos campos que mudam.
 2. O Claude mostra a prévia ao usuário. Só com a aprovação dele chama de novo com os **mesmos argumentos**, `confirmar: true` e o `idPrevia`.
@@ -131,7 +192,9 @@ Sem configuração extra, o conector **só lê**: nenhuma ferramenta de escrita 
 
 | Variável | Padrão | Descrição |
 | :---- | :---- | :---- |
-| `SUPERLOGICA_ESCRITA` | vazio (desligada) | `1` liga todas as operações; uma lista separada por vírgulas liga só as citadas (ex.: `cadastrar_manutencao,atualizar_manutencao`). Nome desconhecido impede o servidor de iniciar |
+| `SUPERLOGICA_ESCRITA` | vazio (desligada) | `1` liga todas as operações **não financeiras**; uma lista separada por vírgulas liga só as citadas (ex.: `cadastrar_manutencao,atualizar_manutencao`), e `financeiro` na lista liga todas as financeiras. Nome desconhecido impede o servidor de iniciar |
+| `SUPERLOGICA_ESCRITA_FINANCEIRA` | vazio | `1` libera as operações financeiras que estiverem na lista. Sem ela, listar uma financeira impede o servidor de iniciar |
+| `SUPERLOGICA_ESCRITA_VALOR_MAXIMO` | `5000` | Teto, em reais, de qualquer valor enviado por uma operação financeira |
 | `SUPERLOGICA_ESCRITA_ACCESS_TOKEN` | o token de leitura | Token de um usuário **próprio para a escrita**, com permissão só nos módulos necessários. Sem ele, o conector usa o token de leitura e avisa no log |
 | `SUPERLOGICA_ESCRITA_APP_TOKEN` | o `SUPERLOGICA_APP_TOKEN` | Token da aplicação para a escrita, se for outro |
 | `SUPERLOGICA_AUDITORIA_ARQUIVO` | vazio (só stderr) | Arquivo JSON Lines de auditoria. No Docker, aponte para um volume |

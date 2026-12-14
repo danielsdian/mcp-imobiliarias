@@ -8,18 +8,27 @@
  */
 
 import { ApiError, defaultFetch, type FetchLike } from "@mcp-imobiliarias/core/http.js";
+import { CATALOGO } from "./catalogo.js";
 
-/** Pares (método, rota) permitidos. Conferidos na especificação do SwaggerHub v1.0.0. */
-export const ROTAS_ESCRITA = [
+export type MetodoEscrita = "POST" | "PUT";
+export interface RotaEscrita {
+  metodo: MetodoEscrita;
+  rota: string;
+}
+
+/**
+ * Pares (método, rota) permitidos: os das operações básicas e os do catálogo, todos da especificação
+ * do SwaggerHub v1.0.0. Não há DELETE (a API nem oferece) e nenhuma rota vem do modelo.
+ */
+export const ROTAS_ESCRITA: readonly RotaEscrita[] = [
   { metodo: "POST", rota: "/contratos/historico" },
   { metodo: "POST", rota: "/manutencoes" },
   { metodo: "PUT", rota: "/manutencoes" },
-] as const;
+  ...CATALOGO.map((o) => ({ metodo: o.metodo, rota: o.rota })).filter((r) => !(r.metodo === "PUT" && r.rota === "/manutencoes")),
+];
 
-export type RotaEscrita = (typeof ROTAS_ESCRITA)[number];
-export type MetodoEscrita = RotaEscrita["metodo"];
-
-export type CorpoEscrita = Record<string, string | number>;
+export type ValorEscrita = string | number;
+export type CorpoEscrita = Record<string, ValorEscrita | Array<Record<string, ValorEscrita>>>;
 
 export interface EscritaClientConfig {
   baseUrl: string;
@@ -39,7 +48,7 @@ export class SuperlogicaEscritaClient {
   ) {}
 
   /** Envia o corpo em JSON (formato da especificação). Não segue redirecionamentos. */
-  async enviar(metodo: MetodoEscrita, rota: RotaEscrita["rota"], corpo: CorpoEscrita): Promise<unknown> {
+  async enviar(metodo: MetodoEscrita, rota: string, corpo: CorpoEscrita): Promise<unknown> {
     if (!rotaPermitida(metodo, rota)) throw new ApiError(`Escrita não permitida: ${metodo} ${rota}`);
 
     const controller = new AbortController();

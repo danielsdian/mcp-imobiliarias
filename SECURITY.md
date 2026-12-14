@@ -58,7 +58,8 @@ Vale também para alertas do Dependabot nas dependências npm, nas GitHub Action
 
 A escrita é opcional e fica desligada por padrão. Antes de ligar (`SUPERLOGICA_ESCRITA`):
 
-- Ligue só as operações necessárias (a variável aceita uma lista).
+- Ligue só as operações necessárias (a variável aceita uma lista). Operações financeiras exigem também `SUPERLOGICA_ESCRITA_FINANCEIRA=1`; ajuste o teto `SUPERLOGICA_ESCRITA_VALOR_MAXIMO` ao seu uso.
+- Para as financeiras, prefira um usuário Superlógica separado, com permissão só no financeiro necessário.
 - Use um token próprio para a escrita e defina `SUPERLOGICA_AUDITORIA_ARQUIVO` num volume com backup.
 - Teste cada operação com um registro de homologação.
 - Mantenha as ferramentas de escrita com "Pedir permissão" no Claude.

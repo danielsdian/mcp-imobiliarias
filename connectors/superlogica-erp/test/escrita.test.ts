@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import { loadErpConfig, type ErpConfig } from "../src/config.js";
 import { Auditoria, resumirCorpo } from "../src/escrita/auditoria.js";
 import { ROTAS_ESCRITA, SuperlogicaEscritaClient } from "../src/escrita/cliente.js";
-import { loadEscritaConfig, OPERACOES_ESCRITA, type EscritaConfig } from "../src/escrita/config.js";
-import { erroNoCorpo, FERRAMENTAS_ESCRITA } from "../src/escrita/ferramentas.js";
+import { CATALOGO } from "../src/escrita/catalogo.js";
+import { loadEscritaConfig, OPERACOES_ESCRITA, OPERACOES_FINANCEIRAS, type EscritaConfig } from "../src/escrita/config.js";
+import { erroNoCorpo, FERRAMENTAS_ESCRITA, valoresAcimaDoTeto } from "../src/escrita/ferramentas.js";
 import { hashCorpo, jsonCanonico, Previas } from "../src/escrita/previa.js";
 import { createErpServer, resumoErp } from "../src/server.js";
 import { SUPERLOGICA_TOOLS } from "../src/tools.js";
@@ -86,8 +87,11 @@ describe("configuração da escrita", () => {
     }
   });
 
-  it("1 liga todas; uma lista liga só as citadas; nome desconhecido é erro", () => {
-    expect(escritaCfg().operacoes).toEqual([...OPERACOES_ESCRITA]);
+  it("1 liga todas as que não mexem com dinheiro; uma lista liga só as citadas; nome desconhecido é erro", () => {
+    const todas = escritaCfg().operacoes;
+    expect(todas).toEqual(OPERACOES_ESCRITA.filter((n) => !OPERACOES_FINANCEIRAS.includes(n)));
+    expect(todas).toContain("cadastrar_vistoria");
+    expect(todas).not.toContain("liquidar_despesa_contrato");
     expect(loadEscritaConfig({ SUPERLOGICA_ESCRITA: "cadastrar_manutencao" }, LEITURA).operacoes).toEqual(["cadastrar_manutencao"]);
     expect(() => loadEscritaConfig({ SUPERLOGICA_ESCRITA: "liquidar_despesa" }, LEITURA)).toThrow("operação desconhecida");
   });
@@ -110,22 +114,28 @@ describe("configuração da escrita", () => {
 });
 
 describe("cliente de escrita", () => {
-  it("só tem as rotas declaradas, sem DELETE e sem nada que mexa com dinheiro", () => {
-    expect(ROTAS_ESCRITA.map((r) => `${r.metodo} ${r.rota}`)).toEqual([
-      "POST /contratos/historico",
-      "POST /manutencoes",
-      "PUT /manutencoes",
-    ]);
-    for (const r of ROTAS_ESCRITA) {
-      expect(r.metodo).not.toBe("DELETE");
-      expect(r.rota).not.toMatch(/liquidar|reajust|estornar|pagar|invalidar|despesa/);
+  it("só tem as rotas declaradas, sem DELETE, e cada uma com uma única operação", () => {
+    for (const r of ROTAS_ESCRITA) expect(["POST", "PUT"]).toContain(r.metodo);
+    const pares = ROTAS_ESCRITA.map((r) => `${r.metodo} ${r.rota}`);
+    expect(new Set(pares).size).toBe(pares.length);
+    expect(pares).toEqual(expect.arrayContaining(["POST /contratos/historico", "POST /manutencoes", "PUT /manutencoes", "POST /despesas/liquidar"]));
+    expect(pares.some((p) => /importar/.test(p))).toBe(false);
+  });
+
+  it("toda rota que mexe com dinheiro é financeira no catálogo", () => {
+    for (const op of CATALOGO) {
+      if (/despesa|liquidar|reajust|estornar|pagar|encargo|orcamento|aprovar|contratos$/.test(op.rota)) {
+        expect(op.risco, op.name).toBe("financeiro");
+      }
     }
+    expect(new Set(FERRAMENTAS_ESCRITA).size).toBe(FERRAMENTAS_ESCRITA.length);
   });
 
   it("recusa combinações fora da lista sem chamar a rede", async () => {
     const fetch = apiFetch();
     const cli = new SuperlogicaEscritaClient({ baseUrl: "https://x.test", appToken: "a", accessToken: "b", timeoutMs: 1000 }, fetch);
-    await expect(cli.enviar("PUT", "/contratos/historico" as never, {})).rejects.toThrow("Escrita não permitida");
+    await expect(cli.enviar("PUT", "/contratos/reajustar", {})).rejects.toThrow("Escrita não permitida");
+    await expect(cli.enviar("POST", "/imoveis/importarencargos", {})).rejects.toThrow("Escrita não permitida");
     await expect(cli.enviar("DELETE" as never, "/manutencoes", {})).rejects.toThrow("Escrita não permitida");
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -207,7 +217,9 @@ describe("ferramentas de escrita no servidor", () => {
     const client = await connect(apiFetch(), config());
     const { tools } = await client.listTools();
     const porNome = Object.fromEntries(tools.map((t) => [t.name, t.annotations]));
-    expect(Object.keys(porNome)).toEqual(expect.arrayContaining(FERRAMENTAS_ESCRITA));
+    expect(Object.keys(porNome)).toEqual(expect.arrayContaining(FERRAMENTAS_ESCRITA.filter((n) => !OPERACOES_FINANCEIRAS.includes(n))));
+    expect(porNome.inativar_imovel).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(porNome.liquidar_despesa_contrato).toBeUndefined();
     expect(porNome.adicionar_historico_contrato).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false });
     expect(porNome.cadastrar_manutencao).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false });
     expect(porNome.atualizar_manutencao).toMatchObject({ readOnlyHint: false, destructiveHint: true, idempotentHint: true });
@@ -392,5 +404,100 @@ describe("ferramentas de escrita no servidor", () => {
     const r = text(await client.callTool({ name: "adicionar_historico_contrato", arguments: { idContrato: 1, texto: "CPF 529.982.247-25 citado" } }));
     expect(r).toContain("***.982.247-**");
     expect(r).not.toContain("529.982.247-25");
+  });
+});
+
+describe("operações do catálogo", () => {
+  const FIN = { SUPERLOGICA_ESCRITA_FINANCEIRA: "1" };
+  const config = (extra: Record<string, string> = {}): ErpConfig => ({ ...ERP_CONFIG, escrita: escritaCfg(extra) });
+
+  it("financeiras exigem o nome na lista e SUPERLOGICA_ESCRITA_FINANCEIRA=1", () => {
+    expect(() => loadEscritaConfig({ SUPERLOGICA_ESCRITA: "liquidar_despesa_contrato" }, LEITURA)).toThrow("SUPERLOGICA_ESCRITA_FINANCEIRA=1");
+    expect(loadEscritaConfig({ SUPERLOGICA_ESCRITA: "liquidar_despesa_contrato", ...FIN }, LEITURA).operacoes).toEqual(["liquidar_despesa_contrato"]);
+    const tudo = loadEscritaConfig({ SUPERLOGICA_ESCRITA: "1,financeiro", ...FIN }, LEITURA).operacoes;
+    expect(tudo).toHaveLength(OPERACOES_ESCRITA.length);
+    // Só a liberação financeira, sem listar, não liga nada de dinheiro.
+    expect(loadEscritaConfig({ SUPERLOGICA_ESCRITA: "1", ...FIN }, LEITURA).operacoes).not.toContain("liquidar_despesa_contrato");
+  });
+
+  it("valida o teto de valor", () => {
+    expect(() => escritaCfg({ SUPERLOGICA_ESCRITA_VALOR_MAXIMO: "-1" })).toThrow("valor positivo");
+    expect(escritaCfg().valorMaximo).toBe(5000);
+    expect(valoresAcimaDoTeto({ VALOR: 6000, VL_X: "871,20", DESPESAS_PARCELA: [{ VL_VALOR_IMOD: "1.234,56" }] }, 1000)).toEqual([
+      "VALOR=6000",
+      "VL_VALOR_IMOD=1.234,56",
+    ]);
+  });
+
+  it("rota sem corpo documentado: aceita campos no padrão, converte datas e mostra a prévia", async () => {
+    const fetch = apiFetch();
+    const client = await connect(fetch, config());
+    const r = json(
+      await client.callTool({
+        name: "atualizar_historico_manutencao",
+        arguments: { campos: { ID_MANUTENCAO_MAN: 65, ST_DESCRICAO_MHIS: "Fornecedor agendado", DT_DATA_MHIS: "20/12/2026", FL_X: true } },
+      }),
+    );
+    expect(r).toMatchObject({ previa: true, operacao: "PUT /manutencoes/historico" });
+    expect(r.enviaria).toEqual({ ID_MANUTENCAO_MAN: 65, ST_DESCRICAO_MHIS: "Fornecedor agendado", DT_DATA_MHIS: "12/20/2026", FL_X: 1 });
+    expect(fetch).not.toHaveBeenCalled();
+    const ruim = await client.callTool({ name: "atualizar_historico_manutencao", arguments: { campos: { "../x": 1 } } });
+    expect(ruim.isError).toBe(true);
+  });
+
+  it("rota documentada: recusa campos fora da spec e exige os obrigatórios", async () => {
+    const client = await connect(apiFetch(), config());
+    const fora = await client.callTool({ name: "cadastrar_vistoria", arguments: { campos: { ID_IMOVEL_IMO: 1, QUALQUER: 1 } } });
+    expect(text(fora)).toContain("Campos não aceitos");
+    const falta = await client.callTool({ name: "cadastrar_vistoria", arguments: { campos: { ID_IMOVEL_IMO: 1 } } });
+    expect(text(falta)).toContain("DT_VISTORIA_VIS, FL_TIPO_VIS");
+    const ok = json(await client.callTool({ name: "cadastrar_vistoria", arguments: { campos: { ID_IMOVEL_IMO: 1, DT_VISTORIA_VIS: "2026-12-20", FL_TIPO_VIS: "entrada" } } }));
+    expect(ok.enviaria).toEqual({ ID_IMOVEL_IMO: 1, DT_VISTORIA_VIS: "12/20/2026", FL_TIPO_VIS: "entrada" });
+  });
+
+  it("atualizar_vistoria lê a vistoria e envia os campos atuais com só a mudança", async () => {
+    const fetch = vi.fn(async (_url: string, init?: RequestInit) =>
+      new Response(
+        JSON.stringify(
+          init?.method === "GET"
+            ? { data: [{ id_vistoria_vis: "12", dt_vistoria_vis: "01/15/2026", st_observacao_vis: "Antiga", id_vistoriador_vis: "3" }] }
+            : { status: "200" },
+        ),
+        { status: 200 },
+      ),
+    );
+    const client = await connect(fetch as never, config());
+    const args = { campos: { ID_VISTORIA_VIS: 12, ST_OBSERVACAO_VIS: "Nova" } };
+    const previa = json(await client.callTool({ name: "atualizar_vistoria", arguments: args }));
+    expect(previa.valoresAtuais).toEqual({ ST_OBSERVACAO_VIS: "Antiga" });
+    expect(previa.enviaria).toEqual({ ID_VISTORIA_VIS: 12, DT_VISTORIA_VIS: "01/15/2026", ST_OBSERVACAO_VIS: "Nova", ID_VISTORIADOR_VIS: "3" });
+    const r = await client.callTool({ name: "atualizar_vistoria", arguments: { ...args, confirmar: true, idPrevia: previa.idPrevia } });
+    expect(r.isError).toBeFalsy();
+    const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(new URL(put![0]).pathname).toBe("/imobiliaria/api/vistorias");
+  });
+
+  it("financeira: aviso na prévia, teto de valor e gravação só com confirmação", async () => {
+    const fetch = apiFetch();
+    const { auditoria, linhas } = auditoriaEmMemoria();
+    const client = await connect(fetch, config({ SUPERLOGICA_ESCRITA: "liquidar_despesa_contrato,pagar_despesa_imovel_vago", ...FIN, SUPERLOGICA_ESCRITA_VALOR_MAXIMO: "1000" }), auditoria);
+    const { tools } = await client.listTools();
+    const t = tools.find((x) => x.name === "liquidar_despesa_contrato")!;
+    expect(t.description).toMatch(/^DINHEIRO: /);
+    expect(t.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true, idempotentHint: false });
+
+    const caro = await client.callTool({ name: "pagar_despesa_imovel_vago", arguments: { campos: { ID_LANCAMENTO_IMOD: 9, VL_PAGAMENTO: 1500 } } });
+    expect(text(caro)).toContain("acima do teto");
+
+    const args = { campos: { ID_LANCAMENTO_IMOD: 9130, DT_LIQUIDACAO_MOV: "14/12/2026", VL_PAGAMENTO: 170 } };
+    const previa = json(await client.callTool({ name: "liquidar_despesa_contrato", arguments: args }));
+    expect(previa.atencao).toContain("Financeira");
+    expect(fetch).not.toHaveBeenCalled();
+    await client.callTool({ name: "liquidar_despesa_contrato", arguments: { ...args, confirmar: true, idPrevia: previa.idPrevia } });
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe("https://api.exemplo.test/imobiliaria/api/despesas/liquidar");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(init?.body as string)).toEqual({ ID_LANCAMENTO_IMOD: 9130, DT_LIQUIDACAO_MOV: "12/14/2026", VL_PAGAMENTO: 170 });
+    expect(linhas.map((l) => l.evento)).toEqual(["previa", "tentativa", "sucesso"]);
   });
 });

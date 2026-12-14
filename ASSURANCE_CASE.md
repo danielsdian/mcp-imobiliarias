@@ -59,19 +59,21 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 
 ## Escrita no ERP
 
-Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha até três ferramentas de escrita (`connectors/superlogica-erp/src/escrita/`). O modelo continua não confiável: ele pode ser induzido por texto de terceiros a tentar gravar. Os argumentos abaixo garantem que toda gravação seja a que uma pessoa viu e aprovou.
+Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha as ferramentas de escrita ligadas, até 44 (`connectors/superlogica-erp/src/escrita/`), cada uma com rota fixa. O modelo continua não confiável: ele pode ser induzido por texto de terceiros a tentar gravar. Os argumentos abaixo garantem que toda gravação seja a que uma pessoa viu e aprovou.
 
 | Argumento | Como é garantido | Teste (`escrita.test.ts`) |
 | :---- | :---- | :---- |
 | Desligada por padrão | Sem a variável (ou com `0`/`false`), nenhuma ferramenta de escrita é registrada; nome de operação desconhecido impede o início | "fica desligada por padrão", "1 liga todas; uma lista liga só as citadas" |
-| Só rotas declaradas, sem `DELETE` e sem dinheiro | `ROTAS_ESCRITA` lista três pares (método, rota); o cliente recusa qualquer outro sem chamar a rede e não segue redirecionamentos | "só tem as rotas declaradas", "recusa combinações fora da lista" |
+| Só rotas declaradas, sem `DELETE` | `ROTAS_ESCRITA` lista os pares (método, rota) das operações; o cliente recusa qualquer outro sem chamar a rede e não segue redirecionamentos | "só tem as rotas declaradas", "recusa combinações fora da lista" |
+| Dinheiro só com liberação dupla e teto | Operações financeiras não entram pelo `1`: precisam estar na lista e de `SUPERLOGICA_ESCRITA_FINANCEIRA=1`; valores (`VL_*`, `VALOR`) acima de `SUPERLOGICA_ESCRITA_VALOR_MAXIMO` são recusados antes da prévia | "financeiras exigem o nome na lista", "valida o teto de valor", "financeira: aviso na prévia, teto de valor" |
+| Corpo limitado | Rotas documentadas só aceitam os campos da spec e conferem os obrigatórios; nas demais, nomes de campo seguem o padrão da Superlógica e valores têm tamanho limitado | "rota documentada: recusa campos fora da spec", "rota sem corpo documentado" |
 | Nada é gravado sem prévia | A primeira chamada nunca envia nada: devolve o corpo exato e um `idPrevia` | "primeira chamada só devolve a prévia" |
 | A confirmação vale só para o que foi mostrado | O `idPrevia` é um HMAC-SHA256 do corpo, da ferramenta e da validade, com chave que o modelo não conhece; o corpo é recalculado na confirmação | "recusa confirmar sem prévia, com argumentos diferentes ou com id inventado" |
 | Sem repetição nem prévia velha | Uso único por processo e validade de 10 minutos (configurável até 60) | "aceita uma vez, recusa reutilização", "expira" |
-| Atualização não apaga campos nem sobrescreve mudança alheia | `atualizar_manutencao` lê o chamado, envia todos os campos com só as mudanças e recusa se o chamado mudou depois da prévia | "envia o chamado inteiro", "recusa se o chamado mudou no ERP" |
+| Atualização não apaga campos nem sobrescreve mudança alheia | `atualizar_manutencao`, `atualizar_contrato`, `atualizar_imovel` e `atualizar_vistoria` leem o registro, envia todos os campos com só as mudanças e recusa se o chamado mudou depois da prévia | "envia o chamado inteiro", "recusa se o chamado mudou no ERP" |
 | Toda tentativa é auditada | A tentativa é registrada antes do envio; se o arquivo falhar, nada é enviado. Textos livres viram tamanho e hash | "se a auditoria em arquivo falhar, nada é enviado", "textos livres viram tamanho e hash" |
 | Erros da API não passam por sucesso | `status` de erro no corpo com HTTP 200 vira erro e é auditado como falha | "status de erro no corpo" |
-| Anotações MCP corretas | `readOnlyHint: false`; `destructiveHint: true` e `idempotentHint: true` só em `atualizar_manutencao` | "registra as ferramentas de escrita com as anotações certas" |
+| Anotações MCP corretas | `readOnlyHint: false` em todas; `destructiveHint` nas que substituem ou desfazem algo e em todas as financeiras; `idempotentHint` nas atualizações | "registra as ferramentas de escrita com as anotações certas" |
 
 **Riscos próprios:**
 
@@ -79,7 +81,9 @@ Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha até três ferramentas
 - **Token compartilhado.** Sem `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, a escrita usa o token de leitura. O log de inicialização avisa.
 - **Chave das prévias por processo.** Sem `SUPERLOGICA_ESCRITA_SEGREDO`, a chave é aleatória a cada início, e o controle de uso único vale por processo. Com várias instâncias e a mesma chave, um `idPrevia` poderia ser usado uma vez em cada uma dentro da validade.
 - **Timeout ambíguo.** Se a API não responder, não dá para saber se gravou; a mensagem pede para conferir no ERP antes de tentar de novo.
-- **Corpo não documentado.** O corpo de `POST /contratos/historico` não está na especificação; os nomes dos campos vêm da leitura do histórico. Exige teste de homologação.
+- **Corpo não documentado.** 29 rotas, entre elas `POST /contratos/historico`, não têm o corpo na especificação. Exigem teste de homologação.
+- **Atualizações sem leitura prévia.** Em `PUT` de encargos e despesas, a API substitui o registro com o que for enviado; o conector não lê o registro antes, e a descrição pede todos os campos.
+- **Teto por campo, não por operação.** O teto de valor vale para cada campo, não para a soma das parcelas.
 
 ## Google Contatos: escrita opcional
 
