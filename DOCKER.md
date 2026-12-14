@@ -145,7 +145,7 @@ services:
     image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:latest
     restart: unless-stopped
     read_only: true
-    command: ["-data", "/data", "-nome", "Leitura", "-eu", "Imobiliaria"]
+    command: ["-data", "/data", "-nome", "Leitura", "-eu", "Imobiliaria", "-audios", "30"]
     volumes:
       - ./data/whatsapp:/data          # sessão do aparelho + messages.db: faça backup e proteja (chmod 700)
 
@@ -163,13 +163,28 @@ services:
       WA_EU: Imobiliaria
       WA_MCP_TOKEN: ${WA_MCP_TOKEN}
       WA_MCP_HOST: mcp.exemplo.com.br
-    networks: [proxy]
+      WA_TRANSCRICAO_URL: http://whisper:8080/v1/audio/transcriptions   # opcional
+    networks: [proxy, interna]
     labels:
       - traefik.enable=true
       - traefik.http.routers.mcp-whatsapp.rule=Host(`mcp.exemplo.com.br`) && PathPrefix(`/${WA_MCP_TOKEN}/`)
       - traefik.http.routers.mcp-whatsapp.entrypoints=websecure
       - traefik.http.routers.mcp-whatsapp.tls.certresolver=letsencrypt
       - traefik.http.services.mcp-whatsapp.loadbalancer.server.port=8765
+```
+
+A transcrição é opcional. Sem `-audios` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes um modelo, como o [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main), para `./data/whisper`; `interna` é uma rede do compose com `internal: true`):
+
+```yaml
+  whisper:
+    image: ghcr.io/ggml-org/whisper.cpp:main
+    restart: unless-stopped
+    entrypoint: ["whisper-server"]
+    command: ["-m", "/models/ggml-small.bin", "-l", "pt", "--convert",
+              "--host", "0.0.0.0", "--port", "8080", "--inference-path", "/v1/audio/transcriptions"]
+    volumes:
+      - ./data/whisper:/models:ro
+    networks: [interna]   # rede sem proxy: o serviço não fica exposto
 ```
 
 O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whatsapp`, e o do MCP (uid 10001) precisa poder ler. Sem `stripprefix`: o segredo chega ao contêiner. URL no Claude: `https://mcp.exemplo.com.br/<WA_MCP_TOKEN>/mcp`.

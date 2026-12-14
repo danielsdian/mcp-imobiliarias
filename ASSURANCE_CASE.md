@@ -110,11 +110,14 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | Dados sensíveis mascarados | CPF e CNPJ no texto das mensagens, com dígito verificador para não esconder telefones (`mcp/mascara.py`, mesmas regras de `mask.ts`) | `test_mascara.py`, `test_ferramentas_mascaram_documentos` |
 | Entradas limitadas | Limites de linhas por ferramenta, no máximo 50 telefones por busca, datas e telefones validados; SQL sempre parametrizado | `test_data_invalida`, `test_busca_por_telefone_limites`, `test_telefone.py` |
 | Conteúdo de terceiros não é instrução | As instruções do servidor dizem ao Claude para tratar as mensagens como dado | Revisão |
+| Áudios só saem para o serviço escolhido | A ponte baixa as mensagens de voz só com `-audios N` e apaga as mais velhas que N dias; o MCP envia um áudio ao `WA_TRANSCRICAO_URL` só quando o Claude pede a transcrição, não guarda o texto e mascara a resposta | `audios_test.go`, `test_audios.py` |
 
 **Riscos próprios:**
 
 - **Armazenamento local.** A ponte guarda a sessão do aparelho vinculado (que dá acesso à conta) e as mensagens (até 24 meses com o `backup.sh`). O volume deve ter permissão restrita, backup cifrado ou em local confiável, e o MCP o monta só para leitura, com a pasta da sessão escondida.
 - **Termos de Serviço.** O uso de um aparelho conectado não oficial viola os Termos do WhatsApp e pode levar ao banimento do número.
+- **Transcrição.** O áudio vai para o serviço configurado em `WA_TRANSCRICAO_URL`. Prefira um serviço na mesma máquina (whisper.cpp); com um serviço de terceiros (OpenAI, Groq), a voz dos clientes sai do seu ambiente, o que precisa de base legal na LGPD.
+- **Modo local.** Em stdio, o MCP roda no computador e lê uma cópia local do banco; proteja essa pasta como o volume da VPS.
 - **Exposição.** O segredo do caminho chega ao contêiner; o log do servidor fica em `WARNING` para não gravá-lo, e o log de acesso do proxy deve ser desligado para essa rota. Restrinja a origem aos IPs da Anthropic.
 
 ## Revisões
@@ -126,3 +129,4 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | 2026-12-13 | Volta do conector `google-contatos` (o MCP oficial só busca) com a comparação ERP x Google e escrita opcional | Mesmos argumentos dos conectores Node na leitura; a escrita é tratada na seção [Google Contatos: escrita opcional](#google-contatos-escrita-opcional) |
 | 2026-12-13 | Importação do conector `whatsapp` (ponte Go + MCP Python) | Seção [WhatsApp](#whatsapp): argumentos cobertos por testes em Go e Python; riscos de armazenamento local e Termos de Serviço documentados |
 | 2026-12-13 | Escrita opcional no ERP (histórico de contrato e chamados de manutenção) | Seção [Escrita no ERP](#escrita-no-erp): desligada por padrão, rotas fixas, prévia assinada, auditoria; riscos próprios documentados |
+| 2026-12-14 | WhatsApp: modo local (stdio) e transcrição de áudios | Seção [WhatsApp](#whatsapp): download de áudios opcional com prazo, transcrição sob demanda sem armazenamento; riscos de transcrição externa e de cópia local documentados |
