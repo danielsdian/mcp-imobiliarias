@@ -4,13 +4,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { classifyField, MASK, maskDocumentsInText, maskSensitive } from "../src/mask.js";
-import { mesmoTelefone, normalizarTelefone } from "../src/telefone.js";
+import { mesmoTelefone, normalizarTelefone, separarTelefones } from "../src/telefone.js";
 
 interface Fixtures {
   documentos_em_texto: Array<{ entrada: string; esperado: string }>;
   campos: Record<"documento" | "bancario" | "segredo" | "protegido_por_prefixo" | "comum", string[]>;
   valores_numericos_de_11_digitos_em_campos_protegidos: Array<{ campo: string; valor: number }>;
   telefones: Array<{ entrada: string; e164: string | null; semDdd: boolean }>;
+  telefones_nao_geograficos: string[];
+  telefones_separados: Array<{ entrada: string; partes: string[] }>;
 }
 
 const F = JSON.parse(readFileSync(new URL("../../../test-utils/fixtures-seguranca.json", import.meta.url), "utf8")) as Fixtures;
@@ -59,5 +61,17 @@ describe("fixtures compartilhadas: telefones", () => {
   it("sem DDD casa pelos 8 últimos dígitos", () => {
     expect(mesmoTelefone(normalizarTelefone("90000-0001")!, normalizarTelefone("(11) 90000-0001")!)).toBe(true);
     expect(mesmoTelefone(normalizarTelefone("90000-0009")!, normalizarTelefone("(11) 90000-0001")!)).toBe(false);
+  });
+});
+
+describe("fixtures compartilhadas: 0800 e separadores", () => {
+  it.each(F.telefones_nao_geograficos)("%s não vira DDD", (entrada) => {
+    const n = normalizarTelefone(entrada)!;
+    expect(n.e164).toBeUndefined();
+    expect(n.chave).toBe(entrada.replace(/\D/g, ""));
+  });
+
+  it.each(F.telefones_separados)("separa $entrada", ({ entrada, partes }) => {
+    expect(separarTelefones(entrada)).toEqual(partes);
   });
 });

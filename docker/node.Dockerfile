@@ -27,6 +27,11 @@ ARG CONNECTOR
 ENV NODE_ENV=production
 ENV MCP_TRANSPORTE=http MCP_HTTP_PORTA=8080
 WORKDIR /app
+# O conector roda só com node: tira npm, npx, corepack e yarn da imagem base (o tar, glob e minimatch
+# do npm embutido traziam CVEs) e aplica as correções do Alpine.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages/core/package.json packages/core/

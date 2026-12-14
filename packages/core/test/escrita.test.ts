@@ -17,6 +17,14 @@ describe("conteúdo canônico", () => {
     expect(hashConteudo({ a: 1, b: 2 })).toBe(hashConteudo({ b: 2, a: 1 }));
     expect(hashConteudo({ a: 1 })).not.toBe(hashConteudo({ a: "1" }));
   });
+
+  it("ignora chaves undefined, como o JSON.stringify", () => {
+    expect(jsonCanonico({ a: 1, b: undefined, c: { d: undefined } })).toBe('{"a":1,"c":{}}');
+    expect(hashConteudo({ nome: "Ana", email: undefined })).toBe(hashConteudo({ nome: "Ana" }));
+    const p = previas();
+    const { idPrevia } = p.emitir("acao", { nome: "Ana" });
+    expect(() => p.consumir("acao", { nome: "Ana", telefone: undefined }, idPrevia)).not.toThrow();
+  });
 });
 
 describe("prévia: caminho feliz", () => {

@@ -47,7 +47,7 @@ export function iniciar(nome: string, preparar: () => Preparado, env: Env = proc
     const servidor = await escutar({ nome, criar, oauth: http.oauth, limitePorMinuto: http.limitePorMinuto }, http.porta, http.host);
     const { port } = servidor.address() as AddressInfo;
     const acesso = http.oauth
-      ? `OAuth ligado (emissor ${http.oauth.emissor}, ${http.oauth.usuarios.length} usuário(s) permitido(s)).`
+      ? `OAuth ligado (${http.oauth.usuarios.length} usuário(s) permitido(s)).`
       : "ATENÇÃO: sem OAuth; proteja o acesso no proxy (veja DOCKER.md) ou defina MCP_OAUTH_EMISSOR.";
     console.error(`${nome} v${VERSION} pronto (http, porta ${port}). ${summary} ${acesso}`);
     const parar = () => servidor.close(() => process.exit(0));

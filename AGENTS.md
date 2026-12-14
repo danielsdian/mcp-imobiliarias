@@ -29,6 +29,12 @@ Conectores Node têm `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, 
    - respostas enxutas por padrão: colunas principais, `completo: true` para o resto, paginação com padrão pequeno;
    - ferramentas desligadas não são registradas;
    - o teste de listagem do ERP tem um teto de tamanho: se precisar subir, justifique no PR.
+9. **Dependências e imagens endurecidas** (checado em `packages/core/test/arquitetura.test.ts`):
+   - lockfiles sincronizados (`package-lock.json`, `requirements*.txt` com hashes, `go.sum`) e na última versão estável;
+   - imagem base com tag estável (nada de `alpha`, `beta`, `rc`, `a2`) e digest;
+   - Debian: `apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*`; Alpine: `apk upgrade --no-cache`;
+   - imagem final enxuta: sem npm/npx/corepack/yarn no Node e `setuptools>=84.1.0` no Python;
+   - mínimos da varredura de 14/12/2026: `tar>=8.0.2`, `glob>=14.0.6`, `minimatch>=11.0.8` (se voltarem ao lockfile, use `overrides`), `passwd`/`login.defs>=1:4.17.4-2+deb13u1`.
 
 ## 3. APIs (consulte, não adivinhe)
 

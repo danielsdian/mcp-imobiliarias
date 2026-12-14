@@ -1,6 +1,16 @@
 # Roadmap
 
-Intenções para os próximos meses. É uma declaração de intenção, não uma promessa. Sugestões são bem-vindas nas issues.
+Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaração de intenção, não uma promessa. Sugestões são bem-vindas nas issues.
+
+## Metas para 12 meses
+
+| Meta | Indicador |
+| :---- | :---- |
+| Selo OpenSSF Best Practices: *passing*, depois *silver* | [Projeto 18159](https://www.bestpractices.dev/projects/18159) |
+| OpenSSF Scorecard ≥ 8 | Badge do README |
+| Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector |
+| Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) |
+| Releases reprodutíveis e verificáveis | SBOM, `SHA256SUMS.txt` e atestado em toda release |
 
 ## Planejado
 

@@ -11,9 +11,11 @@ Estes conectores lidam com dados de imobiliárias (contratos, inquilinos, propri
 
 Correções de segurança entram sempre em `main`, saem na próxima release do conector e ficam no CHANGELOG dele (`connectors/<conector>/CHANGELOG.md`).
 
+**Suporte e fim de vida (EOL):** só a última release `X.Y.Z` de cada conector e do núcleo recebe correções; uma versão chega ao fim de vida no dia em que sai a seguinte (não há backport). Uma série maior (`X`) fica sem suporte assim que sai a próxima; a mudança é anunciada no CHANGELOG e nas notas da release. Imagens `nightly` são para teste, sem suporte. Para continuar recebendo correções, atualize para a última release.
+
 ## Como reportar uma vulnerabilidade
 
-**Não** abra uma issue pública. Reporte em particular pelos [avisos de segurança do GitHub](https://github.com/danielsdian/mcp-imobiliarias/security/advisories/new).
+**Não** abra uma issue pública. Reporte em particular pelo canal privado do GitHub (*Private Vulnerability Reporting*): [avisos de segurança](https://github.com/danielsdian/mcp-imobiliarias/security/advisories/new). Contato: o mantenedor, [@danielsdian](https://github.com/danielsdian). Relatos em português ou inglês.
 
 Inclua, se possível: a versão ou commit, a ferramenta afetada, os passos para reproduzir e o impacto. **Nunca envie tokens reais nem dados pessoais**; use dados fictícios.
 
@@ -40,11 +42,22 @@ O modelo de ameaças completo está no [caso de segurança](ASSURANCE_CASE.md).
 
 | Gravidade | Prazo |
 | :---- | :---- |
-| Crítica ou alta | Corrigida, ou documentada como não explorável, em **14 dias** |
-| Média | Em **60 dias** |
-| Baixa ou informativa | Na próxima atualização de rotina |
+| Crítica ou alta (CVSS ≥ 7.0) | Corrigida, ou documentada como não explorável, em **14 dias** |
+| Média (CVSS 4.0 a 6.9) | Em **60 dias** |
+| Baixa ou informativa (CVSS < 4.0) | Na próxima atualização de rotina |
 
-Vale também para alertas do Dependabot nas dependências npm, nas GitHub Actions e na imagem Docker.
+Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** corrigida em até **60 dias**. Vale também para alertas do Dependabot nas dependências npm, nas GitHub Actions e na imagem Docker.
+
+## Análise de dependências (SCA) e código (SAST)
+
+| Ferramenta | Quando | Política |
+| :---- | :---- | :---- |
+| Dependabot (npm, pip, Go, Actions, Docker) | Semanal e por alerta | Atualizações seguem os prazos acima |
+| `dependency-review.yml` | Todo PR | Bloqueia dependência nova com vulnerabilidade moderada ou maior |
+| CodeQL (*code scanning*) e OpenSSF Scorecard | Todo PR, push e semanal | Alertas abertos são tratados nos prazos acima |
+| Varredura das imagens (Trivy ou similar) | Antes de cada release e após alertas | Pacotes do sistema atualizados no build (`apt-get upgrade`, `apk upgrade`) |
+
+Antes de uma release: nenhum alerta de SCA ou SAST com CVSS ≥ 4.0 aberto sem correção ou justificativa registrada (falso positivo, não explorável ou sem correção do fornecedor, com data de revisão). Achados aceitos ficam no aviso de segurança ou no PR que os justifica.
 
 ## Segredos e credenciais
 
@@ -52,6 +65,7 @@ Vale também para alertas do Dependabot nas dependências npm, nas GitHub Action
 - **URL do conector remoto:** quando o conector roda num servidor com um segredo no caminho da URL, **a URL inteira é uma credencial**. Ela fica só nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, PRs, capturas de tela, documentos ou projetos compartilhados. Se vazar, troque o segredo (veja [DOCKER.md](DOCKER.md#operação)).
 - **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos de contratos e manutenções. No Google, o escopo é `contacts.readonly` (ou `contacts`, só se for ligar a escrita).
 - **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano. No Google, revogue em <https://myaccount.google.com/permissions>.
+- **Credenciais do projeto:** o secret `RELEASE_PLEASE_TOKEN` é *fine-grained*, só deste repositório, com validade de no máximo um ano; é renovado antes de expirar e revogado na hora se houver suspeita. Publicação de imagens e atestados usa o `GITHUB_TOKEN` efêmero e OIDC (sem chaves guardadas). Só o mantenedor administra secrets.
 - **Repositório:** o CI não usa segredos. Ative o *secret scanning* com *push protection* nas configurações do GitHub.
 
 ## Escrita no ERP

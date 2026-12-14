@@ -129,6 +129,43 @@ describe("hardening dos Dockerfiles", () => {
     }
   });
 
+  it.each(DOCKERFILES)("%s: imagens base em tag estável (sem alpha, beta, rc)", (f) => {
+    for (const l of instrucoes(f).filter((x) => /^FROM\s/i.test(x))) {
+      const tag = /:([^@\s]+)@/.exec(l)?.[1] ?? "";
+      expect(tag, `${f}: ${l}`).not.toMatch(/(alpha|beta|rc|\d(a|b)\d)/i);
+    }
+  });
+
+  it("a imagem final do Python aplica as correções do Debian e limpa o cache do APT", () => {
+    const run = instrucoes("connectors/whatsapp/mcp/Dockerfile").join("\n");
+    expect(run).toContain("apt-get upgrade -y --no-install-recommends");
+    expect(run).toContain("rm -rf /var/lib/apt/lists/*");
+  });
+
+  it("a imagem final do Node aplica as correções do Alpine e não leva o npm", () => {
+    const linhas = instrucoes("docker/node.Dockerfile");
+    const inicio = linhas.map((l) => /^FROM\s/i.test(l)).lastIndexOf(true);
+    const final = linhas.slice(inicio).join("\n");
+    expect(final).toContain("apk upgrade --no-cache");
+    expect(final).toMatch(/rm -rf \/usr\/local\/lib\/node_modules\/npm/);
+  });
+
+  it("mínimos da varredura: tar, glob e minimatch no lockfile e setuptools no Python", () => {
+    const lock = JSON.parse(ler("package-lock.json")) as { packages: Record<string, { version?: string }> };
+    const minimos: Record<string, number[]> = { tar: [8, 0, 2], glob: [14, 0, 6], minimatch: [11, 0, 8] };
+    const abaixo = (v: string, m: number[]) => {
+      const p = v.split(".").map(Number);
+      for (let i = 0; i < 3; i++) if (p[i] !== m[i]) return p[i] < m[i];
+      return false;
+    };
+    for (const [caminho, { version }] of Object.entries(lock.packages)) {
+      const nome = caminho.split("node_modules/").pop()!;
+      if (version && minimos[nome]) expect(abaixo(version, minimos[nome]), `${caminho}@${version}`).toBe(false);
+    }
+    const setuptools = /^setuptools==(\d+)\./m.exec(ler("connectors/whatsapp/mcp/requirements.txt"))?.[1];
+    expect(Number(setuptools)).toBeGreaterThanOrEqual(84);
+  });
+
   it.each(DOCKERFILES)("%s: sem credenciais em ENV/ARG", (f) => {
     const ruins = instrucoes(f).filter(
       (l) => /^(ENV|ARG)\s/i.test(l) && /(TOKEN|SECRET|PASSWORD|PASSWD|SENHA|API_?KEY|PRIVATE_?KEY|CREDENTIAL)/i.test(l),

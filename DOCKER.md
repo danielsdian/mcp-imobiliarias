@@ -76,6 +76,8 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 
 **Escrita no ERP:** desligada por padrão. Para ligar, siga o [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão). Para guardar a auditoria, monte um volume gravável pelo usuário do container (ex.: `./auditoria:/auditoria`) e use `SUPERLOGICA_AUDITORIA_ARQUIVO=/auditoria/erp-escrita.jsonl`. O log de inicialização diz se a escrita está ligada e quais operações.
 
+**Escrita no Google Contatos:** desligada por padrão. Exige refresh token com o escopo `https://www.googleapis.com/auth/contacts` (`npm run google:auth -- --escrita`) e `GOOGLE_CONTATOS_ESCRITA=true` em `env/google.env`; a auditoria em arquivo usa `GOOGLE_CONTATOS_AUDITORIA_ARQUIVO=/auditoria/google-escrita.jsonl` com o mesmo volume. Detalhes no [README do conector](connectors/google-contatos/README.md#-escrita-opcional).
+
 Os conectores Node também aceitam `MCP_HTTP_PORTA` (padrão `8080`), `MCP_LIMITE_POR_MINUTO` (chamadas por minuto por usuário, padrão `120`; `0` desliga; acima dele a resposta é `429`) e as variáveis `MCP_OAUTH_*` e `MCP_URL_PUBLICA` de [OAuth](#oauth-21-recomendado), cada conector no próprio `env/*.env`.
 
 O `GOOGLE_REFRESH_TOKEN` é gerado **no seu computador** com `npm run google:auth` (precisa de navegador) e depois copiado para o servidor. Veja o [README do conector](connectors/google-contatos/README.md#-configuração-uma-vez).

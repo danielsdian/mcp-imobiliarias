@@ -13,7 +13,7 @@ import type { CommonConfig } from "./config.js";
 import { maskDocumentsInText, maskSensitive } from "./mask.js";
 import { READ_ONLY_ANNOTATIONS, type ToolDefinition } from "./tool.js";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";
 
 /**
  * Remove campos vazios (null, undefined, "", [] e {}) de forma recursiva.
@@ -156,6 +156,7 @@ export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServ
         title: tool.title,
         description: tool.description,
         inputSchema: z.object(tool.inputShape),
+        // Sem annotations, somente leitura; as de escrita (ERP e Google Contatos) declaram as suas.
         annotations: {
           ...(tool.annotations ?? READ_ONLY_ANNOTATIONS),
           openWorldHint: true,

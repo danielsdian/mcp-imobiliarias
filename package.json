@@ -21,10 +21,11 @@
     "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
     "mcpb": "node scripts/empacotar-mcpb.mjs",
     "google:auth": "node connectors/google-contatos/dist/auth.js",
-    "check": "npm run typecheck && npm test && npm run lint:md",
+    "check": "npm run typecheck && npm test && npm run lint:md && node scripts/gerar-interfaces.mjs --conferir",
     "test:core": "vitest run packages/core",
     "test:erp": "vitest run connectors/superlogica-erp",
-    "test:google": "vitest run connectors/google-contatos"
+    "test:google": "vitest run connectors/google-contatos",
+    "interfaces": "node scripts/gerar-interfaces.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.5.0",

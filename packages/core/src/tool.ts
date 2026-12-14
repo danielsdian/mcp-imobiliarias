@@ -3,8 +3,8 @@
 import type { z } from "zod";
 
 /**
- * Dicas MCP de comportamento. O padrão é somente leitura; só as ferramentas de escrita
- * do ERP (desligadas por padrão) informam outras.
+ * Dicas MCP de comportamento. O padrão é somente leitura; as ferramentas de escrita
+ * do ERP e do Google Contatos (desligadas por padrão) informam outras.
  */
 export interface ToolAnnotations {
   readOnlyHint: boolean;

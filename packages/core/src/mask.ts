@@ -42,7 +42,7 @@ export const MASK = "[OCULTO]";
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 function stripAccents(value: string): string {
-  return value.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
 /** Divide um nome de campo em tokens: "st_cpf_pes" -> [st, cpf, pes]; "contaCorrente" -> [conta, corrente, contacorrente]. */

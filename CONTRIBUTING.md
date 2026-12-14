@@ -38,19 +38,38 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 ## Fluxo de contribuição
 
 1. Faça um fork e crie um branch a partir de `main` (`fix/mascara-cnpj`, `feat/ferramenta-repasses`).
-2. Siga as convenções:
-   - **TypeScript estrito**, módulos ES, indentação de 2 espaços (veja `.editorconfig`).
-   - Leitura **só por GET**, escrita só pelo módulo `escrita/` (com prévia, confirmação e auditoria), rotas fixas e esquemas zod com limites (detalhes em [`AGENTS.md`](AGENTS.md#4-como-adicionar-uma-ferramenta)).
-   - Textos para o usuário e descrições de ferramentas em **português**.
-3. Valide localmente:
+2. Siga os [padrões de código](#padrões-de-código).
+3. Valide localmente (veja [Testes](#testes-locais-e-no-ci)):
 
    ```bash
-   npm run typecheck && npm test && npm run build
-   npm run lint:md
+   npm run check && npm run build
    ```
 
 4. Atualize a documentação no mesmo PR: README do conector, catálogo no README da raiz, `.env.example` e `DOCKER.md`. O CHANGELOG não é editado à mão (veja [Versões e releases](#versões-e-releases)).
-5. Abra o PR para `main` com título no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat: …`, `fix: …`) e preencha o modelo.
+5. Faça commits com sign-off (`git commit -s`, veja [DCO](#licença-e-autoria-das-contribuições)).
+6. Abra o PR para `main` com título no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat: …`, `fix: …`) e preencha o modelo.
+
+## Padrões de código
+
+| Área | Padrão |
+| :---- | :---- |
+| TypeScript | Estrito (`tsconfig.base.json`), módulos ES, 2 espaços (`.editorconfig`), `npm run typecheck` sem erros |
+| Python (WhatsApp) | Tipado, PEP 8, testes com `pytest` |
+| Go (ponte) | `gofmt`, `go vet` limpo |
+| Segurança | Leitura só por GET, escrita só em `escrita/` (prévia, confirmação, auditoria), rotas fixas, zod com limites ([`AGENTS.md`](AGENTS.md#2-regras-invioláveis)) |
+| Arquivos | Código novo começa com `SPDX-License-Identifier: AGPL-3.0-only`; Markdown passa no `npm run lint:md` |
+| Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
+
+## Testes locais e no CI
+
+| Comando | O que roda |
+| :---- | :---- |
+| `npm run check` | Typecheck, Vitest (núcleo e conectores Node, com `fetch` simulado), lint de Markdown e conferência de [`docs/INTERFACES.md`](docs/INTERFACES.md) |
+| `npm run test:core`, `test:erp`, `test:google` | Testes de um pacote |
+| `python -m pytest -q` em `connectors/whatsapp/mcp` | MCP do WhatsApp |
+| `go vet ./... && go test ./...` em `connectors/whatsapp/bridge` | Ponte do WhatsApp |
+
+O CI ([`ci.yml`](.github/workflows/ci.yml)) roda o mesmo em todo PR (Node 22, 24 e 26), mais o build das extensões `.mcpb` e das imagens. **Interpretar:** um job vermelho bloqueia o merge; abra o job e procure a primeira linha `FAIL` (Vitest), `FAILED` (pytest) ou `--- FAIL` (Go), que mostra o teste e o valor esperado. O teste de arquitetura (`packages/core/test/arquitetura.test.ts`) falha com a lista de arquivos que quebram uma regra (SPDX, isolamento, Dockerfiles, segredos).
 
 ## Versões e releases
 
@@ -72,11 +91,12 @@ Um conector novo em Node segue o formato dos existentes:
 
 Conectores em outra linguagem (como o do WhatsApp, em Go e Python) ficam em `connectors/<conector>/` com Dockerfile e testes próprios, e precisam cumprir as mesmas regras de [`AGENTS.md`](AGENTS.md#2-regras-invioláveis).
 
-## Política de testes
+## Política de testes (obrigatória)
 
-- Toda ferramenta nova tem teste que confere a URL chamada, os parâmetros, o header de autenticação e o formato da resposta.
-- Todo campo sensível novo tem teste de máscara em `packages/core/test/mask.test.ts`.
-- Correções de bug vêm com um teste que falha sem a correção.
+- **Toda funcionalidade nova** vem com testes automatizados no mesmo PR; toda ferramenta confere a URL chamada, os parâmetros, o header de autenticação e o formato da resposta.
+- **Toda correção de bug** vem com um teste que falha sem a correção.
+- Todo campo sensível novo tem teste de máscara em `packages/core/test/mask.test.ts` (no WhatsApp, `tests/`).
+- PR sem teste para código novo não é aceito, salvo mudança só de documentação ou configuração, justificada no PR.
 - O CI roda typecheck, testes, build e lint de Markdown em todo PR e bloqueia o merge se algo falhar.
 
 ## Revisão
@@ -95,6 +115,10 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 - O Dependabot (`.github/dependabot.yml`) propõe atualizações semanais de npm, GitHub Actions e da imagem Docker. As GitHub Actions ficam fixadas por SHA completo. Atualizações minor e patch entram sozinhas (auto-merge) depois que as verificações passam; major fica para revisão.
 - O workflow `dependency-review.yml` bloqueia PRs que adicionem dependência com vulnerabilidade moderada ou maior, e o OpenSSF Scorecard (`scorecard.yml`) avalia as práticas de segurança do repositório toda semana.
 
+## Governança e mantenedores
+
+O projeto tem um **mantenedor único**, [@danielsdian](https://github.com/danielsdian), que decide a direção, revisa e faz o merge de todo PR, trata os relatos de segurança e é o único com acesso a recursos sensíveis (administração do repositório, secrets, relatos privados e publicação no GHCR). Contribuidores enviam issues e PRs; assistentes de IA trabalham sob direção humana e nunca fazem merge. Papéis, decisões e continuidade: [GOVERNANCE.md](GOVERNANCE.md).
+
 ## Reportar bugs e sugerir melhorias
 
 - **Bugs:** abra uma issue com o modelo [Relatar bug](https://github.com/danielsdian/mcp-imobiliarias/issues/new?template=bug_report.yml). Inclua a versão, a ferramenta e a mensagem de erro, **sem tokens nem dados pessoais**.
@@ -103,4 +127,4 @@ Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [
 
 ## Código de conduta
 
-Este projeto segue o [Código de Conduta](.github/CODE_OF_CONDUCT.md). Ao participar, você concorda em mantê-lo.
+Este projeto segue o [Código de Conduta](CODE_OF_CONDUCT.md). Ao participar, você concorda em mantê-lo.
