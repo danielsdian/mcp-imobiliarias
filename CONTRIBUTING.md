@@ -60,6 +60,8 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | Arquivos | Código novo começa com `SPDX-License-Identifier: AGPL-3.0-only`; Markdown passa no `npm run lint:md` |
 | Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
 
+A cobertura é medida no job `cobertura (instruções e ramos)`: TypeScript (vitest, v8), Python (coverage.py com ramos, sem os testes) e Go (`go test -cover`), somadas por `scripts/conferir-cobertura.mjs`. O job falha abaixo de **90%** das instruções ou **80%** dos ramos. Ramos são medidos em TypeScript e Python; o Go só tem cobertura de instruções (a ferramenta padrão não mede ramos). Localmente: `npm run coverage` e, em `connectors/whatsapp/mcp`, `python -m coverage run --branch --source=. --omit='tests/*' -m pytest`.
+
 ## Testes locais e no CI
 
 | Comando | O que roda |
