@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.5.2...core-v0.6.0) (2026-12-14)
+
+
+### Adicionado
+
+* **security:** processo de VEX (OpenVEX) e publicação nas releases ([#69](https://github.com/danielsdian/mcp-imobiliarias/issues/69)) ([b065e0d](https://github.com/danielsdian/mcp-imobiliarias/commit/b065e0d18a42d258e1a9d7e00626fcad7e26594d3219ccae146865a42b80f146))
+
+
+### Corrigido
+
+* **core:** mascara o CNPJ alfanumérico em texto livre e em campos de documento ([#79](https://github.com/danielsdian/mcp-imobiliarias/issues/79)) ([549e5a3](https://github.com/danielsdian/mcp-imobiliarias/commit/549e5a3c7e469b5dc013ed6be15519899415b5542fcb3a70fc150c3d2d327bbf))
+
 ## [0.5.2](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.5.1...core-v0.5.2) (2026-12-14)
 
 
