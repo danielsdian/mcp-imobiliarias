@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.10.4...superlogica-erp-v0.11.0) (2026-12-14)
+
+
+### Adicionado
+
+* **erp:** imagens versionadas com atestado Sigstore de proveniência ([#97](https://github.com/danielsdian/mcp-imobiliarias/issues/97)) ([ce76d30](https://github.com/danielsdian/mcp-imobiliarias/commit/ce76d302a34123d353059b2b30c4a88e918c9bbcd91d1a74eccd604900df1fd7))
+
 ## [0.10.4](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.10.3...superlogica-erp-v0.10.4) (2026-12-14)
 
 
