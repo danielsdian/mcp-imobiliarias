@@ -6,7 +6,7 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 | Meta | Indicador | Situação (14/12/2026) |
 | :---- | :---- | :---- |
-| Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) | *Passing* conquistado em 14/12/2026. *Silver*, *Gold* e *Baseline* 1 a 3: ajustes de código, CI e documentação em PRs; o que depende do mantenedor está abaixo |
+| Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) ([JSON](https://www.bestpractices.dev/projects/18159.json)) | Em 14/12/2026: *Passing* e *Silver* conquistados, *Baseline* 1 e 2 conquistados, *Gold* em 87% e *Baseline* 3 em 95%. Faltam só critérios que dependem de um segundo colaborador (abaixo) |
 | OpenSSF Scorecard ≥ 8 | Badge do README | Em acompanhamento depois do ruleset da `main` e das correções de segurança |
 | Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
 | Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
@@ -14,12 +14,16 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 ## Selos OpenSSF Best Practices: o que falta
 
-O projeto tem um único mantenedor, então alguns critérios só fecham quando houver um segundo:
+Estado em 14/12/2026 na página do projeto: *Passing*, *Silver*, *Baseline* 1 e 2 conquistados; *Gold* em 87% e *Baseline* 3 em 95%. O selo do README (Best Practices) acompanha o nível atual e hoje mostra *silver*; o selo *Baseline* aparece ao lado.
 
-- **Bloqueados por falta de um segundo mantenedor:** *bus factor* de pelo menos 2, contribuidores independentes e metade das mudanças revisada por outra pessoa (*Gold*), e a aprovação de outra pessoa nas mudanças (*Baseline 3*).
-- **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev (inclusive a continuidade em até uma semana, *Silver* `access_continuity`: o arranjo de 14/12/2026 está descrito no [GOVERNANCE.md](GOVERNANCE.md#se-o-mantenedor-ficar-indisponível), e cabe a ele avaliar se atende o critério), conferir as evidências antes de qualquer declaração de VEX. Já feitos em 14/12/2026: ruleset ativo com os checks `DCO`, `estilo`, `build repetível`, `cobertura` e CodeQL, e gobco aprovado. DCO (OSPS-LE-01.01): commits de IA levam o `Signed-off-by` do mantenedor, por autorização dele de 14/12/2026 (revogável), conferido no PR e no commit da main. O sign-off de uma IA em nome do mantenedor é uma escolha dele; avalie se atende o critério ao responder o formulário.
+Falta só o que depende de um segundo colaborador no projeto:
 
-O README mostra os selos *Passing* e *Baseline* (o *Baseline* 2 foi conquistado, e o selo oficial reflete o nível atual do projeto). O selo de cada outro nível entra no README só depois que ele aparecer como conquistado na página do projeto.
+- ***Gold*:** `bus_factor` (pelo menos duas pessoas capazes de tocar o projeto), `contributors_unassociated` (contribuidores relevantes sem vínculo entre si) e `two_person_review` (metade das mudanças revisada por quem não é o autor).
+- ***Baseline* 3:** OSPS-QA-07.01 (aprovação das mudanças por outra pessoa).
+
+## Meta: atrair um segundo colaborador
+
+Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, ativa e com vínculo próprio, que contribua e revise PRs: manter as issues [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue) abertas e divulgar o projeto em comunidades de Superlógica e de MCP. **A pessoa de confiança do arranjo de continuidade não conta para o *bus factor*:** ela só entra em ação nos casos descritos no [GOVERNANCE.md](GOVERNANCE.md#se-o-mantenedor-ficar-indisponível) e não participa do dia a dia nem revisa PRs.
 
 ## Planejado
 
