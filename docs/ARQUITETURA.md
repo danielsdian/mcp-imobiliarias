@@ -63,27 +63,28 @@ Claude Desktop ──stdio──> superlogica-erp ────HTTPS GET──> A
 
 ## Fase 2 (em andamento): remoto em um servidor
 
-Hoje: a imagem Docker usa o `supergateway` como ponte stdio → Streamable HTTP, um container por servidor, atrás de um proxy com HTTPS (veja [DOCKER.md](../DOCKER.md)).
+Cada conector Node tem entrada HTTP nativa (`packages/core/src/http-server.ts`, ligada com `MCP_TRANSPORTE=http`): Streamable HTTP **sem estado**, com `createMcpHandler` do SDK criando um servidor MCP por requisição. Clientes, prévias e auditoria da escrita são criados uma vez por processo (`fabricaErp`, `fabricaGoogle`), para o `idPrevia` valer entre chamadas. Um container por conector, atrás de um proxy com HTTPS (veja [DOCKER.md](../DOCKER.md)).
 
 ```text
 claude.ai / Claude Desktop / celular
-        │  HTTPS 443
-        ▼
-  Proxy reverso (TLS, domínio próprio, controle de acesso)
-        │  http://<container>:8080/mcp
-        ▼
-  superlogica-erp │ google-contatos │ whatsapp   (um container cada)
+        │  HTTPS 443 (Bearer JWT)          provedor OAuth (login, consentimento, tokens)
+        ▼                                          ▲ jwks
+  Proxy reverso (TLS, domínio próprio)             │
+        │  http://<container>:8080/mcp             │
+        ▼                                          │
+  superlogica-erp │ google-contatos ───────────────┘   whatsapp (Python, segredo no caminho)
         │  HTTPS GET
         ▼
   APIs
 ```
 
+**OAuth 2.1** (`packages/core/src/oauth.ts`), conforme a especificação de autorização do MCP: o conector é *resource server*. Sem token, responde `401` com `resource_metadata`; publica os metadados RFC 9728 apontando para o provedor (`MCP_OAUTH_EMISSOR`); aceita só JWT assinado com chave assimétrica do provedor, com emissor, audiência (a URL pública), validade e escopos conferidos, e só para quem está em `MCP_OAUTH_USUARIOS`. Login, consentimento, registro de clientes e emissão ficam no provedor, então o conector continua sem estado. Sem `MCP_OAUTH_EMISSOR`, o servidor sobe sem autenticação e avisa no log (compatível com o segredo no caminho).
+
 Próximos passos:
 
-1. Entrada HTTP nativa (`packages/core/src/http-server.ts`) com `StreamableHTTPServerTransport` do SDK, sem estado, no lugar do `supergateway`.
-2. **OAuth 2.1** conforme a especificação de autorização do MCP: o servidor atua como *resource server*, validando tokens de um provedor (Auth0, Keycloak, Cloudflare Access, Google), com allowlist de usuários.
-3. Logs sem conteúdo de respostas (só ferramenta, duração e status) e limite de requisições por usuário.
-4. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
+1. Limite de requisições por usuário (hoje dá para fazer no proxy).
+2. OAuth no MCP do WhatsApp.
+3. Revisar o tratamento de dados com o encarregado de LGPD antes de abrir para outros usuários.
 
 ## Fase 3 (em andamento): acesso de escrita
 
