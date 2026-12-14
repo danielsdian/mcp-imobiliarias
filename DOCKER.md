@@ -76,7 +76,7 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 
 **Escrita no ERP:** desligada por padrão. Para ligar, siga o [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão). Para guardar a auditoria, monte um volume gravável pelo usuário do container (ex.: `./auditoria:/auditoria`) e use `SUPERLOGICA_AUDITORIA_ARQUIVO=/auditoria/erp-escrita.jsonl`. O log de inicialização diz se a escrita está ligada e quais operações.
 
-Os conectores Node também aceitam `MCP_HTTP_PORTA` (padrão `8080`) e as variáveis `MCP_OAUTH_*` e `MCP_URL_PUBLICA` de [OAuth](#oauth-21-recomendado), cada conector no próprio `env/*.env`.
+Os conectores Node também aceitam `MCP_HTTP_PORTA` (padrão `8080`), `MCP_LIMITE_POR_MINUTO` (chamadas por minuto por usuário, padrão `120`; `0` desliga; acima dele a resposta é `429`) e as variáveis `MCP_OAUTH_*` e `MCP_URL_PUBLICA` de [OAuth](#oauth-21-recomendado), cada conector no próprio `env/*.env`.
 
 O `GOOGLE_REFRESH_TOKEN` é gerado **no seu computador** com `npm run google:auth` (precisa de navegador) e depois copiado para o servidor. Veja o [README do conector](connectors/google-contatos/README.md#-configuração-uma-vez).
 
@@ -171,7 +171,7 @@ Sem token, o conector responde `401` apontando para `/.well-known/oauth-protecte
       - traefik.http.services.mcp-erp.loadbalancer.server.port=8080
 ```
 
-Um usuário fora de `MCP_OAUTH_USUARIOS` recebe `403`; token vencido, de outro emissor ou para outra URL recebe `401`. O log mostra só método, rota, status e duração.
+Um usuário fora de `MCP_OAUTH_USUARIOS` recebe `403`; token vencido, de outro emissor ou para outra URL recebe `401`; quem passa de `MCP_LIMITE_POR_MINUTO` recebe `429` com `Retry-After`. O log mostra só método, rota, status e duração.
 
 ## WhatsApp
 
@@ -233,6 +233,16 @@ A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRA
 Use o modelo `small`. Numa CPU ARM de VPS, ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, um áudio de 10 minutos leva uns 10 minutos: por isso a ponte transcreve em segundo plano (espera 3 s por segundo de áudio), e o texto já está pronto quando o Claude lê a conversa. A transcrição sob demanda do MCP fica para os áudios que ainda não têm texto, com a mesma regra (mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s); um áudio longo pedido assim pode passar do tempo que o cliente espera por uma ferramenta.
 
 O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whatsapp`, e o do MCP (uid 10001) precisa poder ler. Sem `stripprefix`: o segredo chega ao contêiner. URL no Claude: `https://mcp.exemplo.com.br/<WA_MCP_TOKEN>/mcp`.
+
+**Com OAuth** (recomendado), o MCP do WhatsApp usa as mesmas variáveis dos conectores Node ([OAuth 2.1](#oauth-21-recomendado)): troque `WA_MCP_TOKEN` por `MCP_URL_PUBLICA: https://mcp.exemplo.com.br/whatsapp/mcp`, `MCP_OAUTH_EMISSOR` e `MCP_OAUTH_USUARIOS`. O endpoint vira `/mcp`, sem segredo, e os labels passam a ser:
+
+```yaml
+      - traefik.http.routers.mcp-whatsapp.rule=Host(`mcp.exemplo.com.br`) && (PathPrefix(`/whatsapp`) || PathPrefix(`/.well-known/oauth-protected-resource/whatsapp`))
+      - traefik.http.routers.mcp-whatsapp.middlewares=mcp-whatsapp-strip
+      - traefik.http.middlewares.mcp-whatsapp-strip.stripprefix.prefixes=/whatsapp
+```
+
+Diferença dos conectores Node: um usuário fora da lista recebe `401`, não `403`. O limite de chamadas por minuto do WhatsApp fica no proxy (middleware `ratelimit` do Traefik).
 
 ## Operação
 

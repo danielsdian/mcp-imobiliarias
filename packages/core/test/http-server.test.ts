@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ConfigError } from "../src/config.js";
 import { transporteDe } from "../src/entrada.js";
-import { criarHandlerHttp, escutar, loadHttpConfig } from "../src/http-server.js";
+import { criarHandlerHttp, escutar, LimiteDeRequisicoes, loadHttpConfig } from "../src/http-server.js";
 import { descobrirJwks, loadOAuthConfig, type OAuthConfig, VerificadorJwt } from "../src/oauth.js";
 
 const URL_PUBLICA = "https://mcp.exemplo.com.br/erp/mcp";
@@ -41,10 +41,10 @@ beforeAll(async () => {
 });
 afterAll(() => vi.restoreAllMocks());
 
-async function token(claims: Record<string, unknown> = {}, opts: { aud?: string; iss?: string; exp?: string } = {}) {
+async function token(claims: Record<string, unknown> = {}, opts: { aud?: string; iss?: string; exp?: string; sub?: string } = {}) {
   return new SignJWT({ email: "dono@exemplo.com.br", scope: "mcp", ...claims })
     .setProtectedHeader({ alg: "ES256", kid: "k1" })
-    .setSubject("auth0|123")
+    .setSubject(opts.sub ?? "auth0|123")
     .setIssuer(opts.iss ?? EMISSOR)
     .setAudience(opts.aud ?? URL_PUBLICA)
     .setIssuedAt()
@@ -76,8 +76,10 @@ describe("configuração", () => {
   });
 
   it("porta e OAuth", () => {
-    expect(loadHttpConfig({})).toEqual({ porta: 8080, host: "0.0.0.0", oauth: undefined });
+    expect(loadHttpConfig({})).toEqual({ porta: 8080, host: "0.0.0.0", oauth: undefined, limitePorMinuto: 120 });
+    expect(loadHttpConfig({ MCP_LIMITE_POR_MINUTO: "0" }).limitePorMinuto).toBe(0);
     expect(() => loadHttpConfig({ MCP_HTTP_PORTA: "abc" })).toThrow(ConfigError);
+    expect(() => loadHttpConfig({ MCP_LIMITE_POR_MINUTO: "-1" })).toThrow(ConfigError);
     expect(() => loadOAuthConfig({ MCP_OAUTH_EMISSOR: EMISSOR })).toThrow(/MCP_URL_PUBLICA/);
     expect(() => loadOAuthConfig({ MCP_OAUTH_EMISSOR: EMISSOR, MCP_URL_PUBLICA: URL_PUBLICA })).toThrow(/MCP_OAUTH_USUARIOS/);
     expect(() =>
@@ -198,5 +200,34 @@ describe("servidor HTTP de verdade", () => {
     } finally {
       await new Promise((ok) => servidor.close(ok));
     }
+  });
+});
+
+describe("limite de requisições por usuário", () => {
+  it("conta por chave numa janela de um minuto e zera no minuto seguinte", () => {
+    let t = 60_000 * 1000 + 50_000;
+    const l = new LimiteDeRequisicoes(2, () => t);
+    expect([l.consumir("a"), l.consumir("a"), l.consumir("b")]).toEqual([0, 0, 0]);
+    expect(l.consumir("a")).toBe(10);
+    t += 10_000;
+    expect(l.consumir("a")).toBe(0);
+    expect(new LimiteDeRequisicoes(0).consumir("a")).toBe(0);
+  });
+
+  it("devolve 429 com Retry-After ao passar do limite, separado por usuário", async () => {
+    const h = criarHandlerHttp({ nome: "teste", criar, oauth, verificador, limitePorMinuto: 1 });
+    const dono = `Bearer ${await token()}`;
+    expect((await h(initialize(dono))).status).toBe(200);
+    const r = await h(initialize(dono));
+    expect(r.status).toBe(429);
+    expect(Number(r.headers.get("retry-after"))).toBeGreaterThan(0);
+    const outro = `Bearer ${await token({}, { sub: "auth0|outro" })}`;
+    expect((await h(initialize(outro))).status).toBe(200);
+  });
+
+  it("sem token não gasta o limite de ninguém (401 antes)", async () => {
+    const h = criarHandlerHttp({ nome: "teste", criar, oauth, verificador, limitePorMinuto: 1 });
+    for (let i = 0; i < 3; i++) expect((await h(initialize())).status).toBe(401);
+    expect((await h(initialize(`Bearer ${await token()}`))).status).toBe(200);
   });
 });
