@@ -5,11 +5,11 @@
 #
 # Modo padrão (PR): cada commit sem merge precisa de `Signed-off-by: Nome <email>` com o e-mail do
 # autor ou de quem commitou. Sign-off de IA não vale: o DCO é uma declaração de uma pessoa.
-# Modo DCO_MODO=presenca (push na main): só exige um Signed-off-by de pessoa no commit, para
+# Modo DCO_MODO=presenca (uso manual, o CI não o usa): só exige um Signed-off-by de pessoa no commit, para
 # garantir que o merge por squash preservou o sign-off dos commits do PR.
 # Commit de IA sem sign-off (trailer Co-Authored-By de assistente): aceito no PR com aviso, porque a
-# IA não assina o DCO. O mantenedor faz o squash pelo botão do GitHub, que acrescenta o
-# Signed-off-by dele (web_commit_signoff_required); o job "DCO (commit na main)" confere isso.
+# IA não assina o DCO. O mantenedor pode acrescentar, no squash pelo botão do GitHub, o
+# Signed-off-by dele, se quiser. Não há conferência depois do merge.
 # Isenção: DCO_PR_DE_BOT=1, definido pelo workflow só quando o AUTOR DO PR é o dependabot[bot]
 # (nunca pelo e-mail do commit, que qualquer um pode forjar). Veja CONTRIBUTING.md.
 set -euo pipefail
