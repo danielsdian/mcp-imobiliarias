@@ -61,6 +61,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
 
 O build dos pacotes `.mcpb` é repetível: o job `build repetível (.mcpb)` compila duas vezes do zero, em pastas diferentes, e falha se os SHA-256 diferirem. Localmente: `scripts/conferir-build-repetivel.sh`. Se mexer em `scripts/empacotar-mcpb.mjs`, não dependa de ordem do sistema de arquivos, de datas nem de caminhos absolutos.
+A cobertura é medida no job `cobertura (instruções e ramos)`: TypeScript (vitest, v8), Python (coverage.py com ramos, sem os testes) e Go (`go test -cover`), somadas por `scripts/conferir-cobertura.mjs`. O job falha abaixo de **90%** das instruções ou **80%** dos ramos. Ramos são medidos em TypeScript e Python; o Go só tem cobertura de instruções (a ferramenta padrão não mede ramos). Localmente: `npm run coverage` e, em `connectors/whatsapp/mcp`, `python -m coverage run --branch --source=. --omit='tests/*' -m pytest`.
 
 ## Testes locais e no CI
 
