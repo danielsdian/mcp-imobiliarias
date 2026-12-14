@@ -89,7 +89,7 @@ Um conector novo ganha o seu próprio `AGENTS.md` e `CLAUDE.md`, uma linha nesta
 - `packages/core/src/`: `http.ts` (único leitor HTTP, `getJson()` só com GET), `mask.ts` (máscara LGPD), `config.ts`, `server.ts` (fábrica do servidor MCP), `stdio.ts`, `tool.ts` (`formatResult`), `telefone.ts` (normalização de telefones, usada pelo `google-contatos`), `escrita.ts` (prévia HMAC com `timingSafeEqual`, validade e auditoria, comuns às escritas).
 - `connectors/superlogica-erp/src/`: `client.ts` (rotas fixas `READ_ONLY_PATHS` e `FINANCEIRO_PATHS`), `tools.ts` (leitura), `relatorios.ts` e `relatorios/` (DRE e fluxo de caixa, em módulos), `resumos.ts` (situação de imóvel e pessoa), `escrita/` (desligada por padrão).
 - `connectors/google-contatos/src/`: `client.ts`, `tools.ts`, `comparacao.ts` (agenda × ERP), `telefone.ts` (reexporta o do núcleo), `auth.ts` (`npm run google:auth`), `escrita/` (desligada por padrão).
-- `connectors/whatsapp/`: `bridge/` (Go, whatsmeow, só grava), `mcp/` (Python, só lê; máscara em `mascara.py`), com Dockerfiles próprios.
+- `connectors/whatsapp/`: `bridge/` (Go, whatsmeow, só grava), `mcp/` (Python, só lê; `server.py` + `config`/`app`/`banco`/`ferramentas_*`; máscara em `mascara.py`), com Dockerfiles próprios.
 - `docker/`: `node.Dockerfile` (`ARG CONNECTOR`) e `supergateway/` (lockfile próprio).
 - `.github/workflows/`: `ci.yml` (Node 22, 24 e 26, Go, Python e markdown), `docker.yml`, `release.yml` (release-please), `dependency-review.yml`, `scorecard.yml`, `dependabot-auto-merge.yml`, `auto-merge.yml`.
 - Testes: `packages/*/test/` e `connectors/*/test/` (Vitest, `fetch` simulado); helpers e `fixtures-seguranca.json` (casos fictícios de máscara e telefone, validados pelo núcleo e pelo MCP Python do WhatsApp) em `test-utils/`.

@@ -109,6 +109,33 @@ Branch: `chore/overnight-improvements` (a partir de `main`). Nada foi enviado pa
 - **`tools.ts` não foi fatiado.** O PR #36 (aberto) reescreve e junta ferramentas do ERP em `tools.ts`; fatiar agora geraria um conflito grande. Fica para depois que o #36 entrar na `main`. `escrita/` também não foi tocada.
 - `relatorios.ts` não é mexido pelo #36 (conferir ao rebasear: `server.ts` só importa `relatorioTools`).
 
+## Etapa 5: divisão e segurança do WhatsApp
+
+**Status:** concluída. **Commit:** hash no histórico da branch (`git log -1`).
+
+### Verificações
+
+- `python3 -m pytest -q` em `connectors/whatsapp/mcp`: 70 passaram (7 novos). `go vet ./...` e `go test ./...` em `bridge/` passaram; `gofmt -l` limpo.
+- `npm run typecheck`, `npm test` (25 arquivos, 414 testes), `npm run build` e `npm run lint:md` passaram. `npm ci` foi usado só para instalar dependências no sandbox.
+- Nenhum `requirements*.txt`, `go.sum` ou `go.mod` mudou.
+
+### Feito
+
+- **MCP Python:** `server.py` (505 linhas) virou o ponto de entrada (docstring, `mcp.run`, reexporta as ferramentas) e o código foi para `config.py`, `app.py` (instância `MCPServer`, `SO_LEITURA`, `_mascarado`), `banco.py` (utilitários e `_db`) e três módulos de ferramentas: `ferramentas_consulta.py`, `ferramentas_contatos.py` e `ferramentas_pendencias.py`. Código movido sem mudança de lógica; nomes, parâmetros, padrões, docstrings, anotações e a máscara LGPD ficaram iguais. O `Dockerfile` copia os módulos novos.
+- **Ponte Go:** `main.go` (379 linhas) foi dividido em `main.go`, `eventos.go`, `armazenamento.go`, `nomes.go` e `mensagem.go`, sem mudar lógica. O `RUN ! grep` do Dockerfile e `TestSemChamadasDeEnvio` já varrem `*.go`.
+- **Endurecimento do MCP:** conexão com `PRAGMA query_only = ON` além de `mode=ro`; buscas por nome e texto escapam `%`, `_` e `\` (antes, buscar `%` casava tudo).
+- **Testes novos:** `test_banco.py` (curingas, `query_only` bloqueando DELETE/DROP/INSERT, `_parse_data`, SPDX em todos os módulos, Dockerfile cobre todos os módulos) e `bridge/armazenamento_test.go` (gravação idempotente, nome e última mensagem, `from_me`, colunas que o MCP lê). `test_sem_ferramenta_de_envio` agora varre todos os módulos.
+- Docs: `connectors/whatsapp/AGENTS.md` e mapa do `AGENTS.md` da raiz.
+
+### Conflito previsto com o PR #36
+
+- O #36 muda padrões em `server.py` (ex.: `ler_conversa` de 300 para 100). Como as ferramentas agora estão em `ferramentas_*.py`, o rebase terá conflito de arquivo: reaplique as mudanças de `server.py` no módulo correspondente (`ler_conversa` e `buscar_mensagens` em `ferramentas_consulta.py`; `buscar_conversa_por_telefone` e `listar_contatos` em `ferramentas_contatos.py`; `conversas_sem_resposta` e `preparar_resposta` em `ferramentas_pendencias.py`). Os padrões do #36 não foram replicados aqui.
+
+### Avisos
+
+- Não alterei permissões do `messages.db` (chmod 0600 na ponte): o MCP roda como outro usuário no contêiner e depende de poder ler o arquivo.
+- Não acessei a VPS nem rodei a imagem Docker no sandbox.
+
 ## Ações manuais do mantenedor
 
 1. **Cadastro no bestpractices.dev.** Depois de cadastrar, insira o badge no lugar do comentário HTML do `README.md`.
