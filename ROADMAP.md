@@ -6,11 +6,20 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 | Meta | Indicador | Situação (14/12/2026) |
 | :---- | :---- | :---- |
-| Selo OpenSSF Best Practices: *passing*, depois *silver* | [Projeto 18159](https://www.bestpractices.dev/projects/18159) | Requisitos técnicos atendidos; falta o mantenedor concluir os formulários |
+| Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) | *Passing* conquistado em 14/12/2026. *Silver*, *Gold* e *Baseline* 1 a 3: ajustes de código, CI e documentação em PRs; o que depende do mantenedor está abaixo |
 | OpenSSF Scorecard ≥ 8 | Badge do README | Em acompanhamento depois do ruleset da `main` e das correções de segurança |
 | Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
 | Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
 | Releases reprodutíveis e verificáveis | SBOM, `SHA256SUMS.txt` e atestado em toda release | ✅ Feito: releases por conector, `.mcpb`, SBOM, `SHA256SUMS.txt` e atestado |
+
+## Selos OpenSSF Best Practices: o que falta
+
+O projeto tem um único mantenedor, então alguns critérios só fecham quando houver um segundo:
+
+- **Bloqueados por falta de um segundo mantenedor:** continuidade em até uma semana sem o mantenedor (*Silver*, `access_continuity`), *bus factor* de pelo menos 2, contribuidores independentes e metade das mudanças revisada por outra pessoa (*Gold*), e a aprovação de outra pessoa nas mudanças (*Baseline 3*).
+- **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev, aplicar o `.github/rulesets/main.json` no ruleset ativo, assinar os commits com o DCO, aprovar o gobco (ramos em Go) e conferir as evidências antes de qualquer declaração de VEX.
+
+O selo de cada nível entra no README só depois que o nível aparecer como conquistado na página do projeto (hoje só o *Passing* aparece).
 
 ## Planejado
 

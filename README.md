@@ -115,7 +115,7 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ### Verify releases
 
-Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`) e atestado de proveniência Sigstore; as imagens Docker têm SBOM e proveniência do BuildKit.
+Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`; no WhatsApp, `whatsapp-sbom.cdx.json` do Python e `whatsapp-bridge-sbom.cdx.json` da ponte Go, gerado com `cyclonedx-gomod`) e atestado de proveniência Sigstore; as imagens Docker têm SBOM e proveniência do BuildKit.
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing

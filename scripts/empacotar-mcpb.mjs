@@ -131,7 +131,8 @@ async function empacotar(nome) {
   const version = python
     ? readFileSync(join(pasta, "version.txt"), "utf8").trim()
     : JSON.parse(readFileSync(join(pasta, "package.json"), "utf8")).version;
-  if (manifesto.version !== version) throw new Error(`${nome}: manifest.json (${manifesto.version}) ≠ versão do conector (${version}).`);
+  if (manifesto.version !== version)
+    throw new Error(`${nome}: manifest.json (${manifesto.version}) ≠ versão do conector (${version}).`);
 
   const saida = join(RAIZ, "dist-mcpb", nome);
   rmSync(saida, { recursive: true, force: true });

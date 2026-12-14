@@ -44,7 +44,11 @@ export function iniciar(nome: string, preparar: () => Preparado, env: Env = proc
   (async () => {
     const http = loadHttpConfig(env);
     const { criar, summary } = preparar();
-    const servidor = await escutar({ nome, criar, oauth: http.oauth, limitePorMinuto: http.limitePorMinuto }, http.porta, http.host);
+    const servidor = await escutar(
+      { nome, criar, oauth: http.oauth, limitePorMinuto: http.limitePorMinuto },
+      http.porta,
+      http.host,
+    );
     const { port } = servidor.address() as AddressInfo;
     const acesso = http.oauth
       ? "OAuth ligado."
@@ -54,7 +58,9 @@ export function iniciar(nome: string, preparar: () => Preparado, env: Env = proc
     process.once("SIGTERM", parar);
     process.once("SIGINT", parar);
   })().catch((err) => {
-    console.error(err instanceof ConfigError ? `[${nome}] Erro de configuração: ${err.message}` : `[${nome}] Erro fatal: ${err}`);
+    console.error(
+      err instanceof ConfigError ? `[${nome}] Erro de configuração: ${err.message}` : `[${nome}] Erro fatal: ${err}`,
+    );
     process.exit(1);
   });
 }

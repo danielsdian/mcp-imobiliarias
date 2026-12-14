@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it } from "vitest";
-import {
-  classifyField,
-  isValidCnpj,
-  isValidCpf,
-  MASK,
-  maskDocumentsInText,
-  maskSensitive,
-} from "../src/mask.js";
+import { classifyField, isValidCnpj, isValidCpf, MASK, maskDocumentsInText, maskSensitive } from "../src/mask.js";
 
 // Números gerados apenas para teste (dígitos verificadores válidos, não pertencem a ninguém real conhecido).
 const CPF = "529.982.247-25";
 const CPF_RAW = "52998224725";
 const CNPJ = "11.222.333/0001-81";
 const CNPJ_RAW = "11222333000181";
+// Exemplo oficial do CNPJ alfanumérico (Receita Federal).
+const CNPJ_ALFA = "12.ABC.345/01DE-35";
+const CNPJ_ALFA_RAW = "12ABC34501DE35";
 
 describe("validação de documentos", () => {
   it("valida CPF e CNPJ", () => {
@@ -143,12 +139,14 @@ describe("maskSensitive", () => {
 
 describe("casos de borda da máscara", () => {
   it("ignora __proto__, constructor e prototype sem poluir protótipos", () => {
-    const malicioso = JSON.parse('{"__proto__":{"polluido":true},"constructor":{"prototype":{"x":1}},"prototype":1,"nome":"ok"}');
+    const malicioso = JSON.parse(
+      '{"__proto__":{"polluido":true},"constructor":{"prototype":{"x":1}},"prototype":1,"nome":"ok"}',
+    );
     const out = maskSensitive(malicioso) as Record<string, unknown>;
     expect(out).toEqual({ nome: "ok" });
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
     expect(({} as Record<string, unknown>).polluido).toBeUndefined();
-    expect(Object.prototype.hasOwnProperty.call(out, "__proto__")).toBe(false);
+    expect(Object.hasOwn(out, "__proto__")).toBe(false);
   });
 
   it("ignora essas chaves também em níveis aninhados e dentro de listas", () => {
@@ -191,5 +189,32 @@ describe("casos de borda da máscara", () => {
   it("não vaza o segredo em campo numérico nem em objeto dentro de campo secreto", () => {
     expect(maskSensitive({ token: 123456 })).toEqual({ token: MASK });
     expect(maskSensitive({ senha: { atual: "x", nova: "y" } })).toEqual({ senha: { atual: MASK, nova: MASK } });
+  });
+});
+
+describe("CNPJ alfanumérico", () => {
+  it("valida pelo dígito verificador, com o valor ASCII - 48 de cada caractere", () => {
+    expect(isValidCnpj(CNPJ_ALFA)).toBe(true);
+    expect(isValidCnpj(CNPJ_ALFA_RAW)).toBe(true);
+    expect(isValidCnpj("12ABC34501DE36")).toBe(false);
+    expect(isValidCnpj("12ABC34501DE3")).toBe(false);
+  });
+
+  it("mascara em texto livre, formatado ou não", () => {
+    expect(maskDocumentsInText(`CNPJ ${CNPJ_ALFA} do locador`)).toBe("CNPJ **.***.345/01DE-** do locador");
+    expect(maskDocumentsInText(`doc ${CNPJ_ALFA_RAW}.`)).toBe("doc **.***.345/01DE-**.");
+  });
+
+  it("não mascara texto que só parece com um CNPJ (dígito verificador não confere)", () => {
+    expect(maskDocumentsInText("pedido 12ABC34501DE36")).toBe("pedido 12ABC34501DE36");
+  });
+
+  it("mascara em campo de documento, sem expor o valor inteiro", () => {
+    expect(maskSensitive({ st_cnpj_pes: CNPJ_ALFA })).toEqual({ st_cnpj_pes: "**.***.345/01DE-**" });
+    expect(maskSensitive({ st_cnpj_pes: "valor qualquer" })).toEqual({ st_cnpj_pes: "[OCULTO]" });
+  });
+
+  it("continua mascarando o CNPJ numérico", () => {
+    expect(maskDocumentsInText(`${CNPJ} e ${CNPJ_RAW}`)).toBe("**.***.333/0001-** e **.***.333/0001-**");
   });
 });

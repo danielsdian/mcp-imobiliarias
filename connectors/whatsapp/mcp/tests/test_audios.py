@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 """Transcrição de áudios sob demanda e modo local (stdio)."""
 
 import json
@@ -89,7 +90,11 @@ def _rodar(env_extra, *args):
     env.update(env_extra)
     return subprocess.run(
         [sys.executable, "-c", "import config; print(config.STDIO, bool(config.TRANSCRICAO_URL))", *args],
-        cwd=mcp_dir, env=env, capture_output=True, text=True, timeout=30,
+        cwd=mcp_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
     )
 
 
@@ -112,12 +117,23 @@ def test_stdio_responde_initialize(server):
     mcp_dir = Path(__file__).resolve().parents[1]
     env = {k: v for k, v in os.environ.items() if k not in ("WA_MCP_TOKEN", "WA_TRANSCRICAO_URL")}
     pedido = {
-        "jsonrpc": "2.0", "id": 1, "method": "initialize",
-        "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "teste", "version": "0"}},
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "teste", "version": "0"},
+        },
     }
     proc = subprocess.run(
-        [sys.executable, "server.py", "--stdio"], cwd=mcp_dir, env=env,
-        input=json.dumps(pedido) + "\n", capture_output=True, text=True, timeout=30,
+        [sys.executable, "server.py", "--stdio"],
+        cwd=mcp_dir,
+        env=env,
+        input=json.dumps(pedido) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=30,
     )
     primeira = proc.stdout.splitlines()[0]
     resposta = json.loads(primeira)

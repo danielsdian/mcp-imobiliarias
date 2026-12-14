@@ -41,7 +41,10 @@ beforeAll(async () => {
 });
 afterAll(() => vi.restoreAllMocks());
 
-async function token(claims: Record<string, unknown> = {}, opts: { aud?: string; iss?: string; exp?: string; sub?: string } = {}) {
+async function token(
+  claims: Record<string, unknown> = {},
+  opts: { aud?: string; iss?: string; exp?: string; sub?: string } = {},
+) {
   return new SignJWT({ email: "dono@exemplo.com.br", scope: "mcp", ...claims })
     .setProtectedHeader({ alg: "ES256", kid: "k1" })
     .setSubject(opts.sub ?? "auth0|123")
@@ -81,7 +84,9 @@ describe("configuração", () => {
     expect(() => loadHttpConfig({ MCP_HTTP_PORTA: "abc" })).toThrow(ConfigError);
     expect(() => loadHttpConfig({ MCP_LIMITE_POR_MINUTO: "-1" })).toThrow(ConfigError);
     expect(() => loadOAuthConfig({ MCP_OAUTH_EMISSOR: EMISSOR })).toThrow(/MCP_URL_PUBLICA/);
-    expect(() => loadOAuthConfig({ MCP_OAUTH_EMISSOR: EMISSOR, MCP_URL_PUBLICA: URL_PUBLICA })).toThrow(/MCP_OAUTH_USUARIOS/);
+    expect(() => loadOAuthConfig({ MCP_OAUTH_EMISSOR: EMISSOR, MCP_URL_PUBLICA: URL_PUBLICA })).toThrow(
+      /MCP_OAUTH_USUARIOS/,
+    );
     expect(() =>
       loadOAuthConfig({ MCP_OAUTH_EMISSOR: "http://login", MCP_URL_PUBLICA: URL_PUBLICA, MCP_OAUTH_USUARIOS: "a" }),
     ).toThrow(/HTTPS/);
@@ -91,7 +96,12 @@ describe("configuração", () => {
       MCP_OAUTH_USUARIOS: "Dono@Exemplo.com.br, auth0|9",
       MCP_OAUTH_ESCOPOS: "mcp",
     });
-    expect(c).toMatchObject({ emissor: EMISSOR, audiencia: URL_PUBLICA, usuarios: ["dono@exemplo.com.br", "auth0|9"], escopos: ["mcp"] });
+    expect(c).toMatchObject({
+      emissor: EMISSOR,
+      audiencia: URL_PUBLICA,
+      usuarios: ["dono@exemplo.com.br", "auth0|9"],
+      escopos: ["mcp"],
+    });
   });
 
   it("descobre o jwks_uri nos metadados do emissor, só com GET", async () => {
@@ -101,7 +111,10 @@ describe("configuração", () => {
       return Response.json({ jwks_uri: "https://login.exemplo.com.br/jwks" });
     });
     await expect(descobrirJwks(EMISSOR, fetchImpl)).resolves.toBe("https://login.exemplo.com.br/jwks");
-    expect(fetchImpl).toHaveBeenCalledWith("https://login.exemplo.com.br/.well-known/oauth-authorization-server", expect.anything());
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "https://login.exemplo.com.br/.well-known/oauth-authorization-server",
+      expect.anything(),
+    );
   });
 });
 

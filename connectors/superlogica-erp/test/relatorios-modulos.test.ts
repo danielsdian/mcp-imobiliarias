@@ -2,8 +2,16 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it, vi } from "vitest";
 import type { SuperlogicaClient } from "../src/client.js";
-import { type Coleta, buscarCaixa, buscarPaginas, ehSaldoAnterior, lista } from "../src/relatorios/coleta.js";
-import { diaDaApi, diaParaApi, fatiasMensais, r2, somarDias, somarMeses, valorNumerico } from "../src/relatorios/datas.js";
+import { buscarCaixa, buscarPaginas, type Coleta, ehSaldoAnterior, lista } from "../src/relatorios/coleta.js";
+import {
+  diaDaApi,
+  diaParaApi,
+  fatiasMensais,
+  r2,
+  somarDias,
+  somarMeses,
+  valorNumerico,
+} from "../src/relatorios/datas.js";
 import { camposDe, carregarPlano, montarDre } from "../src/relatorios/dre.js";
 import { calcularFluxoCaixa } from "../src/relatorios/fluxo.js";
 
@@ -93,21 +101,33 @@ describe("coleta: buscarPaginas", () => {
   it("para quando a API repete a primeira página (rota que ignora a paginação)", async () => {
     const { client } = clienteFalso(() => pagina(1, 3));
     const coleta = novaColeta();
-    const itens = await buscarPaginas(client, "/despesas", {}, coleta, { itensPorPagina: 3, maxPaginas: 10, idCampo: "id" });
+    const itens = await buscarPaginas(client, "/despesas", {}, coleta, {
+      itensPorPagina: 3,
+      maxPaginas: 10,
+      idCampo: "id",
+    });
     expect(itens).toHaveLength(3);
     expect(coleta.chamadas).toBe(2);
   });
 
   it("para na página vazia", async () => {
     const { client } = clienteFalso((_p, params) => (params.pagina === 1 ? pagina(1, 2) : []));
-    const itens = await buscarPaginas(client, "/cobranca", {}, novaColeta(), { itensPorPagina: 2, maxPaginas: 10, idCampo: "id" });
+    const itens = await buscarPaginas(client, "/cobranca", {}, novaColeta(), {
+      itensPorPagina: 2,
+      maxPaginas: 10,
+      idCampo: "id",
+    });
     expect(itens).toHaveLength(2);
   });
 
   it("avisa que o total pode estar incompleto ao bater no limite de páginas", async () => {
     const { client } = clienteFalso((_p, params) => pagina((params.pagina as number) * 10, 2));
     const coleta = novaColeta();
-    const itens = await buscarPaginas(client, "/cobranca", {}, coleta, { itensPorPagina: 2, maxPaginas: 3, idCampo: "id" });
+    const itens = await buscarPaginas(client, "/cobranca", {}, coleta, {
+      itensPorPagina: 2,
+      maxPaginas: 3,
+      idCampo: "id",
+    });
     expect(itens).toHaveLength(6);
     expect(coleta.chamadas).toBe(3);
     expect(coleta.avisos).toHaveLength(1);
@@ -116,8 +136,18 @@ describe("coleta: buscarPaginas", () => {
 });
 
 describe("coleta: buscarCaixa", () => {
-  const item = (id: string, conta = "1") => ({ id_contabanco_mov: id, id_conta_cb: conta, vl_valor_mov: "10.00", fl_status_mov: "1" });
-  const saldo = (valor: string) => ({ id_contabanco_mov: "0", fl_status_mov: "-1", saldo: valor, st_historico_mov: "Saldo anterior" });
+  const item = (id: string, conta = "1") => ({
+    id_contabanco_mov: id,
+    id_conta_cb: conta,
+    vl_valor_mov: "10.00",
+    fl_status_mov: "1",
+  });
+  const saldo = (valor: string) => ({
+    id_contabanco_mov: "0",
+    fl_status_mov: "-1",
+    saldo: valor,
+    st_historico_mov: "Saldo anterior",
+  });
 
   it("reconhece a linha de saldo anterior pelo status ou pelo histórico", () => {
     expect(ehSaldoAnterior({ fl_status_mov: "-1" })).toBe(true);
@@ -199,7 +229,13 @@ describe("calcularFluxoCaixa: bordas", () => {
   it("soma transferências no líquido sem tratá-las como entrada ou saída, e ordena as contas numericamente", () => {
     const r = calcularFluxoCaixa(
       [
-        { ...base, id_conta_cb: "10", fl_transferencia_trans: "1", vl_valor_mov: "-50", dt_liquidacao_mov: "11/02/2026" },
+        {
+          ...base,
+          id_conta_cb: "10",
+          fl_transferencia_trans: "1",
+          vl_valor_mov: "-50",
+          dt_liquidacao_mov: "11/02/2026",
+        },
         { ...base, id_conta_cb: "2", fl_transferencia_trans: "1", vl_valor_mov: "50", dt_liquidacao_mov: "11/02/2026" },
       ],
       { inicio: "2026-11-01", fim: "2026-11-30", agrupamento: "dia" },
@@ -252,7 +288,10 @@ describe("dre: bordas", () => {
   });
 
   it("carregarPlano escolhe o plano que mais casa, avisa e limita a 5 candidatos", async () => {
-    const planos = Array.from({ length: 7 }, (_, i) => ({ id_planoconta_plc: String(i + 1), st_nome_plc: `Plano ${i + 1}` }));
+    const planos = Array.from({ length: 7 }, (_, i) => ({
+      id_planoconta_plc: String(i + 1),
+      st_nome_plc: `Plano ${i + 1}`,
+    }));
     const { client, getFinanceiro } = clienteFalso((_p, params) => {
       if (params.id === undefined) return planos;
       return params.id === "3" ? [{ st_conta_cont: "1" }, { st_conta_cont: "2" }] : [{ st_conta_cont: "1" }];

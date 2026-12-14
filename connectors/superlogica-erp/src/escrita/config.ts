@@ -10,14 +10,20 @@ import { ConfigError, type Env } from "@mcp-imobiliarias/core/config.js";
 import { CATALOGO } from "./catalogo.js";
 
 /** Operações com ferramenta própria (campos amigáveis), de baixo risco. */
-export const OPERACOES_BASICAS = ["adicionar_historico_contrato", "cadastrar_manutencao", "atualizar_manutencao"] as const;
+export const OPERACOES_BASICAS = [
+  "adicionar_historico_contrato",
+  "cadastrar_manutencao",
+  "atualizar_manutencao",
+] as const;
 
 /** Todas as operações de escrita existentes. Cada uma é uma ferramenta e uma rota fixa. */
 export const OPERACOES_ESCRITA: readonly string[] = [...OPERACOES_BASICAS, ...CATALOGO.map((o) => o.name)];
 export type OperacaoEscrita = string;
 
 /** Operações que mexem com dinheiro ou desfazem lançamentos. */
-export const OPERACOES_FINANCEIRAS: readonly string[] = CATALOGO.filter((o) => o.risco === "financeiro").map((o) => o.name);
+export const OPERACOES_FINANCEIRAS: readonly string[] = CATALOGO.filter((o) => o.risco === "financeiro").map(
+  (o) => o.name,
+);
 const OPERACOES_PADRAO = OPERACOES_ESCRITA.filter((n) => !OPERACOES_FINANCEIRAS.includes(n));
 
 export interface EscritaConfig {

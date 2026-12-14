@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+
+import { formatResult } from "@mcp-imobiliarias/core/server.js";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
-import { formatResult } from "@mcp-imobiliarias/core/server.js";
-import { createErpServer } from "../src/server.js";
-import { RELATORIO_TOOL_NAMES } from "../src/relatorios.js";
-import { SUPERLOGICA_TOOLS as TOOLS, toSuperlogicaDate } from "../src/tools.js";
 import { mockFetch } from "../../../test-utils/helpers.js";
+import { RELATORIO_TOOL_NAMES } from "../src/relatorios.js";
+import { createErpServer } from "../src/server.js";
+import { SUPERLOGICA_TOOLS as TOOLS, toSuperlogicaDate } from "../src/tools.js";
 import { ERP_CONFIG } from "./fixtures.js";
 
 async function connect(fetch: ReturnType<typeof mockFetch>, config = ERP_CONFIG) {
@@ -25,7 +26,9 @@ describe("servidor MCP", () => {
   it("lista todas as ferramentas, todas somente leitura", async () => {
     const client = await connect(mockFetch([]));
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([...TOOLS.map((t) => t.name), "situacao_imovel", "situacao_pessoa", ...RELATORIO_TOOL_NAMES].sort());
+    expect(tools.map((t) => t.name).sort()).toEqual(
+      [...TOOLS.map((t) => t.name), "situacao_imovel", "situacao_pessoa", ...RELATORIO_TOOL_NAMES].sort(),
+    );
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
       expect(tool.annotations?.destructiveHint).toBe(false);
@@ -41,7 +44,11 @@ describe("servidor MCP", () => {
     for (const tool of tools) expect(tool.annotations?.title).toBeUndefined();
     const contratos = tools.find((t) => t.name === "listar_contratos")!;
     expect(contratos.title).toBe("Listar contratos de locação");
-    expect((contratos.inputSchema.properties as Record<string, unknown>).id).toEqual({ type: "integer", exclusiveMinimum: 0, description: "ID do contrato." });
+    expect((contratos.inputSchema.properties as Record<string, unknown>).id).toEqual({
+      type: "integer",
+      exclusiveMinimum: 0,
+      description: "ID do contrato.",
+    });
     // O orçamento da listagem: falha se alguém engordar as descrições sem perceber.
     expect(json.length).toBeLessThan(30_000);
   });
@@ -133,7 +140,13 @@ describe("ferramentas financeiras", () => {
     const client = await connect(fetch);
     await client.callTool({
       name: "listar_cobrancas",
-      arguments: { status: "pendentes", idContrato: 456, idCliente: 9, dataInicio: "2026-11-01", dataFim: "30/11/2026" },
+      arguments: {
+        status: "pendentes",
+        idContrato: 456,
+        idCliente: 9,
+        dataInicio: "2026-11-01",
+        dataFim: "30/11/2026",
+      },
     });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.origin + url.pathname).toBe("https://api.exemplo.test/imobiliaria/api/cobrancas");
@@ -153,7 +166,7 @@ describe("ferramentas financeiras", () => {
     expect(url.origin + url.pathname).toBe("https://api.exemplo.test/v2/financeiro/inadimplencia");
     expect(url.searchParams.get("apenasColunasPrincipais")).toBe("1");
     expect(url.searchParams.get("pagina")).toBe("2");
-    expect((init?.headers as Record<string, string>).app_token).toBe(ERP_CONFIG.appToken);
+    expect(((init?.headers ?? {}) as Record<string, string>).app_token).toBe(ERP_CONFIG.appToken);
     expect(text(r)).toContain("1500.00");
   });
 
@@ -227,7 +240,15 @@ describe("financeiro ampliado", () => {
     const client = await connect(fetch);
     const r = await client.callTool({
       name: "listar_cobrancas_financeiro",
-      arguments: { status: "liquidadas", dataInicio: "01/11/2026", dataFim: "30/11/2026", porDataDeCredito: true, clientes: [7, 8], idConta: 3, itensPorPagina: 20 },
+      arguments: {
+        status: "liquidadas",
+        dataInicio: "01/11/2026",
+        dataFim: "30/11/2026",
+        porDataDeCredito: true,
+        clientes: [7, 8],
+        idConta: 3,
+        itensPorPagina: 20,
+      },
     });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.origin + url.pathname).toBe("https://api.exemplo.test/v2/financeiro/cobranca");
@@ -254,8 +275,17 @@ describe("financeiro ampliado", () => {
   it("envia sempre a página 1 por padrão, porque sem ela a API devolve tudo", async () => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
-    for (const name of ["listar_fornecedores", "listar_clientes_financeiro", "listar_clientes_por_situacao", "listar_receitas_avulsas", "listar_cobrancas_financeiro"]) {
-      await client.callTool({ name, arguments: name === "listar_clientes_por_situacao" ? { situacao: "adimplentes" } : {} });
+    for (const name of [
+      "listar_fornecedores",
+      "listar_clientes_financeiro",
+      "listar_clientes_por_situacao",
+      "listar_receitas_avulsas",
+      "listar_cobrancas_financeiro",
+    ]) {
+      await client.callTool({
+        name,
+        arguments: name === "listar_clientes_por_situacao" ? { situacao: "adimplentes" } : {},
+      });
     }
     for (const [u] of fetch.mock.calls) {
       const url = new URL(u);
@@ -283,12 +313,25 @@ describe("financeiro ampliado", () => {
 
   it("listar_contas_a_pagar usa /despesas do financeiro, pagina na API e mascara dados bancários", async () => {
     const fetch = mockFetch([
-      { id_contabanco_mov: 5, fornecedor_formatado: "Elétrica X", vl_valor_mov: "320.00", st_conta_mov: "123456-7", st_agenciabanco_mov: "0001", st_obs: "x" },
+      {
+        id_contabanco_mov: 5,
+        fornecedor_formatado: "Elétrica X",
+        vl_valor_mov: "320.00",
+        st_conta_mov: "123456-7",
+        st_agenciabanco_mov: "0001",
+        st_obs: "x",
+      },
     ]);
     const client = await connect(fetch);
     const r = await client.callTool({
       name: "listar_contas_a_pagar",
-      arguments: { status: "pendentes", dataInicio: "2026-12-01", dataFim: "2026-12-31", pagina: 2, itensPorPagina: 50 },
+      arguments: {
+        status: "pendentes",
+        dataInicio: "2026-12-01",
+        dataFim: "2026-12-31",
+        pagina: 2,
+        itensPorPagina: 50,
+      },
     });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.origin + url.pathname).toBe("https://api.exemplo.test/v2/financeiro/despesas");
@@ -297,7 +340,11 @@ describe("financeiro ampliado", () => {
     // A API ignora "status": o filtro é flstatus (2 = pendentes).
     expect(url.searchParams.get("flstatus")).toBe("2");
     expect(url.searchParams.has("status")).toBe(false);
-    expect(JSON.parse(text(r))[0]).toEqual({ id_contabanco_mov: 5, fornecedor_formatado: "Elétrica X", vl_valor_mov: "320.00" });
+    expect(JSON.parse(text(r))[0]).toEqual({
+      id_contabanco_mov: 5,
+      fornecedor_formatado: "Elétrica X",
+      vl_valor_mov: "320.00",
+    });
 
     const completo = text(await client.callTool({ name: "listar_contas_a_pagar", arguments: { completo: true } }));
     // Sem página, a API devolve o período inteiro: a primeira página vai sempre.
@@ -335,8 +382,14 @@ describe("financeiro ampliado", () => {
     };
     const fetch = mockFetch([fornecedor]);
     const client = await connect(fetch);
-    const principal = JSON.parse(text(await client.callTool({ name: "listar_fornecedores", arguments: { pesquisa: "eletrica" } })));
-    expect(principal[0]).toMatchObject({ id_favorecido_fav: 9, st_cnpj_fav: "**.***.333/0001-**", st_telefone_fav: "(11) 4000-0000" });
+    const principal = JSON.parse(
+      text(await client.callTool({ name: "listar_fornecedores", arguments: { pesquisa: "eletrica" } })),
+    );
+    expect(principal[0]).toMatchObject({
+      id_favorecido_fav: 9,
+      st_cnpj_fav: "**.***.333/0001-**",
+      st_telefone_fav: "(11) 4000-0000",
+    });
     expect(principal[0]).not.toHaveProperty("st_conta_fav");
     const completo = text(await client.callTool({ name: "listar_fornecedores", arguments: { completo: true } }));
     for (const valor of ["11.222.333/0001-81", "12.345.678-9", "998877-1", "4321", "chave@exemplo.com.br"]) {
@@ -347,7 +400,16 @@ describe("financeiro ampliado", () => {
   it("listar_clientes_financeiro mascara CPF e RG e mantém telefone e e-mail", async () => {
     const fetch = mockFetch({
       status: 200,
-      data: [{ id_sacado_sac: 7, st_nome_sac: "Fulano", st_cgc_sac: CPF, st_rg_sac: "12.345.678-9", st_telefone_sac: "(11) 98888-7777", st_email_sac: "f@exemplo.com.br" }],
+      data: [
+        {
+          id_sacado_sac: 7,
+          st_nome_sac: "Fulano",
+          st_cgc_sac: CPF,
+          st_rg_sac: "12.345.678-9",
+          st_telefone_sac: "(11) 98888-7777",
+          st_email_sac: "f@exemplo.com.br",
+        },
+      ],
     });
     const client = await connect(fetch);
     const r = await client.callTool({ name: "listar_clientes_financeiro", arguments: { id: 7 } });
@@ -369,24 +431,37 @@ describe("financeiro ampliado", () => {
         st_nome_sac: "Fulano",
         st_cgc_sac: CPF,
         st_obs_sac: "x",
-        recebimento: [{ id_recebimento_recb: 1, vl_total_recb: "900.00", st_tokendaconta_recb: "tok", st_instrucoes_recb: "y" }],
+        recebimento: [
+          { id_recebimento_recb: 1, vl_total_recb: "900.00", st_tokendaconta_recb: "tok", st_instrucoes_recb: "y" },
+        ],
       },
     ]);
     const client = await connect(fetch);
-    const r = await client.callTool({ name: "listar_clientes_por_situacao", arguments: { situacao: "inadimplentes", posicaoEm: "13/12/2026", clientes: [7] } });
+    const r = await client.callTool({
+      name: "listar_clientes_por_situacao",
+      arguments: { situacao: "inadimplentes", posicaoEm: "13/12/2026", clientes: [7] },
+    });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe("/v2/financeiro/clientes/inadimplencia");
     expect(url.searchParams.get("posicaoEm")).toBe("12/13/2026");
     expect(url.searchParams.getAll("CLIENTES[]")).toEqual(["7"]);
     expect(JSON.parse(text(r))).toEqual([
-      { id_sacado_sac: 7, st_nome_sac: "Fulano", st_cgc_sac: "***.982.247-**", recebimento: [{ id_recebimento_recb: 1, vl_total_recb: "900.00" }] },
+      {
+        id_sacado_sac: 7,
+        st_nome_sac: "Fulano",
+        st_cgc_sac: "***.982.247-**",
+        recebimento: [{ id_recebimento_recb: 1, vl_total_recb: "900.00" }],
+      },
     ]);
   });
 
   it("listar_clientes_por_situacao (adimplentes) usa ids separados por vírgula", async () => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
-    await client.callTool({ name: "listar_clientes_por_situacao", arguments: { situacao: "adimplentes", clientes: [1, 2] } });
+    await client.callTool({
+      name: "listar_clientes_por_situacao",
+      arguments: { situacao: "adimplentes", clientes: [1, 2] },
+    });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe("/v2/financeiro/clientes/adimplentes");
     expect(url.searchParams.get("ids")).toBe("1,2");
@@ -395,7 +470,10 @@ describe("financeiro ampliado", () => {
   it("listar_receitas_avulsas filtra as que estão fora de cobrança", async () => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
-    await client.callTool({ name: "listar_receitas_avulsas", arguments: { apenasForaDeCobranca: true, clientes: [3] } });
+    await client.callTool({
+      name: "listar_receitas_avulsas",
+      arguments: { apenasForaDeCobranca: true, clientes: [3] },
+    });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe("/v2/financeiro/composicao");
     expect(url.searchParams.get("apenasNaoPertecentesACobrancas")).toBe("1");
@@ -403,9 +481,13 @@ describe("financeiro ampliado", () => {
   });
 
   it("listar_notas_fiscais nunca devolve o XML da nota", async () => {
-    const fetch = mockFetch([{ id_nota_not: 4, st_numero_not: "123", tx_nfsexml_not: "<xml>enorme</xml>", st_outro_not: "z" }]);
+    const fetch = mockFetch([
+      { id_nota_not: 4, st_numero_not: "123", tx_nfsexml_not: "<xml>enorme</xml>", st_outro_not: "z" },
+    ]);
     const client = await connect(fetch);
-    const principal = JSON.parse(text(await client.callTool({ name: "listar_notas_fiscais", arguments: { dataInicio: "01/12/2026" } })));
+    const principal = JSON.parse(
+      text(await client.callTool({ name: "listar_notas_fiscais", arguments: { dataInicio: "01/12/2026" } })),
+    );
     expect(principal).toEqual([{ id_nota_not: 4, st_numero_not: "123" }]);
     const completo = text(await client.callTool({ name: "listar_notas_fiscais", arguments: { completo: true } }));
     expect(completo).toContain("st_outro_not");
@@ -444,7 +526,10 @@ describe("cadastro de pessoas", () => {
   ])("listar_pessoas papel=%s chama %s com busca e paginação e mascara documentos e banco", async (papel, path) => {
     const fetch = mockFetch([PESSOA]);
     const client = await connect(fetch);
-    const r = await client.callTool({ name: "listar_pessoas", arguments: { papel, pesquisa: "Maria", pagina: 2, itensPorPagina: 20 } });
+    const r = await client.callTool({
+      name: "listar_pessoas",
+      arguments: { papel, pesquisa: "Maria", pagina: 2, itensPorPagina: 20 },
+    });
 
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe(path);
@@ -462,22 +547,32 @@ describe("cadastro de pessoas", () => {
 
   it("traz só as colunas principais por padrão e tudo com completo=true", async () => {
     const extra = { ...PESSOA, st_profissao_pes: "Vendedora", st_cidade_pes: "Cidade Exemplo" };
-    const resumo = JSON.parse(text(await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: {} })));
+    const resumo = JSON.parse(
+      text(await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: {} })),
+    );
     expect(Object.keys(resumo[0]).sort()).toEqual(
       ["id_pessoa_pes", "st_nome_pes", "st_cnpj_pes", "st_email_pes", "st_celular_pes", "st_cidade_pes"].sort(),
     );
     expect(resumo[0].st_cnpj_pes).toBe("***.982.247-**");
 
     const completo = JSON.parse(
-      text(await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: { completo: true } })),
+      text(
+        await (await connect(mockFetch([extra]))).callTool({ name: "listar_pessoas", arguments: { completo: true } }),
+      ),
     );
     expect(completo[0].st_profissao_pes).toBe("Vendedora");
     expect(completo[0].st_rg_pes).not.toBe("12.345.678-9");
   });
 
   it("aplica as colunas principais também no formato embrulhado da API real ({ status, data })", async () => {
-    const fetch = mockFetch({ status: "200", session: "abc", data: [{ ...PESSOA, st_profissao_pes: "Vendedora", contratos: [{ id: 1 }] }] });
-    const r = JSON.parse(text(await (await connect(fetch)).callTool({ name: "listar_pessoas", arguments: { papel: "proprietarios" } })));
+    const fetch = mockFetch({
+      status: "200",
+      session: "abc",
+      data: [{ ...PESSOA, st_profissao_pes: "Vendedora", contratos: [{ id: 1 }] }],
+    });
+    const r = JSON.parse(
+      text(await (await connect(fetch)).callTool({ name: "listar_pessoas", arguments: { papel: "proprietarios" } })),
+    );
     expect(r.status).toBe("200");
     expect(r.session).toBeUndefined();
     expect(r.data[0].st_nome_pes).toBe("Maria Exemplo");
@@ -522,7 +617,9 @@ describe("listar_manutencoes", () => {
   it("filtra por imóvel no conector, porque a API ignora o filtro, e traz tudo com completo=true", async () => {
     const fetch = mockFetch({ status: "200", data: [chamado(1, "35"), chamado(2, "183"), chamado(3, "128")] });
     const client = await connect(fetch);
-    const r = JSON.parse(text(await client.callTool({ name: "listar_manutencoes", arguments: { idImovel: 183, completo: true } })));
+    const r = JSON.parse(
+      text(await client.callTool({ name: "listar_manutencoes", arguments: { idImovel: 183, completo: true } })),
+    );
     expect(r.data.total).toBe(1);
     expect(r.data.itens[0].id_manutencao_man).toBe("2");
     expect(r.data.itens[0].st_cartorio_imo).toBe("Cartório Exemplo");
@@ -606,7 +703,9 @@ describe("detalhes de manutenções e vistorias", () => {
     await client.callTool({ name, arguments: args });
     const url = new URL(fetch.mock.calls[0][0]);
     expect(url.pathname).toBe(path);
-    const id = (args as Record<string, unknown> as Record<string, number>).idManutencao ?? (args as Record<string, unknown> as Record<string, number>).idVistoria;
+    const id =
+      (args as Record<string, unknown> as Record<string, number>).idManutencao ??
+      (args as Record<string, unknown> as Record<string, number>).idVistoria;
     if (id) expect(url.searchParams.get("id")).toBe(String(id));
   });
 
@@ -620,7 +719,9 @@ describe("detalhes de manutenções e vistorias", () => {
       ],
     });
     const client = await connect(fetch);
-    const r = JSON.parse(text(await client.callTool({ name: "detalhar_manutencao", arguments: { dado: "historico", idManutencao: 9 } })));
+    const r = JSON.parse(
+      text(await client.callTool({ name: "detalhar_manutencao", arguments: { dado: "historico", idManutencao: 9 } })),
+    );
     expect(r.session).toBeUndefined();
     expect(r.data.total).toBe(1);
     expect(r.data.itens).toEqual([{ id_manutencao_man: "9", st_descricao: "Troca de torneira" }]);

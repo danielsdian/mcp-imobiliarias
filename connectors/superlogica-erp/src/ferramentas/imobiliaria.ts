@@ -15,9 +15,9 @@ import {
   paginarLocalmente,
   pagination,
   principais,
+  type SuperlogicaToolSpec,
   selecionarCampos,
   toSuperlogicaDate,
-  type SuperlogicaToolSpec,
 } from "./comum.js";
 
 /** Rotas de cadastro de pessoas: mesmos filtros (ID, busca textual e paginação). */
@@ -41,7 +41,10 @@ const PESSOAS: SuperlogicaToolSpec = {
   path: "/pessoas",
   pathFor: (a) => ROTA_PAPEL[(a.papel as string | undefined) ?? "todos"] ?? "/pessoas",
   inputShape: {
-    papel: z.enum(["todos", "proprietarios", "inquilinos", "fiadores", "corretores"]).optional().describe("Padrão: todos."),
+    papel: z
+      .enum(["todos", "proprietarios", "inquilinos", "fiadores", "corretores"])
+      .optional()
+      .describe("Padrão: todos."),
     id: id("id_pessoa_pes.").optional(),
     pesquisa: z.string().min(1).max(200).optional().describe("Nome, e-mail ou telefone."),
     ...completo,
@@ -60,7 +63,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_contratos",
     title: "Listar contratos de locação",
-    description: "Contratos de locação, por status, imóvel, inquilinos ou proprietários. Os dados de pessoas e imóveis vêm só se pedidos (dobram o tamanho). Cabem uns 10 contratos por resposta: filtre e pagine.",
+    description:
+      "Contratos de locação, por status, imóvel, inquilinos ou proprietários. Os dados de pessoas e imóveis vêm só se pedidos (dobram o tamanho). Cabem uns 10 contratos por resposta: filtre e pagine.",
     path: "/contratos",
     inputShape: {
       id: id("ID do contrato.").optional(),
@@ -99,7 +103,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_imoveis",
     title: "Listar imóveis",
-    description: "Imóveis, por busca (endereço ou código), proprietários ou status. O código do imóvel (ex.: AP0038) é st_identificador_imo.",
+    description:
+      "Imóveis, por busca (endereço ou código), proprietários ou status. O código do imóvel (ex.: AP0038) é st_identificador_imo.",
     path: "/imoveis",
     inputShape: {
       id: id("ID do imóvel.").optional(),
@@ -144,7 +149,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_manutencoes",
     title: "Listar manutenções",
-    description: "Chamados de manutenção, por imóvel, contrato, ID ou status, paginados no conector (20 por página). completo=true traz todos os campos.",
+    description:
+      "Chamados de manutenção, por imóvel, contrato, ID ou status, paginados no conector (20 por página). completo=true traz todos os campos.",
     path: "/manutencoes",
     inputShape: {
       id: id("ID da manutenção.").optional(),
@@ -204,7 +210,11 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       ...pagination,
     },
     pathFor: (a) =>
-      a.dado === "fornecedores" ? "/manutencoes/fornecedores" : a.dado === "orcamentos" ? "/manutencoes/orcamentos" : "/manutencoes/historico",
+      a.dado === "fornecedores"
+        ? "/manutencoes/fornecedores"
+        : a.dado === "orcamentos"
+          ? "/manutencoes/orcamentos"
+          : "/manutencoes/historico",
     toQuery: (a) => ({ id: a.idManutencao as number | undefined }),
     transform: (data, a) => paginarLocalmente(filtrarPor(data, "id_manutencao_man", a.idManutencao), a, 50),
   },
@@ -249,7 +259,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_despesas_imoveis_vagos",
     title: "Listar despesas de imóveis vagos",
-    description: "Despesas de imóveis desocupados, por imóvel e período. detalhado=true usa a listagem com mais campos.",
+    description:
+      "Despesas de imóveis desocupados, por imóvel e período. detalhado=true usa a listagem com mais campos.",
     path: "/imoveisdespesa",
     pathFor: (a) => (a.detalhado === true ? "/imoveisdespesa/listar" : "/imoveisdespesa"),
     inputShape: {
@@ -273,13 +284,11 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_cobrancas",
     title: "Listar cobranças (boletos) de aluguel",
-    description: "Boletos de aluguel aos inquilinos, por status e vencimento. Para atrasos consolidados, prefira listar_inadimplencia. Cada um traz a composição: use itensPorPagina pequeno (ex.: 10).",
+    description:
+      "Boletos de aluguel aos inquilinos, por status e vencimento. Para atrasos consolidados, prefira listar_inadimplencia. Cada um traz a composição: use itensPorPagina pequeno (ex.: 10).",
     path: "/cobrancas",
     inputShape: {
-      status: z
-        .enum(["pendentes", "liquidadas", "canceladas", "todos"])
-        .optional()
-        .describe("Padrão: pendentes."),
+      status: z.enum(["pendentes", "liquidadas", "canceladas", "todos"]).optional().describe("Padrão: pendentes."),
       dataInicio: date("Vencimento de.").optional(),
       dataFim: date("Vencimento até.").optional(),
       idContrato: id("ID do contrato.").optional(),
@@ -302,7 +311,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_repasses",
     title: "Listar repasses aos proprietários",
-    description: "Lançamentos de repasse aos proprietários (aluguel, descontos, créditos). id_repasse_rep preenchido = já repassado; fl_status_imod 0 pendente, 2 faturado. Proprietários vêm por ID (use listar_pessoas).",
+    description:
+      "Lançamentos de repasse aos proprietários (aluguel, descontos, créditos). id_repasse_rep preenchido = já repassado; fl_status_imod 0 pendente, 2 faturado. Proprietários vêm por ID (use listar_pessoas).",
     path: "/imoveisdespesa",
     inputShape: {
       apenasNaoRepassados: z.boolean().optional().describe("Só os ainda não repassados."),

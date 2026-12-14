@@ -28,7 +28,9 @@ export function jsonCanonico(valor: unknown): string {
   if (Array.isArray(valor)) return `[${valor.map(jsonCanonico).join(",")}]`;
   if (valor !== null && typeof valor === "object") {
     const obj = valor as Record<string, unknown>;
-    const chaves = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
+    const chaves = Object.keys(obj)
+      .filter((k) => obj[k] !== undefined)
+      .sort();
     return `{${chaves.map((k) => `${JSON.stringify(k)}:${jsonCanonico(obj[k])}`).join(",")}}`;
   }
   return JSON.stringify(valor);
@@ -83,7 +85,8 @@ export class Previas {
     }
     const agora = this.agora();
     if (agora > expira) throw new ErroPrevia("A prévia expirou. Gere uma nova prévia e peça a confirmação de novo.");
-    if (this.usadas.has(idPrevia!)) throw new ErroPrevia("Esta prévia já foi usada. Para gravar de novo, gere outra prévia.");
+    if (this.usadas.has(idPrevia!))
+      throw new ErroPrevia("Esta prévia já foi usada. Para gravar de novo, gere outra prévia.");
     for (const [id, exp] of this.usadas) if (exp < agora) this.usadas.delete(id);
     this.usadas.set(idPrevia!, expira);
   }
@@ -127,7 +130,11 @@ export class AuditoriaEscrita<R extends RegistroBase = RegistroBase> {
     if ("campos" in redigido) redigido.campos = maskSensitive(redigido.campos);
     if (typeof redigido.motivo === "string") redigido.motivo = maskDocumentsInText(redigido.motivo);
     // Campos fixos por último: o registro do chamador não os sobrescreve.
-    const fixos = { ts: this.agora().toISOString(), conector: this.conector, ...(this.operador ? { operador: this.operador } : {}) };
+    const fixos = {
+      ts: this.agora().toISOString(),
+      conector: this.conector,
+      ...(this.operador ? { operador: this.operador } : {}),
+    };
     const linha = JSON.stringify({ ...fixos, ...redigido, ...fixos });
     this.stderr(linha);
     if (this.arquivo) this.anexar(this.arquivo, linha);
