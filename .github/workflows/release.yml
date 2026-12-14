@@ -6,7 +6,7 @@ name: Releases
 #   2. Ao fazer merge desse PR, cria as tags (ex.: superlogica-erp-v0.5.0) e as
 #      releases no GitHub, publica as imagens com as tags de versão e `latest` e
 #      anexa a extensão .mcpb do Claude Desktop às releases (no WhatsApp, também a ponte
-#      compilada para cada sistema), com SBOM (CycloneDX), SHA256SUMS.txt e atestado de
+#      compilada para cada sistema), com SBOM (CycloneDX; no WhatsApp, um do Python e outro da ponte Go), SHA256SUMS.txt e atestado de
 #      proveniência Sigstore (actions/attest-build-provenance).
 # Configuração: release-please-config.json e .release-please-manifest.json.
 
@@ -191,6 +191,9 @@ jobs:
       - name: SBOM e SHA256SUMS
         run: |
           uv export --directory dist-mcpb/whatsapp/server --format cyclonedx1.5 --frozen --no-dev --quiet > dist-mcpb/whatsapp-sbom.cdx.json
+          # SBOM da ponte Go (módulos compilados nos binários wa-bridge-*), com versão fixa da ferramenta.
+          (cd connectors/whatsapp/bridge && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -licenses -json -output ../../../dist-mcpb/whatsapp-bridge-sbom.cdx.json .)
+          # SHA256SUMS.txt lista os binários e os dois SBOMs; o atestado cobre tudo que está nele.
           cd dist-mcpb && sha256sum *.mcpb wa-bridge-* *-sbom.cdx.json > SHA256SUMS.txt
       # Assina (Sigstore) a proveniência de cada arquivo anexado; confira com `gh attestation verify`.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
