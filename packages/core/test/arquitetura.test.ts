@@ -142,6 +142,15 @@ describe("hardening dos Dockerfiles", () => {
     expect(run).toContain("rm -rf /var/lib/apt/lists/*");
   });
 
+  it("a imagem final do Python não leva pip, setuptools, wheel nem ensurepip, e o build confere", () => {
+    const run = instrucoes("connectors/whatsapp/mcp/Dockerfile").join("\n");
+    expect(run).toContain("pip uninstall -y pip setuptools wheel");
+    expect(run).toMatch(/rm -rf [^\n]*ensurepip/);
+    expect(run).toMatch(/'pip', 'setuptools'[^\n]*find_spec[^\n]*assert not/);
+    const pins = ler("connectors/whatsapp/mcp/requirements.txt");
+    expect(pins).not.toMatch(/^setuptools==/m);
+  });
+
   it("a imagem final do Node aplica as correções do Alpine e não leva o npm", () => {
     const linhas = instrucoes("docker/node.Dockerfile");
     const inicio = linhas.map((l) => /^FROM\s/i.test(l)).lastIndexOf(true);
@@ -150,7 +159,7 @@ describe("hardening dos Dockerfiles", () => {
     expect(final).toMatch(/rm -rf \/usr\/local\/lib\/node_modules\/npm/);
   });
 
-  it("mínimos da varredura: tar, glob e minimatch no lockfile e setuptools no Python", () => {
+  it("mínimos da varredura: tar, glob e minimatch no lockfile", () => {
     const lock = JSON.parse(ler("package-lock.json")) as { packages: Record<string, { version?: string }> };
     const minimos: Record<string, number[]> = { tar: [8, 0, 2], glob: [14, 0, 6], minimatch: [11, 0, 8] };
     const abaixo = (v: string, m: number[]) => {
@@ -162,8 +171,6 @@ describe("hardening dos Dockerfiles", () => {
       const nome = caminho.split("node_modules/").pop()!;
       if (version && minimos[nome]) expect(abaixo(version, minimos[nome]), `${caminho}@${version}`).toBe(false);
     }
-    const setuptools = /^setuptools==(\d+)\./m.exec(ler("connectors/whatsapp/mcp/requirements.txt"))?.[1];
-    expect(Number(setuptools)).toBeGreaterThanOrEqual(84);
   });
 
   it.each(DOCKERFILES)("%s: sem credenciais em ENV/ARG", (f) => {
