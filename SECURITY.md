@@ -54,7 +54,7 @@ Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** 
 | :---- | :---- | :---- |
 | Dependabot (npm, pip, Go, Actions, Docker) | Semanal e por alerta | Atualizações seguem os prazos acima |
 | `dependency-review.yml` | Todo PR | Bloqueia dependência nova com vulnerabilidade moderada ou maior |
-| CodeQL (*code scanning*; TypeScript, Python, Go e Actions) | Todo PR, push e semanal | **Bloqueia o merge** (ruleset da `main`) de PR que introduza alerta de segurança de gravidade média (CVSS ≥ 4.0) ou maior, ou qualquer alerta de nível erro; os demais seguem os prazos acima |
+| CodeQL (*code scanning*; TypeScript, Python, Go e Actions; `codeql.yml`, sem filtro de caminho) | Todo PR, push e semanal | **Bloqueia o merge** (ruleset da `main`) de PR que introduza alerta de segurança de gravidade média (CVSS ≥ 4.0) ou maior, ou qualquer alerta de nível erro; os demais seguem os prazos acima |
 | OpenSSF Scorecard | Push e semanal | Alertas abertos são tratados nos prazos acima |
 | Varredura das imagens (Trivy ou similar) | Antes de cada release e após alertas | Pacotes do sistema atualizados no build (`apt-get upgrade`, `apk upgrade`) |
 
