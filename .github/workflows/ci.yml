@@ -44,6 +44,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # O pacote do WhatsApp gera o uv.lock com o uv.
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
       - run: npm ci
       # Empacota e sobe cada servidor empacotado (tools/list) com credenciais falsas.
       - run: npm run mcpb
@@ -69,6 +71,12 @@ jobs:
           cache-dependency-path: connectors/whatsapp/bridge/go.sum
       - run: go vet ./...
       - run: go test ./...
+      # Binários anexados à release, para rodar a ponte junto da extensão .mcpb.
+      - name: Compilar para cada sistema
+        run: |
+          for alvo in darwin/arm64 darwin/amd64 windows/amd64 linux/amd64 linux/arm64; do
+            CGO_ENABLED=0 GOOS=${alvo%/*} GOARCH=${alvo#*/} go build -trimpath -ldflags="-s -w" -o /dev/null .
+          done
 
   whatsapp-mcp:
     name: whatsapp (MCP Python)

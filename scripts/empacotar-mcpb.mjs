@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
- * Gera as extensões do Claude Desktop (.mcpb) dos conectores Node em dist-mcpb/.
- * Uso: npm run mcpb [-- superlogica-erp google-contatos]
- * Cada pacote leva só manifest.json, LICENSE e server/index.js (um arquivo, sem node_modules).
- * Depois de empacotar, sobe o servidor do pacote com credenciais falsas e confere tools/list.
+ * Gera as extensões do Claude Desktop (.mcpb) em dist-mcpb/.
+ * Uso: npm run mcpb [-- superlogica-erp google-contatos whatsapp]
+ * - Node: manifest.json, LICENSE e server/index.js (um arquivo, sem node_modules).
+ * - WhatsApp: o MCP Python com pyproject.toml e uv.lock gerados de mcp/requirements.txt
+ *   (só aceita hashes que já estão nele); o Desktop roda com `uv run --frozen`. Exige uv.
+ * Depois de empacotar, sobe o servidor como o Desktop subiria (comando e env do manifesto,
+ * campos opcionais sem substituir) e confere tools/list.
  * O .mcpb é um zip comum; para conferir com a CLI oficial: npx @anthropic-ai/mcpb validate <manifest>.
  */
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
@@ -18,10 +23,11 @@ import { build } from "esbuild";
 import { zipar } from "./zip.mjs";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-/** Credenciais falsas só para o teste de fumaça (nenhuma chamada HTTP acontece no tools/list). */
+/** Campos preenchidos no teste de fumaça (valores falsos; nenhuma chamada externa no tools/list). */
 const CONECTORES = {
-  "superlogica-erp": { SUPERLOGICA_APP_TOKEN: "teste", SUPERLOGICA_ACCESS_TOKEN: "teste" },
-  "google-contatos": { GOOGLE_CLIENT_ID: "teste", GOOGLE_CLIENT_SECRET: "teste", GOOGLE_REFRESH_TOKEN: "teste" },
+  "superlogica-erp": { app_token: "teste", access_token: "teste" },
+  "google-contatos": { client_id: "teste", client_secret: "teste", refresh_token: "teste" },
+  whatsapp: { banco: join(tmpdir(), "mcpb-teste-messages.db") },
 };
 
 /** Resolve @mcp-imobiliarias/core/<arquivo>.js direto do código-fonte (sem precisar de tsc). */
@@ -34,15 +40,7 @@ const nucleoDoFonte = {
   },
 };
 
-async function empacotar(nome) {
-  const pasta = join(RAIZ, "connectors", nome);
-  const manifesto = JSON.parse(readFileSync(join(pasta, "manifest.json"), "utf8"));
-  const { version } = JSON.parse(readFileSync(join(pasta, "package.json"), "utf8"));
-  if (manifesto.version !== version) throw new Error(`${nome}: manifest.json (${manifesto.version}) ≠ package.json (${version}).`);
-
-  const saida = join(RAIZ, "dist-mcpb", nome);
-  rmSync(saida, { recursive: true, force: true });
-  mkdirSync(join(saida, "server"), { recursive: true });
+async function servidorNode(pasta, saida) {
   await build({
     stdin: {
       contents:
@@ -64,31 +62,86 @@ async function empacotar(nome) {
     plugins: [nucleoDoFonte],
     logLevel: "warning",
   });
+  return ["server/index.js"];
+}
 
-  const arquivo = join(RAIZ, "dist-mcpb", `${nome}-${version}.mcpb`);
-  writeFileSync(
-    arquivo,
-    zipar({
-      "manifest.json": readFileSync(join(pasta, "manifest.json")),
-      LICENSE: readFileSync(join(RAIZ, "LICENSE")),
-      "server/index.js": readFileSync(join(saida, "server/index.js")),
-    }),
+/** pyproject.toml com as versões exatas do requirements.txt e uv.lock conferido contra os hashes dele. */
+function servidorPython(pasta, saida) {
+  const mcp = join(pasta, "mcp");
+  const server = join(saida, "server");
+  const modulos = readdirSync(mcp).filter((f) => f.endsWith(".py"));
+  for (const f of modulos) copyFileSync(join(mcp, f), join(server, f));
+  copyFileSync(join(pasta, "extensao/iniciar.py"), join(server, "iniciar.py"));
+
+  const requisitos = readFileSync(join(mcp, "requirements.txt"), "utf8");
+  const pins = [...requisitos.matchAll(/^([A-Za-z0-9_.[\]-]+==[^\s\\;]+)(?:\s*;\s*([^\\\n]+?))?\s*\\?$/gm)].map(
+    ([, pin, marcador]) => (marcador ? `${pin} ; ${marcador}` : pin),
   );
+  writeFileSync(
+    join(server, "pyproject.toml"),
+    '[project]\nname = "whatsapp-mcp"\nversion = "0"\nrequires-python = ">=3.13"\ndependencies = [\n' +
+      pins.map((p) => `  ${JSON.stringify(p)},\n`).join("") +
+      "]\n\n[tool.uv]\npackage = false\n",
+  );
+  execFileSync("uv", ["lock", "--quiet", "--directory", server], { stdio: ["ignore", "inherit", "inherit"] });
 
-  // Teste de fumaça: o servidor empacotado sobe e lista as ferramentas.
+  const permitidos = new Set(requisitos.match(/sha256:[0-9a-f]{64}/g));
+  const estranhos = (readFileSync(join(server, "uv.lock"), "utf8").match(/sha256:[0-9a-f]{64}/g) ?? []).filter(
+    (h) => !permitidos.has(h),
+  );
+  if (estranhos.length > 0) throw new Error(`uv.lock tem ${estranhos.length} hash(es) fora de mcp/requirements.txt.`);
+  return [...modulos, "iniciar.py", "pyproject.toml", "uv.lock"].map((f) => `server/${f}`);
+}
+
+async function testarFumaca(nome, manifesto, saida) {
+  const { command, args, env } = manifesto.server.mcp_config;
+  const campos = CONECTORES[nome];
+  const ambiente = { PATH: process.env.PATH ?? "" };
+  for (const v of ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SystemRoot", "UV_CACHE_DIR"]) {
+    if (process.env[v]) ambiente[v] = process.env[v];
+  }
+  for (const [variavel, valor] of Object.entries(env)) {
+    ambiente[variavel] = valor.replace(/\$\{user_config\.(\w+)\}/g, (marca, chave) => campos[chave] ?? marca);
+  }
   const client = new Client({ name: "teste-mcpb", version: "0" });
   await client.connect(
     new StdioClientTransport({
-      command: process.execPath,
-      args: [join(saida, "server/index.js")],
-      env: { PATH: process.env.PATH ?? "", ...CONECTORES[nome], SUPERLOGICA_ESCRITA: "${user_config.escrita}" },
-      stderr: "ignore",
+      command: command === "node" ? process.execPath : command,
+      args: args.map((a) => a.replaceAll("${__dirname}", saida)),
+      env: ambiente,
+      stderr: "inherit",
     }),
   );
   const { tools } = await client.listTools();
   await client.close();
   if (tools.length === 0) throw new Error(`${nome}: o servidor empacotado não listou ferramentas.`);
-  console.error(`${arquivo} (${tools.length} ferramentas)`);
+  return tools.length;
+}
+
+async function empacotar(nome) {
+  const pasta = join(RAIZ, "connectors", nome);
+  const manifesto = JSON.parse(readFileSync(join(pasta, "manifest.json"), "utf8"));
+  const python = manifesto.server.type === "python";
+  const version = python
+    ? readFileSync(join(pasta, "version.txt"), "utf8").trim()
+    : JSON.parse(readFileSync(join(pasta, "package.json"), "utf8")).version;
+  if (manifesto.version !== version) throw new Error(`${nome}: manifest.json (${manifesto.version}) ≠ versão do conector (${version}).`);
+
+  const saida = join(RAIZ, "dist-mcpb", nome);
+  rmSync(saida, { recursive: true, force: true });
+  mkdirSync(join(saida, "server"), { recursive: true });
+  const arquivosServidor = python ? servidorPython(pasta, saida) : await servidorNode(pasta, saida);
+
+  const arquivo = join(RAIZ, "dist-mcpb", `${nome}-${version}.mcpb`);
+  const conteudo = {
+    "manifest.json": readFileSync(join(pasta, "manifest.json")),
+    LICENSE: readFileSync(join(RAIZ, "LICENSE")),
+  };
+  for (const f of arquivosServidor) conteudo[f] = readFileSync(join(saida, f));
+  writeFileSync(arquivo, zipar(conteudo));
+
+  const ferramentas = await testarFumaca(nome, manifesto, saida);
+  console.error(`${arquivo} (${ferramentas} ferramentas)`);
 }
 
 const pedidos = process.argv.slice(2);
