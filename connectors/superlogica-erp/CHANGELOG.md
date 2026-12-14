@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.7.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.6.0...superlogica-erp-v0.7.0) (2026-12-14)
+
+
+### Adicionado
+
+* **erp:** DRE e fluxo de caixa calculados pelo conector ([#29](https://github.com/danielsdian/mcp-imobiliarias/issues/29)) ([7b24dbe](https://github.com/danielsdian/mcp-imobiliarias/commit/7b24dbefd8f22204ecaa4047258260f62fcb7142da3eee07c68d55a5b1dffc46))
+* **erp:** escrita opcional com prévia, confirmação e auditoria ([#28](https://github.com/danielsdian/mcp-imobiliarias/issues/28)) ([d2d78fd](https://github.com/danielsdian/mcp-imobiliarias/commit/d2d78fd61a92bb356d8dcca063cd785cee369da1f8df6691c330da5bad6c9ae5))
+* **erp:** resumos situacao_imovel e situacao_pessoa ([#24](https://github.com/danielsdian/mcp-imobiliarias/issues/24)) ([128e72a](https://github.com/danielsdian/mcp-imobiliarias/commit/128e72a6dc704db975bdea583a5ca67b135088c4d47a8fe932f5e27617f94e80))
+
+
+### Corrigido
+
+* **erp:** paginação, status e datas das ferramentas do financeiro ([#26](https://github.com/danielsdian/mcp-imobiliarias/issues/26)) ([59263d4](https://github.com/danielsdian/mcp-imobiliarias/commit/59263d4fceab03ab48c105d5ccfa146a8b31779343ed4adf2be57dcbeaf95b9a))
+
+
+### Dependências
+
+* SDK MCP 2.x no TypeScript, Python 3.15, Go 1.27 e distroless debian13 ([#34](https://github.com/danielsdian/mcp-imobiliarias/issues/34)) ([c6722d7](https://github.com/danielsdian/mcp-imobiliarias/commit/c6722d79f8998a94c4b04c08a141827066afd62d9e00836b975508a48d1fe122))
+
 ## [0.6.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.5.0...superlogica-erp-v0.6.0) (2026-12-13)
 
 
