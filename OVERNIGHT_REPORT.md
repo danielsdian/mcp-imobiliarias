@@ -62,6 +62,33 @@ Branch: `chore/overnight-improvements` (a partir de `main`). Nada foi enviado pa
 - `connectors/whatsapp/bridge/Dockerfile` não tem `USER`: usa `distroless/static:nonroot`. O teste aceita `:nonroot` na imagem final.
 - O teste de IPs e o de `*.test.*` excluem `test-utils/fixtures-seguranca.json`, que só nasce na etapa 3.
 
+## Etapa 3: telefone, escrita timing-safe, fixtures e contrato MCP
+
+**Status:** concluída. **Commit:** hash no histórico da branch (`git log -1`).
+
+### Verificações
+
+- `npm run typecheck`, `npm test` (24 arquivos, 389 testes), `npm run build` e `npm run lint:md` passaram.
+- `python3 -m pytest -q` em `connectors/whatsapp/mcp`: 63 passaram.
+- A branch já continha o PR #33 (`d5f2416`), então `superlogica-erp/src/escrita/` foi migrado.
+- `npm ci` foi usado só para instalar as dependências no sandbox; nenhum lockfile mudou.
+
+### Feito
+
+- `telefone.ts` foi para `packages/core/src/` (`git mv`). `google-contatos/src/telefone.ts` só reexporta, e os imports antigos continuam valendo.
+- `packages/core/src/escrita.ts`: `Previas` (HMAC-SHA256 de ação, identificador, expiração e hash do conteúdo canônico, conferido com `crypto.timingSafeEqual`; validade configurável, padrão 10 min), `ErroPrevia` (é um `ApiError`) e `AuditoriaEscrita` (stderr e arquivo 600; `campos` e `motivo` passam pela máscara; `ts`, `conector` e `operador` não podem ser sobrescritos).
+- Google Contatos (15 min) e ERP (`SUPERLOGICA_ESCRITA_VALIDADE_MIN`) usam o núcleo por classes finas em `escrita/previa.ts` e `escrita/auditoria.ts`. Nomes, parâmetros, rotas e anotações das ferramentas não mudaram.
+- Novo: o identificador entra no digest (Google: `resourceName` do contato; ERP: `MÉTODO rota`). O formato do `idPrevia` não mudou, mas o HMAC mudou, então prévias emitidas antes da atualização deixam de valer (validade de minutos, sem impacto).
+- Novo: o registro de auditoria do ERP passa a ter o campo `conector`.
+- `test-utils/fixtures-seguranca.json` (documentos, campos, prefixos protegidos com 11 dígitos e telefones) é validado por `packages/core/test/fixtures-seguranca.test.ts` e por `connectors/whatsapp/mcp/tests/test_fixtures_seguranca.py`.
+- Testes novos: `escrita.test.ts` (payload adulterado, ação e identificador trocados, TTL, assinatura trocada e truncada, segredo diferente, uso único, `timingSafeEqual`, redação na auditoria) e `mcp-contrato.test.ts` (descrições, `.describe()`, anotações e ausência de URL ou método vindos do modelo, nos dois conectores com e sem escrita).
+- Docs: `AGENTS.md` (mapa rápido), `packages/core/AGENTS.md`, `connectors/google-contatos/AGENTS.md`, `.claude/agents/core.md` e `google-contatos.md`.
+
+### Avisos
+
+- O teto de descrição no contrato MCP é de 900 caracteres, acima das atuais (a maior, `comparar_contatos_erp_google`, tem cerca de 800). Não encurtei nenhuma descrição, porque o PR #36 (aberto) mexe nas do ERP. Quando ele entrar, vale baixar o teto.
+- Os testes de fixtures do Python e do TS divergem de propósito só no que cada lado implementa (campos e prefixos existem só no TS).
+
 ## Ações manuais do mantenedor
 
 1. **Cadastro no bestpractices.dev.** Depois de cadastrar, insira o badge no lugar do comentário HTML do `README.md`.
