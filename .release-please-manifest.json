@@ -1,5 +1,5 @@
 {
-  "connectors/superlogica-erp": "0.7.0",
+  "connectors/superlogica-erp": "0.8.0",
   "connectors/google-contatos": "1.0.0",
   "connectors/whatsapp": "0.2.0"
 }

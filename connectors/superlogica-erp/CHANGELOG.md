@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.7.0...superlogica-erp-v0.8.0) (2026-12-14)
+
+
+### Adicionado
+
+* **erp:** demais operações de escrita, cada uma desligada por padrão ([#33](https://github.com/danielsdian/mcp-imobiliarias/issues/33)) ([d5f2416](https://github.com/danielsdian/mcp-imobiliarias/commit/d5f24162b8799de28fdb38b28d8cfc442f5e00ac1e88dd74b50c9c0be1ac0b1a))
+
 ## [0.7.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.6.0...superlogica-erp-v0.7.0) (2026-12-14)
 
 
