@@ -89,6 +89,26 @@ Branch: `chore/overnight-improvements` (a partir de `main`). Nada foi enviado pa
 - O teto de descrição no contrato MCP é de 900 caracteres, acima das atuais (a maior, `comparar_contatos_erp_google`, tem cerca de 800). Não encurtei nenhuma descrição, porque o PR #36 (aberto) mexe nas do ERP. Quando ele entrar, vale baixar o teto.
 - Os testes de fixtures do Python e do TS divergem de propósito só no que cada lado implementa (campos e prefixos existem só no TS).
 
+## Etapa 4: testes e divisão dos relatórios do ERP
+
+**Status:** concluída. **Commit:** hash no histórico da branch (`git log -1`).
+
+### Verificações
+
+- `npm run typecheck`, `npm test`, `npm run build` e `npm run lint:md` passaram (25 arquivos, 414 testes; 25 novos em `relatorios-modulos.test.ts`).
+- `npm ci` foi usado só para instalar as dependências no sandbox; nenhum lockfile mudou.
+
+### Feito
+
+- `src/relatorios.ts` (757 linhas) virou um arquivo que só reexporta a API pública, e o código foi para `src/relatorios/`: `datas.ts`, `coleta.ts` (listas, paginação, extrato do caixa), `fluxo.ts`, `dre.ts` e `ferramentas.ts`. Código movido sem mudança de lógica; só ganhou `export` o que precisou cruzar módulos. Nomes, esquemas zod, descrições, rotas e saída de `calcular_dre` e `calcular_fluxo_caixa` ficaram iguais, e os testes antigos passaram sem alteração.
+- `test/relatorios-modulos.test.ts`: bordas de datas (fim de mês, bissexto, virada de ano), `lista`, `buscarPaginas` (páginas, repetição da primeira página, página vazia, limite com aviso), `buscarCaixa` (saldo só da primeira fatia, deduplicação por conta, sem id), `calcularFluxoCaixa` (vazio, não liquidados, fora do período, transferências), `montarDre` (vazio, sem categoria, linhas zeradas), `camposDe` (só nomes) e `carregarPlano` (com `idPlano`, escolha entre planos com limite de 5, sem planos).
+- Docs: `connectors/superlogica-erp/AGENTS.md` e mapa do `AGENTS.md` da raiz.
+
+### Coordenação
+
+- **`tools.ts` não foi fatiado.** O PR #36 (aberto) reescreve e junta ferramentas do ERP em `tools.ts`; fatiar agora geraria um conflito grande. Fica para depois que o #36 entrar na `main`. `escrita/` também não foi tocada.
+- `relatorios.ts` não é mexido pelo #36 (conferir ao rebasear: `server.ts` só importa `relatorioTools`).
+
 ## Ações manuais do mantenedor
 
 1. **Cadastro no bestpractices.dev.** Depois de cadastrar, insira o badge no lugar do comentário HTML do `README.md`.
