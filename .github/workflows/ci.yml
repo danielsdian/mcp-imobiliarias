@@ -38,6 +38,7 @@ jobs:
   # Declaração de origem (DCO). Isenções (veja CONTRIBUTING.md):
   #  - PR cujo autor é o dependabot[bot] (nenhuma pessoa assina o commit);
   #  - PR de release do release-please, só se a branch for DESTE repositório (um fork não herda a isenção).
+  # Commits de agentes de IA valem com o Signed-off-by de quem os autorizou (.github/dco-autorizados.txt).
   dco:
     name: DCO
     runs-on: ubuntu-latest
@@ -55,6 +56,27 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           DCO_PR_DE_BOT: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && '1' || '' }}
+          # Autorização do mantenedor para agentes de IA (.github/dco-autorizados.txt): só PR de branch deste repo.
+          DCO_PR_MESMO_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository && '1' || '' }}
+
+  # Depois do merge: o commit de squash na main precisa ter mantido um Signed-off-by de pessoa.
+  # Fica vermelho na main se a assinatura se perdeu (ex.: mensagem do squash trocada pela descrição do PR).
+  dco-main:
+    name: DCO (commit na main)
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'push' &&
+      !startsWith(github.event.head_commit.message, 'chore: release') &&
+      !startsWith(github.event.head_commit.message, 'build(deps') &&
+      !startsWith(github.event.head_commit.message, 'deps')
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: scripts/conferir-dco.sh HEAD~1 HEAD
+        env:
+          DCO_MODO: presenca
 
   mcpb:
     name: extensões .mcpb

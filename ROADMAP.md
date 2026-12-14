@@ -17,7 +17,7 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 O projeto tem um único mantenedor, então alguns critérios só fecham quando houver um segundo:
 
 - **Bloqueados por falta de um segundo mantenedor:** continuidade em até uma semana sem o mantenedor (*Silver*, `access_continuity`), *bus factor* de pelo menos 2, contribuidores independentes e metade das mudanças revisada por outra pessoa (*Gold*), e a aprovação de outra pessoa nas mudanças (*Baseline 3*).
-- **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev, conferir as evidências antes de qualquer declaração de VEX. Já feitos em 14/12/2026: ruleset ativo com os checks `DCO`, `estilo`, `build repetível`, `cobertura` e CodeQL, e gobco aprovado. DCO (OSPS-LE-01.01): por decisão do mantenedor, commits de IA passam no PR sem sign-off humano e não há conferência depois do merge; o critério não fica atendido para esses commits.
+- **Dependem do mantenedor por outro motivo:** responder os formulários em bestpractices.dev, conferir as evidências antes de qualquer declaração de VEX. Já feitos em 14/12/2026: ruleset ativo com os checks `DCO`, `estilo`, `build repetível`, `cobertura` e CodeQL, e gobco aprovado. DCO (OSPS-LE-01.01): commits de IA levam o `Signed-off-by` do mantenedor, por autorização dele de 14/12/2026 (revogável), conferido no PR e no commit da main. O sign-off de uma IA em nome do mantenedor é uma escolha dele; avalie se atende o critério ao responder o formulário.
 
 O selo de cada nível entra no README só depois que o nível aparecer como conquistado na página do projeto (hoje só o *Passing* aparece).
 
