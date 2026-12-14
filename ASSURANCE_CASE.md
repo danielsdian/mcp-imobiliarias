@@ -11,7 +11,7 @@ Este documento explica por que os conectores Node (`superlogica-erp` e `google-c
 | Dados pessoais (CPF, RG, conta bancária) | Exposição desnecessária ao modelo | Uma lista de contratos traz o CPF de todos os inquilinos |
 | Tokens das APIs | Vazamento | Um erro da API ecoa os headers numa mensagem de erro |
 | Servidor | Uso como proxy para outros hosts | Um argumento com `../` ou uma URL redireciona a chamada |
-| Servidor remoto (fase 2) | Acesso por terceiros | Alguém descobre a URL do conector (que contém o segredo) e consulta os dados |
+| Servidor remoto (fase 2) | Acesso por terceiros | Alguém descobre a URL do conector (que contém o segredo) ou forja um token e consulta os dados |
 
 ## Fronteiras de confiança
 
@@ -55,7 +55,7 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 
 - **Nomes, telefones e e-mails continuam visíveis**, porque são necessários para o trabalho. Quem implanta decide se isso é adequado ao seu caso.
 - **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, descrições de leads). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
-- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Um segredo no caminho da URL é uma proteção mínima; o plano é OAuth 2.1 (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
+- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Nos conectores Node, o OAuth 2.1 (`MCP_OAUTH_EMISSOR`) exige JWT de chave assimétrica do provedor, com emissor, audiência e validade conferidos, e usuário na lista `MCP_OAUTH_USUARIOS`; `packages/core/test/http-server.test.ts` cobre token ausente, vencido, de outro emissor, para outra URL, adulterado, HS256 e usuário fora da lista. Sem OAuth, e no WhatsApp, o segredo no caminho da URL é uma proteção mínima (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 
 ## Escrita no ERP
 

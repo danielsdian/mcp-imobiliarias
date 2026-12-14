@@ -1,6 +1,5 @@
-# Imagem de um conector MCP em Node, exposto em HTTP (Streamable HTTP).
-# Os conectores falam stdio; o supergateway faz a ponte stdio -> HTTP
-# sem precisar mudar o código do MCP.
+# Imagem de um conector MCP em Node, exposto em HTTP (Streamable HTTP, sem estado),
+# pela entrada HTTP nativa do núcleo (MCP_TRANSPORTE=http). OAuth: veja DOCKER.md.
 #
 # Uma imagem por conector:
 #   docker build -f docker/node.Dockerfile --build-arg CONNECTOR=superlogica-erp .
@@ -26,10 +25,7 @@ RUN npx tsc -b connectors/${CONNECTOR} \
 FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 ARG CONNECTOR
 ENV NODE_ENV=production
-# supergateway com versão e hashes fixos pelo lockfile (npm ci), em vez de npm install -g.
-COPY docker/supergateway/package.json docker/supergateway/package-lock.json /opt/supergateway/
-RUN npm ci --prefix /opt/supergateway --omit=dev --ignore-scripts && npm cache clean --force
-ENV PATH="/opt/supergateway/node_modules/.bin:$PATH"
+ENV MCP_TRANSPORTE=http MCP_HTTP_PORTA=8080
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
@@ -44,4 +40,4 @@ USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
   CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
-CMD ["sh", "-c", "exec supergateway --stdio \"node /app/$MCP_ENTRY\" --outputTransport streamableHttp --stateful --sessionTimeout 900000 --port 8080 --streamableHttpPath /mcp --healthEndpoint /healthz --logLevel info"]
+CMD ["sh", "-c", "exec node /app/$MCP_ENTRY"]

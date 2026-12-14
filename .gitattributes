@@ -14,6 +14,5 @@ package-lock.json linguist-generated=true
 *.sh text eol=lf
 
 # Arquivos gerados: o diff deles não conta como código escrito à mão.
-docker/supergateway/package-lock.json linguist-generated=true
 **/go.sum linguist-generated=true
 connectors/whatsapp/mcp/requirements*.txt linguist-generated=true
