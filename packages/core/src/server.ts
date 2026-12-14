@@ -2,7 +2,7 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
  * Fábrica de servidor MCP compartilhada pelos conectores Node.
- * Independente de transporte: stdio hoje (stdio.ts), HTTP no futuro.
+ * Independente de transporte: stdio (stdio.ts) ou HTTP (http-server.ts), escolhido em entrada.ts.
  * Toda resposta passa pela máscara LGPD e é truncada se for grande demais.
  */
 

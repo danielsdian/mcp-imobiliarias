@@ -31,7 +31,7 @@
       "component": "google-contatos",
       "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
       "package-name": "@mcp-imobiliarias/google-contatos",
-      "additional-paths": ["packages/core", "docker/node.Dockerfile", "docker/supergateway"]
+      "additional-paths": ["packages/core", "docker/node.Dockerfile"]
     },
     "connectors/whatsapp": {
       "release-type": "simple",

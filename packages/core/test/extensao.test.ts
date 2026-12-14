@@ -27,10 +27,13 @@ describe("manifestos .mcpb dos conectores", () => {
       const m = JSON.parse(readFileSync(join(pasta, "manifest.json"), "utf8"));
       expect(m.version).toBe(JSON.parse(readFileSync(join(pasta, "package.json"), "utf8")).version);
       expect(m.server.mcp_config.args).toEqual(["${__dirname}/server/index.js"]);
+      // O Desktop fala com a extensão por stdio, mesmo que MCP_TRANSPORTE=http esteja no ambiente.
+      const { MCP_TRANSPORTE, ...env } = m.server.mcp_config.env;
+      expect(MCP_TRANSPORTE).toBe("stdio");
 
       const fontes = lerFontes(join(pasta, "src"));
       const usados = new Set<string>();
-      for (const [variavel, valor] of Object.entries<string>(m.server.mcp_config.env)) {
+      for (const [variavel, valor] of Object.entries<string>(env)) {
         expect(fontes, `${variavel} não é lida pelo conector`).toContain(variavel);
         const chave = /^\$\{user_config\.(\w+)\}$/.exec(valor)?.[1];
         expect(m.user_config[chave ?? ""], `${variavel} sem campo em user_config`).toBeDefined();

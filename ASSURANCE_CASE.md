@@ -11,7 +11,7 @@ Este documento explica por que os conectores Node (`superlogica-erp` e `google-c
 | Dados pessoais (CPF, RG, conta bancária) | Exposição desnecessária ao modelo | Uma lista de contratos traz o CPF de todos os inquilinos |
 | Tokens das APIs | Vazamento | Um erro da API ecoa os headers numa mensagem de erro |
 | Servidor | Uso como proxy para outros hosts | Um argumento com `../` ou uma URL redireciona a chamada |
-| Servidor remoto (fase 2) | Acesso por terceiros | Alguém descobre a URL do conector (que contém o segredo) e consulta os dados |
+| Servidor remoto (fase 2) | Acesso por terceiros | Alguém descobre a URL do conector (que contém o segredo) ou forja um token e consulta os dados |
 
 ## Fronteiras de confiança
 
@@ -55,7 +55,7 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 
 - **Nomes, telefones e e-mails continuam visíveis**, porque são necessários para o trabalho. Quem implanta decide se isso é adequado ao seu caso.
 - **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, descrições de leads). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
-- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Um segredo no caminho da URL é uma proteção mínima; o plano é OAuth 2.1 (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
+- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Nos conectores Node, o OAuth 2.1 (`MCP_OAUTH_EMISSOR`) exige JWT de chave assimétrica do provedor, com emissor, audiência e validade conferidos, e usuário na lista `MCP_OAUTH_USUARIOS`; `packages/core/test/http-server.test.ts` cobre token ausente, vencido, de outro emissor, para outra URL, adulterado, HS256 e usuário fora da lista. Sem OAuth, e no WhatsApp, o segredo no caminho da URL é uma proteção mínima (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 
 ## Escrita no ERP
 
@@ -110,11 +110,14 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | Dados sensíveis mascarados | CPF e CNPJ no texto das mensagens, com dígito verificador para não esconder telefones (`mcp/mascara.py`, mesmas regras de `mask.ts`) | `test_mascara.py`, `test_ferramentas_mascaram_documentos` |
 | Entradas limitadas | Limites de linhas por ferramenta, no máximo 50 telefones por busca, datas e telefones validados; SQL sempre parametrizado | `test_data_invalida`, `test_busca_por_telefone_limites`, `test_telefone.py` |
 | Conteúdo de terceiros não é instrução | As instruções do servidor dizem ao Claude para tratar as mensagens como dado | Revisão |
+| Áudios só saem para o serviço escolhido | A ponte baixa as mensagens de voz só com `-audios N` e apaga as mais velhas que N dias; o MCP envia um áudio ao `WA_TRANSCRICAO_URL` só quando o Claude pede a transcrição, não guarda o texto e mascara a resposta | `audios_test.go`, `test_audios.py` |
 
 **Riscos próprios:**
 
 - **Armazenamento local.** A ponte guarda a sessão do aparelho vinculado (que dá acesso à conta) e as mensagens (até 24 meses com o `backup.sh`). O volume deve ter permissão restrita, backup cifrado ou em local confiável, e o MCP o monta só para leitura, com a pasta da sessão escondida.
 - **Termos de Serviço.** O uso de um aparelho conectado não oficial viola os Termos do WhatsApp e pode levar ao banimento do número.
+- **Transcrição.** O áudio vai para o serviço configurado em `WA_TRANSCRICAO_URL`. Prefira um serviço na mesma máquina (whisper.cpp); com um serviço de terceiros (OpenAI, Groq), a voz dos clientes sai do seu ambiente, o que precisa de base legal na LGPD.
+- **Modo local.** Em stdio, o MCP roda no computador e lê uma cópia local do banco; proteja essa pasta como o volume da VPS.
 - **Exposição.** O segredo do caminho chega ao contêiner; o log do servidor fica em `WARNING` para não gravá-lo, e o log de acesso do proxy deve ser desligado para essa rota. Restrinja a origem aos IPs da Anthropic.
 
 ## Revisões
@@ -126,3 +129,4 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | 2026-12-13 | Volta do conector `google-contatos` (o MCP oficial só busca) com a comparação ERP x Google e escrita opcional | Mesmos argumentos dos conectores Node na leitura; a escrita é tratada na seção [Google Contatos: escrita opcional](#google-contatos-escrita-opcional) |
 | 2026-12-13 | Importação do conector `whatsapp` (ponte Go + MCP Python) | Seção [WhatsApp](#whatsapp): argumentos cobertos por testes em Go e Python; riscos de armazenamento local e Termos de Serviço documentados |
 | 2026-12-13 | Escrita opcional no ERP (histórico de contrato e chamados de manutenção) | Seção [Escrita no ERP](#escrita-no-erp): desligada por padrão, rotas fixas, prévia assinada, auditoria; riscos próprios documentados |
+| 2026-12-14 | WhatsApp: modo local (stdio) e transcrição de áudios | Seção [WhatsApp](#whatsapp): download de áudios opcional com prazo, transcrição sob demanda sem armazenamento; riscos de transcrição externa e de cópia local documentados |

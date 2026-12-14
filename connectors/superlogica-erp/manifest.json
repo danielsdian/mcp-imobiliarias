@@ -23,6 +23,7 @@
         "${__dirname}/server/index.js"
       ],
       "env": {
+        "MCP_TRANSPORTE": "stdio",
         "SUPERLOGICA_APP_TOKEN": "${user_config.app_token}",
         "SUPERLOGICA_ACCESS_TOKEN": "${user_config.access_token}",
         "SUPERLOGICA_ESCRITA": "${user_config.escrita}",
