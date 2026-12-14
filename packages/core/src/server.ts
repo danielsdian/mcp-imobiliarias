@@ -13,7 +13,7 @@ import type { CommonConfig } from "./config.js";
 import { maskDocumentsInText, maskSensitive } from "./mask.js";
 import { READ_ONLY_ANNOTATIONS, type ToolDefinition } from "./tool.js";
 
-export const VERSION = "0.5.0";
+export const VERSION = "0.5.0"; // x-release-please-version
 
 /**
  * Remove campos vazios (null, undefined, "", [] e {}) de forma recursiva.
