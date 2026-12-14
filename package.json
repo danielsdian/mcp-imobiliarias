@@ -19,7 +19,11 @@
     "typecheck": "tsc -b && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
-    "google:auth": "node connectors/google-contatos/dist/auth.js"
+    "google:auth": "node connectors/google-contatos/dist/auth.js",
+    "check": "npm run typecheck && npm test && npm run lint:md",
+    "test:core": "vitest run packages/core",
+    "test:erp": "vitest run connectors/superlogica-erp",
+    "test:google": "vitest run connectors/google-contatos"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.5.0",

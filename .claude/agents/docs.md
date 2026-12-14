@@ -1,4 +1,5 @@
 ---
+model: haiku
 name: docs
 description: Especialista na documentação do repositório (README, docs/, CHANGELOG, guias de contribuição e segurança). Use para escrever ou revisar Markdown.
 tools: Read, Grep, Glob, Edit, Write, Bash

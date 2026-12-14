@@ -38,6 +38,9 @@ const SECRET_TOKENS = new Set(["senha", "password", "token", "secret", "apikey"]
 
 export const MASK = "[OCULTO]";
 
+/** Chaves que nunca são copiadas na travessia (proteção contra prototype pollution). */
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function stripAccents(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
@@ -164,6 +167,7 @@ export function maskSensitive(data: unknown, parentKind: SensitiveKind | null = 
   if (data !== null && typeof data === "object") {
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+      if (FORBIDDEN_KEYS.has(key)) continue;
       const kind = classifyField(key) ?? parentKind;
       if (value !== null && typeof value === "object") {
         out[key] = maskSensitive(value, kind);

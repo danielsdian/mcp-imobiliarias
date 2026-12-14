@@ -12,17 +12,25 @@
     "**/package-lock.json": true,
     "**/go.sum": true,
     "connectors/whatsapp/mcp/requirements*.txt": true,
-    "**/__pycache__": true
+    "**/__pycache__": true,
+    "**/dist/**": true
   },
   "files.watcherExclude": {
     "**/node_modules/**": true,
-    "**/dist/**": true
+    "**/dist/**": true,
+    "**/package-lock.json": true,
+    "**/go.sum": true,
+    "connectors/whatsapp/mcp/requirements*.txt": true
   },
   "typescript.tsdk": "node_modules/typescript/lib",
   "python.testing.pytestEnabled": true,
   "python.testing.cwd": "${workspaceFolder}/connectors/whatsapp/mcp",
-  "python.testing.pytestArgs": ["tests"],
-  "go.testFlags": ["-v"],
+  "python.testing.pytestArgs": [
+    "tests"
+  ],
+  "go.testFlags": [
+    "-v"
+  ],
   "yaml.schemas": {
     "https://json.schemastore.org/github-workflow.json": ".github/workflows/*.yml",
     "https://json.schemastore.org/dependabot-2.0.json": ".github/dependabot.yml",

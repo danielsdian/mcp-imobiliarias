@@ -13,23 +13,15 @@
  */
 
 import { createHash } from "node:crypto";
-import { appendFileSync } from "node:fs";
+import { AuditoriaEscrita, type Escritor, type EventoAuditoria, type RegistroBase } from "@mcp-imobiliarias/core/escrita.js";
 import { maskSensitive } from "@mcp-imobiliarias/core/mask.js";
 import type { CorpoEscrita } from "./cliente.js";
 
-export type EventoAuditoria = "previa" | "tentativa" | "sucesso" | "falha" | "recusada";
+export type { Escritor, EventoAuditoria };
 
-export interface RegistroAuditoria {
-  evento: EventoAuditoria;
-  ferramenta: string;
-  metodo: string;
-  rota: string;
-  /** Últimos caracteres do idPrevia, para ligar prévia, tentativa e resultado. */
-  previa?: string;
+export interface RegistroAuditoria extends RegistroBase {
   campos?: Record<string, unknown>;
   hashCorpo?: string;
-  statusHttp?: number;
-  motivo?: string;
 }
 
 /** Resume o corpo para o log: textos livres viram tamanho e hash; o resto passa pela máscara LGPD. */
@@ -51,22 +43,14 @@ function resumir(obj: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-export type Escritor = (linha: string) => void;
-
-export class Auditoria {
+export class Auditoria extends AuditoriaEscrita<RegistroAuditoria> {
   constructor(
-    private readonly operador: string,
-    private readonly arquivo?: string,
-    private readonly stderr: Escritor = (l) => process.stderr.write(`[auditoria] ${l}\n`),
-    private readonly anexar: (arquivo: string, linha: string) => void = (a, l) =>
-      appendFileSync(a, `${l}\n`, { encoding: "utf8", mode: 0o600 }),
-    private readonly agora: () => Date = () => new Date(),
-  ) {}
-
-  /** Registra o evento. Lança erro se o arquivo de auditoria não puder ser escrito. */
-  registrar(r: RegistroAuditoria): void {
-    const linha = JSON.stringify({ ts: this.agora().toISOString(), operador: this.operador, ...r });
-    this.stderr(linha);
-    if (this.arquivo) this.anexar(this.arquivo, linha);
+    operador: string,
+    arquivo?: string,
+    stderr?: Escritor,
+    anexar?: (arquivo: string, linha: string) => void,
+    agora?: () => Date,
+  ) {
+    super("superlogica-erp", operador, arquivo, stderr, anexar, agora);
   }
 }

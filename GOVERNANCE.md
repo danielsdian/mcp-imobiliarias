@@ -7,7 +7,7 @@ O mcp-imobiliarias é um projeto pequeno, com um único mantenedor. Este documen
 | Papel | Quem | Responsabilidades |
 | :---- | :---- | :---- |
 | **Mantenedor** | [@danielsdian](https://github.com/danielsdian) | Define a direção e o [roadmap](ROADMAP.md), revisa e faz o merge de todo PR (veja [`CODEOWNERS`](.github/CODEOWNERS)), faz a triagem de issues, trata relatos de segurança conforme a [SECURITY.md](SECURITY.md) e administra as configurações do repositório. |
-| **Contribuidores** | Qualquer pessoa que abra uma issue ou PR | Seguem o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md), e mantêm as verificações automáticas verdes. |
+| **Contribuidores** | Qualquer pessoa que abra uma issue ou PR | Seguem o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](.github/CODE_OF_CONDUCT.md), e mantêm as verificações automáticas verdes. |
 | **Assistentes de IA** | Claude Code, Copilot, Codex, Cursor, Gemini CLI | Trabalham sob direção humana e seguem o [`AGENTS.md`](AGENTS.md). As mudanças deles passam pelo mesmo PR, CI e revisão; nunca fazem merge sozinhos. |
 
 ## Decisões

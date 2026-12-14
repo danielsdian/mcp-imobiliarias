@@ -1,0 +1,257 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+/** Definição das ferramentas calcular_dre e calcular_fluxo_caixa (várias chamadas GET cada). */
+
+import { z } from "zod";
+import type { ToolDefinition } from "@mcp-imobiliarias/core/tool.js";
+import type { SuperlogicaClient } from "../client.js";
+import { type Agrupamento, DIA_MS, type Dia, diaDaApi, diaDaEntrada, diaParaApi, somarMeses, valorNumerico } from "./datas.js";
+import { type Coleta, type Registro, buscarCaixa, buscarPaginas, diaDoLancamento, ehLiquidado, ehTransferencia } from "./coleta.js";
+import { calcularFluxoCaixa } from "./fluxo.js";
+import { type LancamentoDre, apropriacoesDe, camposDe, carregarPlano, montarDre } from "./dre.js";
+
+const MAX_DIAS = 366;
+
+const data = (desc: string) =>
+  z
+    .string()
+    .regex(/^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/, "Use DD/MM/AAAA ou AAAA-MM-DD")
+    .describe(`${desc} Formato DD/MM/AAAA ou AAAA-MM-DD.`);
+
+function periodo(args: Registro): { inicio: Dia; fim: Dia } {
+  const inicio = diaDaEntrada(args.dataInicio as string);
+  const fim = diaDaEntrada(args.dataFim as string);
+  if (fim < inicio) throw new Error("dataFim é anterior a dataInicio.");
+  const dias = (Date.parse(fim) - Date.parse(inicio)) / DIA_MS + 1;
+  if (dias > MAX_DIAS) throw new Error(`Período de ${dias} dias: o máximo é ${MAX_DIAS}. Divida a consulta.`);
+  return { inicio, fim };
+}
+
+const PAGINAS = { itensPorPagina: 200, maxPaginas: 25 };
+
+async function lancamentosPorCompetencia(client: SuperlogicaClient, inicio: Dia, fim: Dia, coleta: Coleta) {
+  const lancamentos: Array<LancamentoDre & { origem: Registro }> = [];
+  let transferencias = 0;
+
+  // Receitas: cobranças emitidas com competência no período. A API filtra por vencimento, que costuma
+  // vir depois da competência, então a busca vai até dois meses após o fim e o filtro é feito aqui.
+  const vistasCobranca = new Set<string>();
+  for (const status of ["pendentes", "liquidadas"]) {
+    const itens = await buscarPaginas(
+      client,
+      "/cobranca",
+      { status, dtInicio: diaParaApi(inicio), dtFim: diaParaApi(somarMeses(fim, 2)), exibirComposicaoDosBoletos: 1 },
+      coleta,
+      { ...PAGINAS, itensPorPagina: 50, idCampo: "id_recebimento_recb" },
+    );
+    for (const item of itens) {
+      const id = String(item.id_recebimento_recb ?? "");
+      if (id !== "" && vistasCobranca.has(id)) continue;
+      vistasCobranca.add(id);
+      const dia = diaDaApi(item.dt_competencia_recb) ?? diaDaApi(item.dt_vencimento_recb);
+      if (!dia || dia < inicio || dia > fim) continue;
+      const valor = valorNumerico(item.vl_emitido_recb ?? item.vl_total_recb);
+      if (valor === 0) continue;
+      lancamentos.push({ valor, apropriacoes: apropriacoesDe(item, valor), origem: item });
+    }
+  }
+
+  // Despesas: contas a pagar com vencimento no período. /despesas filtra por flstatus (0 = todas) e
+  // ignora "status"; só pagina quando "pagina" vai na consulta, o que buscarPaginas sempre faz.
+  const vistasDespesa = new Set<string>();
+  {
+    const itens = await buscarPaginas(
+      client,
+      "/despesas",
+      { flstatus: 0, dtInicio: diaParaApi(inicio), dtFim: diaParaApi(fim), comApropriacoes: 1 },
+      coleta,
+      { ...PAGINAS, idCampo: "id_contabanco_mov" },
+    );
+    for (const item of itens) {
+      const id = String(item.id_contabanco_mov ?? "");
+      if (id !== "" && vistasDespesa.has(id)) continue;
+      vistasDespesa.add(id);
+      if (ehTransferencia(item)) {
+        transferencias++;
+        continue;
+      }
+      const dia = diaDaApi(item.dt_vencimento_mov);
+      if (dia && (dia < inicio || dia > fim)) continue;
+      const bruto = valorNumerico(item.vl_valor_mov);
+      // Conta a pagar é saída: garante o sinal negativo mesmo se a API mandar o valor positivo.
+      const valor = -Math.abs(bruto);
+      if (valor === 0) continue;
+      lancamentos.push({ valor, apropriacoes: apropriacoesDe(item, valor), origem: item });
+    }
+  }
+  return { lancamentos, transferencias };
+}
+
+async function lancamentosPorCaixa(
+  client: SuperlogicaClient,
+  inicio: Dia,
+  fim: Dia,
+  idConta: number | undefined,
+  coleta: Coleta,
+) {
+  const { lancamentos: brutos } = await buscarCaixa(client, inicio, fim, { idConta, comApropriacoes: 1 }, coleta);
+  const lancamentos: Array<LancamentoDre & { origem: Registro }> = [];
+  let transferencias = 0;
+  let naoLiquidados = 0;
+  for (const item of brutos) {
+    if (ehTransferencia(item)) {
+      transferencias++;
+      continue;
+    }
+    if (!ehLiquidado(item)) {
+      naoLiquidados++;
+      continue;
+    }
+    const dia = diaDoLancamento(item);
+    if (dia && (dia < inicio || dia > fim)) continue;
+    const valor = valorNumerico(item.vl_valor_mov);
+    if (valor === 0) continue;
+    lancamentos.push({ valor, apropriacoes: apropriacoesDe(item, valor), origem: item });
+  }
+  return { lancamentos, transferencias, naoLiquidados };
+}
+
+export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
+  return [
+    {
+      name: "calcular_dre",
+      title: "Calcular DRE do período",
+      description:
+        "Calcula o DRE (Demonstrativo de Receitas e Despesas) de um período, somando os lançamentos por conta do " +
+        "plano de contas, já que o relatório da Superlógica não sai pela API. Regime 'caixa' (padrão) usa o que " +
+        "foi liquidado no extrato do caixa; 'competencia' usa as cobranças emitidas (pela data de competência) e " +
+        "as contas a pagar (pelo vencimento). Devolve receitas e despesas por conta, totais, resultado e margem, " +
+        "e um diagnóstico de quantos lançamentos ficaram sem categoria. Atenção: o caixa da imobiliária inclui " +
+        "dinheiro de terceiros (aluguel recebido e repassado aos proprietários); veja as contas de repasse antes " +
+        "de tirar conclusões sobre o resultado. Período máximo: 366 dias.",
+      inputShape: {
+        dataInicio: data("Início do período."),
+        dataFim: data("Fim do período."),
+        regime: z
+          .enum(["caixa", "competencia"])
+          .optional()
+          .describe("caixa (padrão): pelo pagamento/recebimento. competencia: pela competência/vencimento."),
+        nivel: z
+          .number()
+          .int()
+          .min(1)
+          .max(6)
+          .optional()
+          .describe("Nível do plano de contas para agrupar (1 = grupos, como 1 e 2; padrão 2, como 2.1)."),
+        idPlano: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("ID do plano de contas (de listar_plano_de_contas). Padrão: o que mais casa com os lançamentos."),
+        idConta: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("Só no regime de caixa: ID da conta bancária (de listar_contas_bancarias)."),
+      },
+      run: async (args) => {
+        const { inicio, fim } = periodo(args);
+        const regime = (args.regime as "caixa" | "competencia" | undefined) ?? "caixa";
+        const nivel = (args.nivel as number | undefined) ?? 2;
+        const coleta: Coleta = { chamadas: 0, avisos: [] };
+
+        const fonte =
+          regime === "caixa"
+            ? await lancamentosPorCaixa(client, inicio, fim, args.idConta as number | undefined, coleta)
+            : await lancamentosPorCompetencia(client, inicio, fim, coleta);
+
+        const codigos = new Set<string>();
+        for (const l of fonte.lancamentos) for (const ap of l.apropriacoes) if (ap.codigo) codigos.add(ap.codigo);
+        const plano = await carregarPlano(client, args.idPlano as number | undefined, codigos, coleta);
+        const dre = montarDre(fonte.lancamentos, plano.contas, nivel);
+
+        const semCategoria = fonte.lancamentos.find((l) => l.apropriacoes.every((ap) => !ap.codigo));
+        const observacoes = [...coleta.avisos];
+        if (dre.contagem.lancamentos > 0 && dre.contagem.comCategoria === 0) {
+          observacoes.push(
+            "Nenhum lançamento veio com categoria do plano de contas: o DRE mostra só o total de entradas e saídas. " +
+              "Os nomes de campos em diagnostico.camposDeUmLancamentoSemCategoria ajudam a ajustar o conector.",
+          );
+        }
+        if (regime === "competencia") {
+          observacoes.push(
+            "Competência aproximada: receitas pelas cobranças emitidas (valor emitido, sem multa e juros) e despesas " +
+              "pelas contas a pagar com vencimento no período.",
+          );
+        }
+
+        return {
+          periodo: { inicio, fim },
+          regime,
+          plano: plano.id ? { id: plano.id, nome: plano.nome } : undefined,
+          nivel,
+          receitas: dre.receitas,
+          despesas: dre.despesas,
+          resultado: dre.resultado,
+          margem: dre.margem,
+          diagnostico: {
+            ...dre.contagem,
+            transferenciasIgnoradas: fonte.transferencias,
+            ...("naoLiquidados" in fonte ? { naoLiquidadosIgnorados: fonte.naoLiquidados } : {}),
+            chamadasAPI: coleta.chamadas,
+            ...(semCategoria && dre.contagem.semCategoria > 0
+              ? { camposDeUmLancamentoSemCategoria: camposDe(semCategoria.origem) }
+              : {}),
+          },
+          observacoes,
+        };
+      },
+    },
+    {
+      name: "calcular_fluxo_caixa",
+      title: "Fluxo de caixa do período",
+      description:
+        "Calcula o fluxo de caixa realizado de um período a partir do extrato do caixa: entradas, saídas, " +
+        "transferências entre contas e resultado líquido por mês, semana ou dia, com saldo inicial e saldo final " +
+        "de cada período, e o total por conta bancária. Lançamentos ainda não liquidados aparecem à parte " +
+        "(naoLiquidados). Use idConta para uma conta só. Período máximo: 366 dias.",
+      inputShape: {
+        dataInicio: data("Início do período."),
+        dataFim: data("Fim do período."),
+        agruparPor: z.enum(["mes", "semana", "dia"]).optional().describe("Agrupamento (padrão: mes). Semana começa na segunda."),
+        idConta: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("ID da conta bancária (de listar_contas_bancarias). Sem ele, todas as contas."),
+      },
+      run: async (args) => {
+        const { inicio, fim } = periodo(args);
+        const agrupamento = (args.agruparPor as Agrupamento | undefined) ?? "mes";
+        if (agrupamento === "dia" && (Date.parse(fim) - Date.parse(inicio)) / DIA_MS > 92) {
+          throw new Error("Agrupamento por dia vale para até 93 dias. Use semana ou mes para períodos maiores.");
+        }
+        const coleta: Coleta = { chamadas: 0, avisos: [] };
+        const { lancamentos, saldoInicial } = await buscarCaixa(
+          client,
+          inicio,
+          fim,
+          { idConta: args.idConta as number | undefined },
+          coleta,
+        );
+        const fluxo = calcularFluxoCaixa(lancamentos, { inicio, fim, agrupamento, saldoInicial });
+        const observacoes = [...coleta.avisos];
+        if (saldoInicial === undefined) {
+          observacoes.push("A API não trouxe o saldo anterior: os saldos finais não foram calculados.");
+        }
+        return { ...fluxo, chamadasAPI: coleta.chamadas, observacoes };
+      },
+    },
+  ];
+}
+
+/** Nomes das ferramentas deste arquivo (para os testes e a documentação). */
+export const RELATORIO_TOOL_NAMES = ["calcular_dre", "calcular_fluxo_caixa"] as const;

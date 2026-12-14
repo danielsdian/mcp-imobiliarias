@@ -1,4 +1,5 @@
 ---
+model: haiku
 name: infra
 description: Especialista em Docker, GitHub Actions, Dependabot e segurança da cadeia de suprimentos (Scorecard). Use para Dockerfiles, workflows, rulesets e configuração do Dependabot.
 tools: Read, Grep, Glob, Edit, Write, Bash

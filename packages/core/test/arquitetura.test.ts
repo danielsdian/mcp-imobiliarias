@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+/**
+ * Regras de arquitetura verificadas sobre os arquivos versionados (git ls-files):
+ * cabeçalhos de licença, isolamento entre pacotes, escrita só em escrita/, Dockerfiles,
+ * anti-vazamento de segredos e links relativos dos .md.
+ */
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+const arquivos = execFileSync("git", ["ls-files", "-z"], { cwd: RAIZ, maxBuffer: 64 * 1024 * 1024 })
+  .toString("utf8")
+  .split("\0")
+  .filter((f) => f && existsSync(join(RAIZ, f)));
+
+const ler = (f: string) => readFileSync(join(RAIZ, f), "utf8");
+const eTeste = (f: string) => /\.test\.[cm]?[jt]s$/.test(f) || /(^|\/)test_[^/]+\.py$/.test(f) || /_test\.go$/.test(f);
+
+describe("cabeçalho SPDX", () => {
+  const codigo = arquivos.filter((f) => /\.(ts|py|go|sh)$/.test(f));
+
+  it("há arquivos de código para verificar", () => {
+    expect(codigo.length).toBeGreaterThan(30);
+  });
+
+  it("todo .ts, .py, .go e .sh tem SPDX-License-Identifier: AGPL-3.0-only na linha 1 (ou na 2, depois de um shebang)", () => {
+    const sem = codigo.filter((f) => {
+      const linhas = ler(f).split("\n");
+      const primeira = linhas[0].startsWith("#!") ? linhas[1] : linhas[0];
+      return !/^(\/\/|#) SPDX-License-Identifier: AGPL-3\.0-only\s*$/.test(primeira ?? "");
+    });
+    expect(sem).toEqual([]);
+  });
+});
+
+describe("isolamento de imports", () => {
+  const importsDe = (prefixo: string) =>
+    arquivos
+      .filter((f) => f.startsWith(prefixo) && /\.ts$/.test(f))
+      .flatMap((f) =>
+        [...ler(f).matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((m) => ({ arquivo: f, alvo: m[1] })),
+      );
+
+  it("packages/core/src não importa nada de connectors/", () => {
+    const ruins = importsDe("packages/core/src/").filter(
+      (i) => /connectors\//.test(i.alvo) || /^@mcp-imobiliarias\/(?!core)/.test(i.alvo),
+    );
+    expect(ruins).toEqual([]);
+  });
+
+  it("google-contatos/src não importa superlogica-erp (e vice-versa)", () => {
+    const googleRuim = importsDe("connectors/google-contatos/src/").filter((i) => /superlogica-erp/.test(i.alvo));
+    const erpRuim = importsDe("connectors/superlogica-erp/src/").filter((i) => /google-contatos/.test(i.alvo));
+    expect([...googleRuim, ...erpRuim]).toEqual([]);
+  });
+
+  it("nenhum conector importa o código de outro conector por caminho relativo", () => {
+    const ruins = importsDe("connectors/").filter((i) => {
+      if (!i.alvo.startsWith(".")) return false;
+      const dono = i.arquivo.split("/")[1];
+      const destino = resolve(RAIZ, dirname(i.arquivo), i.alvo).replace(`${RAIZ}/`, "");
+      return destino.startsWith("connectors/") && destino.split("/")[1] !== dono;
+    });
+    expect(ruins).toEqual([]);
+  });
+});
+
+describe("escrita HTTP só em escrita/", () => {
+  const fontes = arquivos.filter((f) => /^(connectors\/[^/]+|packages\/core)\/src\/.*\.ts$/.test(f) && !eTeste(f));
+  const VERBO = /\bmethod\s*:\s*["'`](POST|PUT|PATCH|DELETE)["'`]/i;
+  /** Únicas chamadas fora de escrita/: troca de token OAuth do Google, em URL fixa. */
+  const OAUTH = ["connectors/google-contatos/src/client.ts", "connectors/google-contatos/src/auth.ts"];
+
+  it("nenhum método de escrita fora de escrita/, exceto a troca de token OAuth", () => {
+    const ruins = fontes.filter((f) => !f.includes("/escrita/") && !OAUTH.includes(f) && VERBO.test(ler(f)));
+    expect(ruins).toEqual([]);
+  });
+
+  it("as exceções de OAuth só falam com a URL fixa do Google", () => {
+    for (const f of OAUTH) {
+      const texto = ler(f);
+      expect(texto).toContain("https://oauth2.googleapis.com/token");
+      const urls = [...texto.matchAll(/fetch(?:Impl)?\(\s*([^,)]+)/g)].map((m) => m[1].trim());
+      for (const u of urls) expect(u).toMatch(/TOKEN_URL|"https:\/\/oauth2\.googleapis\.com\/token"/);
+    }
+  });
+
+  it("o núcleo não exporta outro caminho de requisição além de getJson", () => {
+    const http = ler("packages/core/src/http.ts");
+    expect(http).toContain('method: "GET"');
+    expect(http).toContain('redirect: "error"');
+    expect(VERBO.test(http)).toBe(false);
+  });
+});
+
+describe("hardening dos Dockerfiles", () => {
+  const DOCKERFILES = ["docker/node.Dockerfile", "connectors/whatsapp/bridge/Dockerfile", "connectors/whatsapp/mcp/Dockerfile"];
+  const instrucoes = (f: string) =>
+    ler(f)
+      .replace(/\\\n/g, " ")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#"));
+
+  it.each(DOCKERFILES)("%s: todo FROM de imagem externa fixado por @sha256", (f) => {
+    const estagios = new Set<string>();
+    for (const l of instrucoes(f)) {
+      const m = /^FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/i.exec(l);
+      if (!m) continue;
+      if (!estagios.has(m[1])) expect(m[1], `${f}: ${l}`).toMatch(/@sha256:[0-9a-f]{64}$/);
+      if (m[2]) estagios.add(m[2]);
+    }
+  });
+
+  it.each(DOCKERFILES)("%s: roda sem root", (f) => {
+    const linhas = instrucoes(f);
+    const users = linhas.filter((l) => /^USER\s/i.test(l)).map((l) => l.split(/\s+/)[1]);
+    const ultimoFrom = [...linhas].reverse().find((l) => /^FROM\s/i.test(l)) ?? "";
+    const imagemNonroot = /:nonroot(@|\s|$)/.test(ultimoFrom);
+    if (users.length > 0) {
+      expect(users[users.length - 1]).not.toMatch(/^(root|0)(:|$)/);
+    } else {
+      expect(imagemNonroot, `${f}: sem USER e a imagem final não é :nonroot`).toBe(true);
+    }
+  });
+
+  it.each(DOCKERFILES)("%s: sem credenciais em ENV/ARG", (f) => {
+    const ruins = instrucoes(f).filter(
+      (l) => /^(ENV|ARG)\s/i.test(l) && /(TOKEN|SECRET|PASSWORD|PASSWD|SENHA|API_?KEY|PRIVATE_?KEY|CREDENTIAL)/i.test(l),
+    );
+    expect(ruins).toEqual([]);
+  });
+});
+
+describe("anti-vazamento nos arquivos versionados", () => {
+  const BINARIOS = /\.(png|jpe?g|gif|ico|pdf|woff2?|zip|gz)$/i;
+  const GERADOS = /(^|\/)(package-lock\.json|go\.sum|requirements[^/]*\.txt)$/;
+  const analisaveis = arquivos.filter(
+    (f) => !eTeste(f) && f !== "test-utils/fixtures-seguranca.json" && !BINARIOS.test(f) && !GERADOS.test(f),
+  );
+
+  it("não versiona .env (exceto .env.example) nem bancos de dados", () => {
+    const ruins = arquivos.filter((f) => /(^|\/)\.env(\..+)?$/.test(f) && !f.endsWith(".env.example"));
+    const bancos = arquivos.filter((f) => /\.(db|sqlite3?)(-wal|-shm)?$/i.test(f));
+    expect([...ruins, ...bancos]).toEqual([]);
+  });
+
+  const PADROES: Array<[string, RegExp]> = [
+    ["chave privada", /-----BEGIN [A-Z ]*PRIVATE KEY/],
+    ["chave do Google", /AIza[0-9A-Za-z_-]{20,}/],
+    ["token OAuth do Google", /ya29\.[0-9A-Za-z_-]{20,}/],
+    ["token do GitHub", /gh[pousr]_[0-9A-Za-z]{20,}/],
+  ];
+  it.each(PADROES)("não há %s", (_nome, re) => {
+    expect(analisaveis.filter((f) => re.test(ler(f)))).toEqual([]);
+  });
+
+  it("não há IPs reais: só loopback, 0.0.0.0 e os blocos de documentação RFC 5737", () => {
+    const permitido = /^(127\.0\.0\.1|0\.0\.0\.0|192\.0\.2\.\d+|198\.51\.100\.\d+|203\.0\.113\.\d+)$/;
+    const achados: string[] = [];
+    for (const f of analisaveis) {
+      for (const m of ler(f).matchAll(/(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.]|\.\d)/g)) {
+        const partes = m[1].split(".").map(Number);
+        if (partes.some((p) => p > 255)) continue;
+        if (!permitido.test(m[1])) achados.push(`${f}: ${m[1]}`);
+      }
+    }
+    expect(achados).toEqual([]);
+  });
+});
+
+describe("links relativos nos .md", () => {
+  it("todo link local aponta para um arquivo ou pasta que existe", () => {
+    const quebrados: string[] = [];
+    for (const f of arquivos.filter((x) => x.endsWith(".md"))) {
+      const semCodigo = ler(f).replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+      for (const m of semCodigo.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
+        const alvo = m[1];
+        if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(alvo)) continue;
+        const caminho = decodeURI(alvo.split("#")[0].split("?")[0]);
+        if (!caminho || caminho.startsWith("/")) continue;
+        if (!existsSync(resolve(RAIZ, dirname(f), caminho))) quebrados.push(`${f} -> ${alvo}`);
+      }
+    }
+    expect(quebrados).toEqual([]);
+  });
+});
