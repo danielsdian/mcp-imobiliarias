@@ -173,7 +173,7 @@ As outras 41 recebem o corpo da API em `campos`, com os nomes da Superlógica (e
 
 - Não são ligadas por `SUPERLOGICA_ESCRITA=1`. Precisam aparecer pelo nome na lista, ou com `financeiro`, que liga todas elas, **e** de `SUPERLOGICA_ESCRITA_FINANCEIRA=1`. Sem as duas, o servidor não inicia.
 - Qualquer campo de valor (`VL_*` ou `VALOR`, inclusive em parcelas) acima de `SUPERLOGICA_ESCRITA_VALOR_MAXIMO` (padrão: R$ 5.000) é recusado antes da prévia.
-- A descrição da ferramenta começa com "ATENÇÃO: MEXE COM DINHEIRO", e a prévia traz um aviso para conferir valores, contas e datas.
+- A descrição da ferramenta começa com "DINHEIRO:", e a prévia traz um aviso para conferir valores, contas e datas.
 - São marcadas como destrutivas, para o Claude pedir aprovação.
 
 > **Não conferido com a API real:** 28 rotas do catálogo (além de `POST /contratos/historico`) não têm o corpo documentado na especificação. Antes de usar uma delas em produção, teste com um registro de homologação e confira os nomes dos campos com o suporte da Superlógica.

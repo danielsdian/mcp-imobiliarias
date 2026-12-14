@@ -40,15 +40,11 @@ const confirmacao = {
   confirmar: z
     .boolean()
     .optional()
-    .describe(
-      "Deixe vazio na primeira chamada: ela só mostra a prévia. Use true somente depois que o usuário aprovar a prévia de forma explícita.",
-    ),
-  idPrevia: z.string().max(80).optional().describe("O idPrevia devolvido pela prévia. Obrigatório com confirmar=true."),
+    .describe("Só após o 'sim' do usuário à prévia."),
+  idPrevia: z.string().max(80).optional().describe("Da prévia; exigido com confirmar."),
 };
 
-const PROXIMO_PASSO =
-  "Nada foi gravado. Mostre esta prévia ao usuário e pergunte se pode gravar. Só com um 'sim' explícito dele, " +
-  "chame a mesma ferramenta com os mesmos argumentos, confirmar=true e o idPrevia acima. Se ele pedir mudanças, gere uma nova prévia.";
+const PROXIMO_PASSO = "Nada gravado. Mostre ao usuário; com o 'sim' dele, repita com confirmar=true e idPrevia.";
 
 const ADITIVA: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
 /** Atualizar substitui valores existentes: destrutiva, mas repetir o mesmo PUT dá o mesmo resultado. */
@@ -137,9 +133,7 @@ const OPERACOES: OperacaoSpec[] = [
     name: "adicionar_historico_contrato",
     title: "Adicionar histórico ao contrato (escrita)",
     description:
-      "GRAVA no ERP uma anotação no histórico de um contrato (ex.: 'inquilino avisou que sai em março'). Não altera " +
-      "valores nem datas do contrato. Funciona em duas etapas: a primeira chamada só mostra a prévia; grava apenas " +
-      "com confirmar=true e o idPrevia, depois que o usuário aprovar. Não escreva no texto CPF, RG ou dados bancários.",
+      "Grava uma anotação no histórico do contrato. Sem CPF, RG ou dados bancários no texto.",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/contratos/historico",
@@ -154,9 +148,7 @@ const OPERACOES: OperacaoSpec[] = [
     name: "cadastrar_manutencao",
     title: "Cadastrar chamado de manutenção (escrita)",
     description:
-      "GRAVA no ERP um novo chamado de manutenção num contrato. Funciona em duas etapas: a primeira chamada só mostra " +
-      "a prévia; grava apenas com confirmar=true e o idPrevia, depois que o usuário aprovar. Os códigos de prioridade, " +
-      "situação, categoria e solicitante são os da Superlógica: veja os usados em listar_manutencoes com completo=true.",
+      "Abre um chamado de manutenção. Códigos: os de listar_manutencoes (completo=true).",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/manutencoes",
@@ -196,10 +188,7 @@ const OPERACOES: OperacaoSpec[] = [
     name: "atualizar_manutencao",
     title: "Atualizar chamado de manutenção (escrita)",
     description:
-      "GRAVA no ERP mudanças num chamado de manutenção existente: situação, prioridade, categoria, previsão ou " +
-      "descrição (substituir, ou acrescentar uma linha ao fim). Lê o chamado atual e envia todos os campos dele com só " +
-      "as mudanças pedidas, para nada ser apagado. A prévia mostra antes e depois. Grava apenas com confirmar=true e " +
-      "o idPrevia, depois que o usuário aprovar; se o chamado mudar no ERP entre a prévia e a confirmação, a gravação é recusada.",
+      "Altera situação, prioridade, categoria, previsão ou descrição de um chamado; mantém os demais campos.",
     annotations: SUBSTITUI,
     metodo: "PUT",
     rota: "/manutencoes",
@@ -252,16 +241,20 @@ const OPERACOES: OperacaoSpec[] = [
 const NOME_CAMPO = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const valorSimples = z.union([z.string().max(5000), z.number().finite(), z.boolean()]);
 const valorCampo = z.union([valorSimples, z.array(z.record(z.string().regex(NOME_CAMPO), valorSimples)).max(50)]);
+/**
+ * Validação completa de `campos`. Fica fora do esquema publicado: o esquema detalhado custaria
+ * cerca de 600 caracteres por ferramenta no contexto do modelo.
+ */
+const camposValidos = z
+  .record(z.string().regex(NOME_CAMPO, "Nome de campo inválido"), valorCampo)
+  .refine((c) => Object.keys(c).length >= 1 && Object.keys(c).length <= 80, "Informe de 1 a 80 campos.");
 
 function shapeCatalogo(op: OperacaoCatalogo): z.ZodRawShape {
   const ajuda = op.campos
-    ? `Campos aceitos (spec): ${op.campos.join(", ")}.${op.obrigatorios?.length ? ` Obrigatórios: ${op.obrigatorios.join(", ")}.` : ""}`
-    : "A especificação não documenta o corpo desta rota: use os nomes de campo da Superlógica (ex.: ID_LANCAMENTO_IMOD), como aparecem nas leituras.";
+    ? `Aceitos (*obrigatório): ${op.campos.map((c) => (op.obrigatorios?.includes(c) ? `${c}*` : c)).join(", ")}.`
+    : "Corpo não documentado: nomes da Superlógica (ex.: ID_LANCAMENTO_IMOD).";
   return {
-    campos: z
-      .record(z.string().regex(NOME_CAMPO, "Nome de campo inválido"), valorCampo)
-      .refine((c) => Object.keys(c).length >= 1 && Object.keys(c).length <= 80, "Informe de 1 a 80 campos.")
-      .describe(`Corpo enviado à API, campo a campo. Datas em DD/MM/AAAA ou AAAA-MM-DD (o conector converte). ${ajuda}`),
+    campos: z.record(z.string(), z.unknown()).describe(`Corpo da API. ${ajuda}`),
     ...confirmacao,
   };
 }
@@ -286,21 +279,21 @@ function normalizarCampos(campos: Record<string, unknown>): CorpoEscrita {
 
 function deCatalogo(op: OperacaoCatalogo): OperacaoSpec {
   const financeira = op.risco === "financeiro";
-  const aviso = financeira ? "ATENÇÃO: MEXE COM DINHEIRO OU DESFAZ LANÇAMENTOS. " : "";
-  const corpo = op.campos ? "" : " O corpo desta rota não está documentado na especificação: confira a prévia com cuidado.";
+  const aviso = financeira ? "DINHEIRO: " : "";
   return {
     name: op.name,
-    title: `${op.title} (escrita${financeira ? ", financeira" : ""})`,
+    title: `${op.title} (escrita)`,
     description:
-      `${aviso}GRAVA no ERP: ${op.resumo}. Rota fixa ${op.metodo} ${op.rota}.${corpo} Funciona em duas etapas: a primeira ` +
-      "chamada só mostra a prévia; grava apenas com confirmar=true e o idPrevia, depois que o usuário aprovar.",
+      `${aviso}${op.resumo.charAt(0).toUpperCase()}${op.resumo.slice(1)}.`,
     annotations: { readOnlyHint: false, destructiveHint: op.destrutiva, idempotentHint: op.idempotente },
     metodo: op.metodo,
     rota: op.rota,
     financeira,
     inputShape: shapeCatalogo(op),
     montar: async (a, ctx) => {
-      const campos = normalizarCampos(a.campos as Record<string, unknown>);
+      const validos = camposValidos.safeParse(a.campos);
+      if (!validos.success) throw new Error(`campos inválidos: ${validos.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`);
+      const campos = normalizarCampos(validos.data);
       if (op.campos) {
         const fora = Object.keys(campos).filter((k) => !op.campos!.includes(k));
         if (fora.length) throw new Error(`Campos não aceitos por ${op.metodo} ${op.rota}: ${fora.join(", ")}. Aceitos: ${op.campos.join(", ")}.`);
@@ -415,7 +408,7 @@ export function ferramentasEscrita(dep: DependenciasEscrita): ToolDefinition[] {
           operacao,
           ...(antes ? { valoresAtuais: antes } : {}),
           enviaria: corpo,
-          ...(op.financeira ? { atencao: "Operação financeira: confira valores, contas e datas com o usuário antes de confirmar." } : {}),
+          ...(op.financeira ? { atencao: "Financeira: confira valores, contas e datas." } : {}),
           idPrevia,
           expiraEm,
           proximoPasso: PROXIMO_PASSO,

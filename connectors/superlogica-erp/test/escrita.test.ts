@@ -484,7 +484,7 @@ describe("operações do catálogo", () => {
     const client = await connect(fetch, config({ SUPERLOGICA_ESCRITA: "liquidar_despesa_contrato,pagar_despesa_imovel_vago", ...FIN, SUPERLOGICA_ESCRITA_VALOR_MAXIMO: "1000" }), auditoria);
     const { tools } = await client.listTools();
     const t = tools.find((x) => x.name === "liquidar_despesa_contrato")!;
-    expect(t.description).toContain("MEXE COM DINHEIRO");
+    expect(t.description).toMatch(/^DINHEIRO: /);
     expect(t.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true, idempotentHint: false });
 
     const caro = await client.callTool({ name: "pagar_despesa_imovel_vago", arguments: { campos: { ID_LANCAMENTO_IMOD: 9, VL_PAGAMENTO: 1500 } } });
@@ -492,7 +492,7 @@ describe("operações do catálogo", () => {
 
     const args = { campos: { ID_LANCAMENTO_IMOD: 9130, DT_LIQUIDACAO_MOV: "14/12/2026", VL_PAGAMENTO: 170 } };
     const previa = json(await client.callTool({ name: "liquidar_despesa_contrato", arguments: args }));
-    expect(previa.atencao).toContain("financeira");
+    expect(previa.atencao).toContain("Financeira");
     expect(fetch).not.toHaveBeenCalled();
     await client.callTool({ name: "liquidar_despesa_contrato", arguments: { ...args, confirmar: true, idPrevia: previa.idPrevia } });
     const [url, init] = fetch.mock.calls[0];

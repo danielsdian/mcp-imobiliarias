@@ -25,6 +25,7 @@ Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita se
 - Operações com campos amigáveis ficam em `OPERACOES` (`escrita/ferramentas.ts`); as demais, em `CATALOGO` (`escrita/catalogo.ts`), com rota, método, risco e, quando a spec documenta, os campos aceitos e obrigatórios. `ROTAS_ESCRITA` e `OPERACOES_ESCRITA` derivam delas. Nada de `DELETE`.
 - Toda operação que mexa com dinheiro ou desfaça lançamento é `risco: "financeiro"`: exige `SUPERLOGICA_ESCRITA_FINANCEIRA=1`, passa pelo teto de valor e é destrutiva.
 - Toda ferramenta de escrita passa pelo fluxo prévia → `confirmar: true` + `idPrevia`, tem `annotations` corretas e audita cada etapa. Atualizações (`PUT`) leem o registro e enviam todos os campos, mudando só os pedidos.
+- **Economia de contexto:** só as operações ligadas são registradas. Descrições curtas (uma frase); o fluxo de prévia e confirmação e o formato das datas ficam uma vez só nas instruções do servidor (`server.ts`). A validação detalhada de `campos` fica no código, fora do esquema publicado.
 - Teste em `test/escrita.test.ts`: prévia sem envio, confirmação, recusa com argumentos trocados, corpo enviado e auditoria.
 
 ## Ferramentas
