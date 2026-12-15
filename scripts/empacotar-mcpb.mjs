@@ -43,21 +43,21 @@ const nucleoDoFonte = {
 function resolverUv() {
   if (process.env.UV_BIN) return process.env.UV_BIN;
   const bin = process.platform === "win32" ? "uv.exe" : "uv";
-  const candidatos =
-    process.platform === "win32"
-      ? [join(homedir(), ".local", "bin", bin), join(process.env.USERPROFILE ?? homedir(), ".cargo", "bin", bin)]
-      : [
-          join(homedir(), ".local", "bin", bin),
-          join(homedir(), ".cargo", "bin", bin),
-          "/home/runner/.local/bin/uv",
-          "/root/.local/bin/uv",
-          "/usr/local/bin/uv",
-          "/usr/bin/uv",
-          "/opt/homebrew/bin/uv",
-        ];
+  const sep = process.platform === "win32" ? ";" : ":";
+  const candidatos = [
+    join(homedir(), ".local", "bin", bin),
+    join(homedir(), ".cargo", "bin", bin),
+    "/usr/local/bin/uv",
+    "/usr/bin/uv",
+    "/opt/homebrew/bin/uv",
+    ...(process.env.PATH ?? "")
+      .split(sep)
+      .filter(Boolean)
+      .map((dir) => join(dir, bin)),
+  ];
   const encontrado = candidatos.find((c) => existsSync(c));
   if (!encontrado) {
-    throw new Error("Executável uv não encontrado nos diretórios padrão; instale o uv ou defina UV_BIN.");
+    throw new Error("Executável uv não encontrado; instale o uv, garanta que está no PATH ou defina UV_BIN.");
   }
   return encontrado;
 }
