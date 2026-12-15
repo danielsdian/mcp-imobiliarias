@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -91,7 +91,7 @@ jobs:
           cache: npm
       # O pacote do WhatsApp gera o uv.lock com o uv.
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # Empacota e sobe cada servidor empacotado (tools/list) com credenciais falsas.
       - run: npm run mcpb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -151,7 +151,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-      - run: pip install --require-hashes --no-deps -r requirements-dev.txt
+      - run: pip install --require-hashes --no-deps --only-binary ":all:" -r requirements-dev.txt
       - run: python -m pytest -q
 
   # Cobertura de instruções (mínimo 90%) e de ramos (mínimo 80%) somadas em TypeScript, Python e Go.
@@ -173,13 +173,13 @@ jobs:
         with:
           go-version-file: connectors/whatsapp/bridge/go.mod
           cache-dependency-path: connectors/whatsapp/bridge/go.sum
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: TypeScript (vitest, v8)
         run: npm run coverage
       - name: Python (coverage.py, com ramos)
         working-directory: connectors/whatsapp/mcp
         run: |
-          pip install --require-hashes --no-deps -r requirements-dev.txt
+          pip install --require-hashes --no-deps --only-binary :all: -r requirements-dev.txt
           python -m coverage run --branch --source=. --omit='tests/*' -m pytest -q
           python -m coverage json -o "$RUNNER_TEMP/python-coverage.json"
       - name: Go (instruções)
@@ -204,7 +204,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: "TypeScript e JavaScript (Biome: formatador e linter)"
         run: npm run lint
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -212,7 +212,7 @@ jobs:
           python-version: "3.15"
       - name: "Python (Ruff: linter e formatador)"
         run: |
-          pip install --require-hashes --no-deps -r connectors/whatsapp/mcp/requirements-lint.txt
+          pip install --require-hashes --no-deps --only-binary :all: -r connectors/whatsapp/mcp/requirements-lint.txt
           ruff check connectors
           ruff format --check connectors
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
