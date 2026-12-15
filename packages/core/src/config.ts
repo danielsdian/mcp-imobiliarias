@@ -45,7 +45,8 @@ export function loadCommonConfig(env: Env): CommonConfig {
 }
 
 export function httpsUrl(name: string, raw: string | undefined, fallback: string): string {
-  const url = (raw?.trim() || fallback).replace(/\/+$/, "");
+  let url = raw?.trim() || fallback;
+  while (url.endsWith("/")) url = url.slice(0, -1);
   let parsed: URL;
   try {
     parsed = new URL(url);
