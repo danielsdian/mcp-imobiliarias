@@ -30,7 +30,7 @@ export function jsonCanonico(valor: unknown): string {
     const obj = valor as Record<string, unknown>;
     const chaves = Object.keys(obj)
       .filter((k) => obj[k] !== undefined)
-      .sort();
+      .sort((a, b) => a.localeCompare(b, "en"));
     return `{${chaves.map((k) => `${JSON.stringify(k)}:${jsonCanonico(obj[k])}`).join(",")}}`;
   }
   return JSON.stringify(valor);
