@@ -80,6 +80,7 @@ def transcrever_audios(ids: list[str]) -> str:
     ou envia o áudio ao serviço configurado em WA_TRANSCRICAO_URL; não grava uma nova transcrição no banco.
 
     ids: IDs de áudio sem ou com #, obrigatórios e únicos por chamada.
+    """
     ids = list(dict.fromkeys(i.strip().lstrip("#") for i in ids if i and i.strip()))
     if not ids:
         return "Informe ao menos um id de áudio."
