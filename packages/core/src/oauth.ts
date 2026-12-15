@@ -70,7 +70,8 @@ export async function descobrirJwks(
   fetchImpl: FetchLike = defaultFetch,
   timeoutMs = 10_000,
 ): Promise<string> {
-  const base = emissor.replace(/\/+$/, "");
+  let base = emissor;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   const opts = { service: "O provedor OAuth", timeoutMs, fetchImpl };
   let ultimoErro: unknown;
   for (const caminho of ["/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"]) {
