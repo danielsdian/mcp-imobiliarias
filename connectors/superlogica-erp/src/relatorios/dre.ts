@@ -199,5 +199,5 @@ export async function carregarPlano(
 export function camposDe(item: Registro): string[] {
   return Object.entries(item)
     .map(([k, v]) => (v !== null && typeof v === "object" ? `${k}{}` : k))
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 }
