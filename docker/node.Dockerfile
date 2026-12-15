@@ -16,10 +16,10 @@ COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
 COPY packages/core/package.json packages/core/
 COPY connectors/superlogica-erp/package.json connectors/superlogica-erp/
 COPY connectors/google-contatos/package.json connectors/google-contatos/
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY packages/core packages/core
 COPY connectors/${CONNECTOR} connectors/${CONNECTOR}
-RUN npx tsc -b connectors/${CONNECTOR} \
+RUN ./node_modules/.bin/tsc -b connectors/${CONNECTOR} \
   && npm prune --omit=dev
 
 FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
