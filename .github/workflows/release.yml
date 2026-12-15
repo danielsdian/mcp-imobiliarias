@@ -119,7 +119,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run mcpb -- superlogica-erp
       - name: SBOM e SHA256SUMS
         run: |
@@ -161,7 +161,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run mcpb -- google-contatos
       - name: SBOM e SHA256SUMS
         run: |
@@ -208,7 +208,7 @@ jobs:
         with:
           go-version-file: connectors/whatsapp/bridge/go.mod
           cache-dependency-path: connectors/whatsapp/bridge/go.sum
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run mcpb -- whatsapp
       - name: Compilar a ponte
         working-directory: connectors/whatsapp/bridge
