@@ -45,13 +45,12 @@ function resolverUv() {
   const bin = process.platform === "win32" ? "uv.exe" : "uv";
   const candidatos =
     process.platform === "win32"
-      ? [
-          join(homedir(), ".local", "bin", bin),
-          join(process.env.USERPROFILE ?? homedir(), ".cargo", "bin", bin),
-        ]
+      ? [join(homedir(), ".local", "bin", bin), join(process.env.USERPROFILE ?? homedir(), ".cargo", "bin", bin)]
       : [
           join(homedir(), ".local", "bin", bin),
           join(homedir(), ".cargo", "bin", bin),
+          "/home/runner/.local/bin/uv",
+          "/root/.local/bin/uv",
           "/usr/local/bin/uv",
           "/usr/bin/uv",
           "/opt/homebrew/bin/uv",
