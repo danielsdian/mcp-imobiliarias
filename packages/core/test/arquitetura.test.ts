@@ -28,15 +28,15 @@ describe("cabeçalho SPDX", () => {
     expect(codigo.length).toBeGreaterThan(30);
   });
 
-// REUSE-IgnoreStart
+  // REUSE-IgnoreStart
   it("todo .ts, .py, .go e .sh tem SPDX-License-Identifier: AGPL-3.0-only na linha 1 (ou na 2, depois de um shebang)", () => {
-// REUSE-IgnoreEnd
+    // REUSE-IgnoreEnd
     const sem = codigo.filter((f) => {
       const linhas = ler(f).split("\n");
       const primeira = linhas[0].startsWith("#!") ? linhas[1] : linhas[0];
-// REUSE-IgnoreStart
+      // REUSE-IgnoreStart
       return !/^(\/\/|#) SPDX-License-Identifier: AGPL-3\.0-only\s*$/.test(primeira ?? "");
-// REUSE-IgnoreEnd
+      // REUSE-IgnoreEnd
     });
     expect(sem).toEqual([]);
   });
