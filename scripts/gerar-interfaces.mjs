@@ -68,7 +68,7 @@ function ferramentasWhatsapp() {
   const out = [];
   for (const f of readdirSync(pasta)
     .filter((x) => /^ferramentas_.*\.py$/.test(x))
-    .sort()) {
+    .sort((a, b) => a.localeCompare(b))) {
     for (const [, nome, args] of readFileSync(join(pasta, f), "utf8").matchAll(/^def ([a-z]\w*)\(([^)]*)\)/gm)) {
       const params = args
         .split(",")
