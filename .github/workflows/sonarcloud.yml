@@ -47,25 +47,25 @@ jobs:
 
       - name: Cobertura TypeScript (Vitest LCOV)
         run: |
-          mkdir -p coverage
-          npm ci
+          mkdir -p "$GITHUB_WORKSPACE/coverage"
+          npm ci --ignore-scripts
           npx vitest run --coverage --coverage.provider=v8 --coverage.include='packages/*/src/**' --coverage.include='connectors/*/src/**' --coverage.reporter=lcov --coverage.reporter=text-summary
 
       - name: Cobertura Python (coverage.py XML)
         working-directory: connectors/whatsapp/mcp
         run: |
-          pip install --require-hashes --no-deps -r requirements-dev.txt
+          pip install --require-hashes --no-deps --only-binary :all: -r requirements-dev.txt
           python -m coverage run --branch --source=. --omit='tests/*' -m pytest -q
-          python -m coverage xml -o ../../coverage/python.xml
+          python -m coverage xml -o "$GITHUB_WORKSPACE/coverage/python.xml"
 
       - name: Cobertura Go (coverprofile)
         working-directory: connectors/whatsapp/bridge
-        run: go test -coverprofile=../../coverage/go.out ./...
+        run: go test -coverprofile="$GITHUB_WORKSPACE/coverage/go.out" ./...
 
       - name: Conferir relatórios gerados
         run: |
-          ls -lh coverage/lcov.info coverage/python.xml coverage/go.out
-          test -s coverage/lcov.info && test -s coverage/python.xml && test -s coverage/go.out
+          ls -lh "$GITHUB_WORKSPACE/coverage/lcov.info" "$GITHUB_WORKSPACE/coverage/python.xml" "$GITHUB_WORKSPACE/coverage/go.out"
+          test -s "$GITHUB_WORKSPACE/coverage/lcov.info" && test -s "$GITHUB_WORKSPACE/coverage/python.xml" && test -s "$GITHUB_WORKSPACE/coverage/go.out"
 
       - name: Cache SonarQube packages
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
