@@ -159,6 +159,7 @@ def mensagens_recentes(horas: int = 24, limite: int = 200) -> str:
 
     horas: período, de 1 a 744; padrão 24.
     limite: máximo de mensagens, de 1 a 2000; padrão 200.
+    """
     horas = max(1, min(horas, 24 * 31))
     limite = max(1, min(limite, MAX_LINHAS))
     desde = int((datetime.now(TZ) - timedelta(hours=horas)).timestamp())
