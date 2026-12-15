@@ -136,7 +136,8 @@ const OPERACOES: OperacaoSpec[] = [
   {
     name: "adicionar_historico_contrato",
     title: "Adicionar histórico ao contrato (escrita)",
-    description: "Grava uma anotação no histórico do contrato. Sem CPF, RG ou dados bancários no texto.",
+    description:
+      "Adiciona uma anotação ao histórico de um contrato após prévia e confirmação humana. Use historico_contrato para revisar eventos existentes e não inclua CPF, RG ou dados bancários.",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/contratos/historico",
@@ -150,7 +151,8 @@ const OPERACOES: OperacaoSpec[] = [
   {
     name: "cadastrar_manutencao",
     title: "Cadastrar chamado de manutenção (escrita)",
-    description: "Abre um chamado de manutenção. Códigos: os de listar_manutencoes (completo=true).",
+    description:
+      "Abre um chamado de manutenção após prévia e confirmação humana. Use listar_manutencoes com completo=true para consultar códigos existentes e cadastrar apenas dados validados.",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/manutencoes",

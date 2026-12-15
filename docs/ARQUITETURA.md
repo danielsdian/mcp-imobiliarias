@@ -1,5 +1,7 @@
 # Arquitetura
 
+As decisões duráveis desta arquitetura estão registradas em [docs/adr/](adr/README.md).
+
 ## Visão geral
 
 O repositório é um **monorepo de conectores MCP** independentes (npm workspaces + TypeScript project references) com um núcleo compartilhado:
