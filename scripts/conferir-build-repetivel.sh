@@ -16,7 +16,7 @@ for n in a b; do
   mkdir -p "$tmp/$n/projeto-$n"
   git clone --quiet --no-hardlinks "$raiz" "$tmp/$n/projeto-$n"
   git -C "$tmp/$n/projeto-$n" checkout --quiet "$commit"
-  (cd "$tmp/$n/projeto-$n" && npm ci --silent && npm run mcpb --silent -- "$@" >/dev/null)
+  (cd "$tmp/$n/projeto-$n" && npm ci --ignore-scripts --silent && npm run mcpb --silent -- "$@" >/dev/null)
   (cd "$tmp/$n/projeto-$n/dist-mcpb" && sha256sum -- *.mcpb | sort -k2) > "$tmp/$n.sha256"
 done
 
