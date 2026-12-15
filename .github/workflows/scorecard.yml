@@ -9,13 +9,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions: read-all
+permissions:
+  contents: read
 
 jobs:
   analysis:
     name: Scorecard analysis
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       security-events: write # enviar o SARIF para o code scanning
       id-token: write # publicar o resultado para o selo do README
     steps:
