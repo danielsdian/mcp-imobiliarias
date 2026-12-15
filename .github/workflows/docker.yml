@@ -83,6 +83,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -130,12 +131,30 @@ jobs:
           build-args: CONNECTOR=${{ matrix.connector }}
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ github.event_name == 'pull_request' && format('{0}:pr-{1}', env.IMAGE, github.sha) || steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.connector }}
           cache-to: type=gha,mode=max,scope=${{ matrix.connector }}
           provenance: true
           sbom: true
+
+      - name: Varredura Trivy (CRÍTICO e ALTO)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ github.event_name == 'pull_request' && format('{0}:pr-{1}', env.IMAGE, github.sha) || format('{0}@{1}', env.IMAGE, steps.build.outputs.digest) }}
+          format: sarif
+          output: trivy-${{ matrix.connector }}.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Publicar resultados Trivy no code scanning
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: trivy-${{ matrix.connector }}.sarif
+          category: trivy-${{ matrix.connector }}
 
       # Atestado Sigstore da proveniência, pelo digest da imagem (índice multi-arquitetura) e
       # gravado no próprio registro. Confira com `gh attestation verify oci://...` (README).

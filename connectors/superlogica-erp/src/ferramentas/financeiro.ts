@@ -78,7 +78,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_inadimplencia",
     title: "Listar inadimplência",
-    description: "Devedores em atraso com as cobranças vencidas (valor, multa, juros, link da segunda via).",
+    description:
+      "Lista devedores com cobranças vencidas e inclui valor, multa, juros e link da segunda via. Prefira listar_clientes_por_situacao quando quiser comparar posições numa data ou listar_cobrancas_financeiro para cobranças detalhadas.",
     api: "financeiro",
     path: "/inadimplencia",
     inputShape: {
@@ -94,7 +95,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "consultar_extrato_caixa",
     title: "Consultar extrato do caixa",
-    description: "Lançamentos do caixa num período, paginados no conector (total, totalDePaginas, itens).",
+    description:
+      "Consulta lançamentos do caixa em um período e retorna itens, total e páginas calculadas pelo conector. Use consultar_saldo_caixa para o saldo atual e listar_contas_a_pagar para despesas específicas.",
     api: "financeiro",
     path: "/caixa",
     inputShape: {
@@ -116,7 +118,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "consultar_saldo_caixa",
     title: "Consultar saldo do caixa",
-    description: "Saldo atual do caixa, de uma conta ou geral.",
+    description:
+      "Consulta o saldo atual do caixa geral ou de uma conta específica. Use listar_contas_bancarias para obter o ID e consultar_extrato_caixa para movimentos do período.",
     api: "financeiro",
     path: "/caixa/saldo",
     inputShape: {
@@ -127,7 +130,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_contas_bancarias",
     title: "Listar contas bancárias",
-    description: "Contas bancárias e de caixa do financeiro, com IDs.",
+    description:
+      "Lista contas bancárias e contas de caixa do financeiro e seus IDs. Use os IDs em consultar_saldo_caixa e consultar_extrato_caixa; para categorias, use listar_plano_de_contas.",
     api: "financeiro",
     path: "/contabancos",
     inputShape: {},
@@ -197,7 +201,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
   {
     name: "listar_centros_custo",
     title: "Listar centros de custo",
-    description: "Centros de custo do financeiro.",
+    description:
+      "Lista os centros de custo configurados no financeiro. Use o ID ou a busca para localizar uma categoria e listar_plano_de_contas para contas contábeis.",
     api: "financeiro",
     path: "/centrocustos",
     inputShape: {
@@ -243,7 +248,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_receitas_avulsas",
     title: "Listar receitas avulsas (composições)",
     description:
-      "Receitas eventuais de clientes (composições), como taxas e serviços. apenasForaDeCobranca mostra as que ainda não entraram em cobrança.",
+      "Lista receitas eventuais de clientes, como taxas e serviços, e suas composições. Use apenasForaDeCobranca para pendências ainda não cobadas e listar_cobrancas_financeiro para cobranças já geradas.",
     api: "financeiro",
     path: "/composicao",
     inputShape: {

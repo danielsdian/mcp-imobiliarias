@@ -11,7 +11,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,10 +36,10 @@ async function listar(server) {
 
 async function ferramentasNode() {
   const base = { MCP_TIMEOUT_MS: "1000" };
-  const erp = await import(join(RAIZ, "connectors/superlogica-erp/dist/config.js"));
-  const erpServer = await import(join(RAIZ, "connectors/superlogica-erp/dist/server.js"));
-  const google = await import(join(RAIZ, "connectors/google-contatos/dist/config.js"));
-  const googleServer = await import(join(RAIZ, "connectors/google-contatos/dist/server.js"));
+  const erp = await import(pathToFileURL(join(RAIZ, "connectors/superlogica-erp/dist/config.js")).href);
+  const erpServer = await import(pathToFileURL(join(RAIZ, "connectors/superlogica-erp/dist/server.js")).href);
+  const google = await import(pathToFileURL(join(RAIZ, "connectors/google-contatos/dist/config.js")).href);
+  const googleServer = await import(pathToFileURL(join(RAIZ, "connectors/google-contatos/dist/server.js")).href);
   const erpCfg = erp.loadErpConfig({
     ...base,
     SUPERLOGICA_APP_TOKEN: "x",

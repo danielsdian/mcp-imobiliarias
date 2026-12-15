@@ -17,7 +17,9 @@ O projeto é distribuído sob a [GNU AGPL-3.0](LICENSE) e o mantenedor pode ofer
 - **Isenções (as duas únicas):** (1) PR cujo **autor** é o `dependabot[bot]`: nenhuma pessoa assina esses commits e o mantenedor aprova o merge; a isenção vale pelo autor do PR, nunca pelo e-mail do commit, que qualquer um pode forjar. (2) PR de release do release-please, **só** se a branch `release-please--*` for deste repositório (PR de fork não herda a isenção): o conteúdo é só versão e changelog gerados. Os commits de merge também são ignorados.
 - **Assistentes de IA:** um `Signed-off-by` em nome de uma IA é recusado. O mantenedor (Daniel) autorizou, em 14/12/2026, que agentes de IA assinem em nome dele os commits que fazem neste repositório, e pode revogar a autorização quando quiser. A lista de quem autorizou está em `.github/dco-autorizados.txt` (lida da base do PR, nunca do próprio PR) e a autorização só vale em PR de branch deste repositório: um PR de fork nunca herda a assinatura. Contribuidores externos assinam com a própria identidade, sempre.
 - **CLA para contribuições relevantes:** como o sign-off não autoriza relicenciar o código, contribuições além de correções pequenas podem exigir a assinatura de um acordo de licença de contribuidor (CLA), que permite ao mantenedor incluir o código também nas versões com licença comercial. O mantenedor avisa no PR quando for o caso.
+<!-- REUSE-IgnoreStart -->
 - Arquivos de código começam com `// SPDX-License-Identifier: AGPL-3.0-only`. Mantenha esse cabeçalho em arquivos novos.
+<!-- REUSE-IgnoreEnd -->
 
 ## Ambiente de desenvolvimento
 
@@ -60,7 +62,9 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | Python (WhatsApp) | Tipado, PEP 8, testes com `pytest` |
 | Go (ponte) | `gofmt`, `go vet` limpo |
 | Segurança | Leitura só por GET, escrita só em `escrita/` (prévia, confirmação, auditoria), rotas fixas, zod com limites ([`AGENTS.md`](AGENTS.md#2-regras-invioláveis)) |
+<!-- REUSE-IgnoreStart -->
 | Arquivos | Código novo começa com `SPDX-License-Identifier: AGPL-3.0-only`; Markdown passa no `npm run lint:md` |
+<!-- REUSE-IgnoreEnd -->
 | Idioma | Textos ao usuário e descrições de ferramentas em português; issues e PRs em português ou inglês |
 
 O estilo é conferido no CI (job `estilo`) e bloqueia o merge: [Biome](https://biomejs.dev) (`biome.json`) em TypeScript e JavaScript, [Ruff](https://docs.astral.sh/ruff/) (`ruff.toml`) em Python e `gofmt` mais `go vet` em Go. Para corrigir localmente, rode `npm run format` (precisa do `ruff` e do Go instalados); para só conferir o TypeScript, `npm run lint`.

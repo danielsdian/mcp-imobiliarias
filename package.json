@@ -25,6 +25,7 @@
     "mcpb": "node scripts/empacotar-mcpb.mjs",
     "google:auth": "node connectors/google-contatos/dist/auth.js",
     "check": "npm run typecheck && npm run lint && npm test && npm run lint:md && node scripts/gerar-interfaces.mjs --conferir",
+    "test:mutation": "stryker run",
     "test:core": "vitest run packages/core",
     "test:erp": "vitest run connectors/superlogica-erp",
     "test:google": "vitest run connectors/google-contatos",
@@ -33,11 +34,19 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@modelcontextprotocol/client": "^2.5.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/typescript-checker": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": ">=8.0.2",
+    "glob": ">=14.0.6",
+    "minimatch": ">=11.0.8"
   }
 }

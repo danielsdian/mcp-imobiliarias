@@ -96,7 +96,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "historico_contrato",
     title: "Histórico de um contrato",
-    description: "Histórico de eventos de um contrato (reajustes, observações, alterações).",
+    description:
+      "Consulta os eventos históricos de um contrato, como reajustes, observações e alterações. Use listar_contratos para localizar o ID e diferencie desta ferramenta para obter o registro atual.",
     path: "/contratos/historico",
     inputShape: { id: id("ID do contrato.") },
   },
@@ -125,7 +126,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_cidades_bairros",
     title: "Listar cidades ou bairros",
-    description: "Cidades ou bairros que têm imóveis cadastrados.",
+    description:
+      "Lista cidades ou bairros que possuem imóveis cadastrados. Use cidades para montar filtros geográficos e listar_imoveis para obter os imóveis correspondentes.",
     path: "/imoveis/cidades",
     pathFor: (a) => (a.tipo === "bairros" ? "/imoveis/bairros" : "/imoveis/cidades"),
     inputShape: { tipo: z.enum(["cidades", "bairros"]).describe("O que listar.") },
@@ -134,7 +136,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_encargos_imovel",
     title: "Listar encargos de um imóvel",
-    description: "Encargos configurados num imóvel (IPTU, condomínio, seguros etc.).",
+    description:
+      "Lista os encargos configurados em um imóvel, como IPTU, condomínio e seguros. Use listar_lancamentos_iptu para lançamentos históricos e detalhar o imóvel separado desta ferramenta.",
     path: "/imoveis/encargos",
     inputShape: { idImovel: id("ID do imóvel.") },
     toQuery: (a) => ({ id_imovel_imo: a.idImovel as number }),
@@ -142,7 +145,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_lancamentos_iptu",
     title: "Listar lançamentos de IPTU",
-    description: "Lançamentos de IPTU da imobiliária.",
+    description:
+      "Lista lançamentos de IPTU da imobiliária em formato paginado. Use listar_encargos_imovel para ver a configuração do imóvel e esta ferramenta para transações ou lançamentos existentes.",
     path: "/imoveis/lancamentosiptu",
     inputShape: { ...pagination },
   },
@@ -181,7 +185,8 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
   {
     name: "listar_vistorias",
     title: "Listar vistorias",
-    description: "Vistorias de entrada, saída ou periódicas, por imóvel ou contrato.",
+    description:
+      "Lista vistorias de entrada, saída ou periódicas por imóvel ou contrato, com filtros combináveis e paginação. Use detalhar_vistoria para histórico ou modelo de uma vistoria já localizada.",
     path: "/vistorias",
     inputShape: {
       id: id("ID da vistoria.").optional(),

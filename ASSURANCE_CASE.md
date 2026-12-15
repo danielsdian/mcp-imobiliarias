@@ -36,17 +36,43 @@ Detalhes dos componentes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md); interfac
 
 ## Fronteiras de confiança
 
-```text
-Claude (não confiável: pode ser induzido por conteúdo de terceiros)
-   │  argumentos validados por zod
-   ▼
-Servidor MCP (confiável)  ──  variáveis de ambiente (tokens)
-   │  GET em rotas fixas
-   ▼
-APIs do ERP e do Google (confiáveis quanto à autenticação; conteúdo das respostas não confiável)
+```mermaid
+flowchart LR
+  C["Cliente/LLM Claude"]
+  O["Provedor OAuth/JWKS"]
+  M["Conectores MCP"]
+  E["APIs ERP e Google"]
+  W["Ponte WhatsApp"]
+  DB[("SQLite local")]
+  C -->|"1 argumentos Zod; stdio ou HTTPS"| M
+  C -. "2 autenticação Bearer/OIDC" .-> O
+  M -->|"GET em rotas fixas"| E
+  W -->|"Grava mensagens"| DB
+  M <-->|"Somente leitura; volume :ro"| DB
+  M -->|"Mascaramento LGPD"| C
 ```
 
 Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca como instrução ou rota.
+
+### Fluxo de escrita em duas etapas
+
+```mermaid
+sequenceDiagram
+  participant L as Claude
+  participant M as Conector MCP
+  participant U as Usuário
+  participant A as API externa
+  L->>M: Solicita prévia
+  M->>M: Valida entrada e cria token HMAC-SHA256 de uso único
+  M-->>L: Prévia sem efeito + idPrevia
+  L->>U: Mostra exatamente o que será alterado
+  U-->>L: Aprovação humana explícita
+  L->>M: confirmar=true + idPrevia
+  M->>M: Recalcula, valida validade e consumo único
+  M->>A: Executa método e rota fixos
+  M->>M: Registra IDs, códigos e hash na auditoria
+  M-->>L: Resultado mascarado
+```
 
 ## Argumentos de segurança
 
@@ -86,6 +112,34 @@ Tudo o que vem do modelo e das respostas das APIs é tratado como dado, nunca co
 | A08 Integridade | Actions por SHA, SBOM e atestado Sigstore nas releases, DCO |
 | A09 Registro e monitoramento | Auditoria da escrita; logs sem conteúdo nem segredos |
 | A10 SSRF / API7 | Hosts definidos por configuração; nenhuma ferramenta recebe URL |
+
+## Conformidade SLSA Build Level 3
+
+Os workflows [release.yml](.github/workflows/release.yml) e [docker.yml](.github/workflows/docker.yml) produzem proveniência autenticada com Sigstore. O build usa runners GitHub efêmeros, checkout sem persistência de credenciais e Actions fixadas por SHA completo. Artefatos `.mcpb`, SBOM, arquivos de hash e imagens Docker são publicados para o mesmo digest ou identificação da revisão que gerou o atestado.
+
+Cada bundle de proveniência é emitido no formato `.intoto.jsonl` ou ligado ao digest da imagem pelo registro. Os artefatos não são mutáveis após a publicação da release; podem ser conferidos com:
+
+```bash
+gh attestation verify superlogica-erp-<versão>.mcpb \
+  --repo danielsdian/mcp-imobiliarias \
+  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
+```
+
+O nível SLSA 3 exige isolamento de construção e proveniência não adulterável; estas propriedades dependem da execução íntegra dos workflows, das regras de branch e da revisão humana da publicação.
+
+## Matriz Privacy by Design (LGPD)
+
+| Princípio | Mecânismo no código | Evidência de teste |
+| :---- | :---- | :---- |
+| Minimização | Projetos e campos principais; lista de contatos limitada; resposta mascarada e cortada | Testes de ferramentas, comparação e limites de resposta |
+| Finalidade limitada | Rotas fixas; operações separadas de leitura e escrita; WhatsApp sem envio | Testes de cliente, arquitetura e ausência de chamadas de envio |
+| Mascaramento antes do modelo | `packages/core/src/mask.ts`; `connectors/whatsapp/mcp/mascara.py` | `packages/core/test/mask.test.ts`; testes Python de máscara |
+| Retenção zero | Sem cache/banco/log de respostas; escrita audita só IDs, códigos e hashes | Testes de arquitetura e auditoria |
+| Limitação de acesso | OAuth 2.1/PKCE, lista de usuários, credenciais por ambiente ou cofre | Testes OAuth e configuração |
+
+## Cadeia de suprimentos
+
+O núcleo Node mantém como dependências de produção somente `@modelcontextprotocol/server`, `zod` e `jose`, declarados em [packages/core/package.json](packages/core/package.json). Lockfiles são versionados e conferidos pelo CI; GitHub Actions são fixadas por SHA; o Dependabot atualiza npm, Actions, Docker, Go e Python. A política [socket.yml](socket.yml) ignora apenas `dist`, `dist-mcpb`, `.venv` e `coverage`, concentrando a análise no código de dependência real.
 
 ## Riscos conhecidos
 
