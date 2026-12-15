@@ -14,7 +14,8 @@ on:
     - cron: "17 6 * * 2" # terças, 06:17 UTC
   workflow_dispatch:
 
-permissions: read-all
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
