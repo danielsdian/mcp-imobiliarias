@@ -4,7 +4,7 @@
 
 import { crc32, deflateRawSync } from "node:zlib";
 
-const DATA_DOS = (0 << 11) | (0 << 5) | 0; // 00:00:00
+const DATA_DOS = 0; // 00:00:00
 const DIA_DOS = ((2026 - 1980) << 9) | (1 << 5) | 1; // 01/01/2026
 
 /** @param {Record<string, Buffer>} arquivos caminho no zip → conteúdo */
