@@ -24,7 +24,7 @@ export const NAO_GEOGRAFICO = /^0[3589]00/;
 /** Separa um campo com vários números ("(19) 3333-0000 / (19) 99999-0000", um por linha). */
 export function separarTelefones(texto: string): string[] {
   return texto
-    .split(/\s*(?:\r?\n|[,;/|]|\be\b|\bou\b)\s*/i)
+    .split(/[\r\n,;/|]|\b(?:e|ou)\b/i)
     .map((t) => t.trim())
     .filter((t) => t.replace(/\D/g, "").length >= 8);
 }
