@@ -55,7 +55,9 @@ npm run check && npm run build   # typecheck, testes e markdown; por conector: n
 
 - Conventional Commits no título do PR, com o conector no escopo (`feat(erp):`, `fix(whatsapp):`, `docs:`, `ci:`, `deps:`). Merge por squash: o título vira o commit que o release-please lê.
 - Um assunto por PR, com o modelo de PR. Agentes nunca fazem merge.
+<!-- REUSE-IgnoreStart -->
 - Sign-off DCO em todo commit. **Autorização permanente (Daniel, mantenedor, 14/12/2026; ele pode revogá-la a qualquer momento):** agentes de IA assinam o DCO em nome dele, e todo commit de agente termina com `Signed-off-by: Daniel Sterzeck Dian <danielsdian@users.noreply.github.com>`, junto de `Co-Authored-By` e `Claude-Session` no mesmo parágrafo (`git commit -s` só serve se `user.email` for o dele; senão escreva a linha). Só vale para commits de agente em PR de branch deste repositório e para quem estiver em `.github/dco-autorizados.txt`; sem autorização ali, agente não assina. Assinatura em nome da própria IA é recusada. O CI confere o PR e o commit de squash na main (`scripts/conferir-dco.sh`); ao mergear, mantenha a linha na mensagem do squash. Arquivo novo `.ts`, `.py`, `.go` ou `.sh` começa com `SPDX-License-Identifier: AGPL-3.0-only`.
+<!-- REUSE-IgnoreEnd -->
 - Versões e changelogs são do release-please: não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json`, versões em `package.json` nem `version.txt`. O release-please só vê a pasta de cada pacote: mudança em `packages/core/` gera release do núcleo (`core-vX.Y.Z`) e, pelo plugin `node-workspace`, versão de correção do `superlogica-erp` e do `google-contatos`; `docker/` sozinho não gera release.
 - Arquivos gerados (não edite nem leia inteiros): `package-lock.json`, `go.sum`, `connectors/whatsapp/mcp/requirements*.txt` (de `uv pip compile` a partir dos `.in`).
 
