@@ -37,12 +37,11 @@ on:
         type: string
         required: true
 
+# Só leitura no nível do workflow; o job image declara o que precisa. Quando chamado pelo
+# release.yml, cada job que usa este workflow precisa conceder pelo menos as permissões do
+# job image (inclusive security-events: write), senão a execução nem começa (startup_failure).
 permissions:
   contents: read
-  security-events: write
-  packages: write
-  id-token: write
-  attestations: write
 
 concurrency:
   group: docker-${{ github.ref }}-${{ inputs.alvo || 'todos' }}

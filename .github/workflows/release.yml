@@ -65,6 +65,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      security-events: write # o job image do docker.yml publica o SARIF do Trivy
     uses: ./.github/workflows/docker.yml
     with:
       alvo: superlogica-erp
@@ -80,6 +81,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      security-events: write # o job image do docker.yml publica o SARIF do Trivy
     uses: ./.github/workflows/docker.yml
     with:
       alvo: google-contatos
@@ -95,6 +97,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      security-events: write # o job image do docker.yml publica o SARIF do Trivy
     uses: ./.github/workflows/docker.yml
     with:
       alvo: whatsapp
