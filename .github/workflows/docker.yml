@@ -154,7 +154,7 @@ jobs:
           ignore-unfixed: true
 
       - name: Publicar resultados Trivy no code scanning
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-${{ matrix.connector }}.sarif
