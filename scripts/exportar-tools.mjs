@@ -5,8 +5,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { GoogleClient } from "../connectors/google-contatos/dist/google.js";
-import { googleTools } from "../connectors/google-contatos/dist/tools.js";
+import { GoogleContactsClient } from "../connectors/google-contatos/dist/client.js";
+import { GoogleContactsWriter } from "../connectors/google-contatos/dist/escrita/contatos.js";
+import { googleContactsTools } from "../connectors/google-contatos/dist/tools.js";
 import { SuperlogicaClient } from "../connectors/superlogica-erp/dist/client.js";
 import { loadErpConfig } from "../connectors/superlogica-erp/dist/config.js";
 import { SuperlogicaEscritaClient } from "../connectors/superlogica-erp/dist/escrita/cliente.js";
@@ -68,14 +69,15 @@ function exportarErp(incluirEscrita) {
 }
 
 function exportarGoogle(incluirEscrita) {
-  const client = new GoogleClient({
+  const client = new GoogleContactsClient({
     clientId: "exportacao-tdqs",
     clientSecret: "exportacao-tdqs",
     refreshToken: "exportacao-tdqs",
     timeoutMs: 10_000,
   });
+  const escrita = incluirEscrita ? new GoogleContactsWriter(client, 10_000) : undefined;
 
-  return googleTools(client, incluirEscrita ? { auditoria: undefined } : undefined).map(serializarTool);
+  return googleContactsTools(client, escrita).map(serializarTool);
 }
 
 function resolverBinarioUv() {
@@ -106,7 +108,7 @@ function construirAmbienteWhatsapp(incluirEscrita) {
     ...(process.env.USERPROFILE ? { USERPROFILE: process.env.USERPROFILE } : {}),
     ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
     ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
-    WA_MCP_TOKEN: "exportacao-tdqs",
+    WA_MCP_TOKEN: "exportacao-tdqs-".repeat(3),
     ...(incluirEscrita ? { WA_TRANSCRICAO_URL: "http://localhost:8080/v1/audio/transcriptions" } : {}),
   };
 }
@@ -114,8 +116,7 @@ function construirAmbienteWhatsapp(incluirEscrita) {
 function exportarWhatsapp(incluirEscrita) {
   const py = [
     "import asyncio, json",
-    "from servidor import criar_servidor",
-    "mcp = criar_servidor(':memory:')",
+    "from server import mcp",
     "tools = asyncio.run(mcp.list_tools())",
     "print(json.dumps([t.model_dump(by_alias=True, exclude_none=True) for t in tools], ensure_ascii=False))",
   ].join("; ");
