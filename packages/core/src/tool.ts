@@ -24,6 +24,7 @@ export interface ToolDefinition {
   title: string;
   description: string;
   inputShape: z.ZodRawShape;
+  outputShape?: z.ZodRawShape;
   annotations?: ToolAnnotations;
   run: (args: Record<string, unknown>) => Promise<unknown>;
 }

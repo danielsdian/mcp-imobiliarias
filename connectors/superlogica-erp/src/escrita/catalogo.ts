@@ -319,7 +319,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "cadastrar_contrato",
       title: "Cadastrar contrato",
-      resumo: "cadastra um contrato de locação (aluguel, taxas, vencimento, inquilinos)",
+      resumo:
+        "cadastra um contrato de locação (aluguel, taxas, vencimento, inquilinos); obtenha ID_IMOVEL_IMO em listar_imoveis e inquilinos em listar_pessoas",
       metodo: "POST",
       rota: "/contratos",
       campos: CONTRATO.filter((c) => c !== "ID_CONTRATO_CON"),
@@ -332,7 +333,7 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
       name: "atualizar_contrato",
       title: "Atualizar contrato",
       resumo:
-        "altera um contrato (aluguel, taxas, datas, inquilinos); lê o contrato e envia todos os campos, mudando só os pedidos",
+        "altera um contrato (lê em listar_contratos e envia todos os campos, mudando só os pedidos; para reajuste, use reajustar_contrato)",
       metodo: "PUT",
       rota: "/contratos",
       campos: CONTRATO,
@@ -346,7 +347,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_historico_contrato",
       title: "Atualizar histórico do contrato",
-      resumo: "edita uma anotação existente do histórico do contrato",
+      resumo:
+        "edita anotação existente do histórico do contrato (para criar nova, use adicionar_historico_contrato); consulte em historico_contrato",
       metodo: "PUT",
       rota: "/contratos/historico",
     },
@@ -356,14 +358,16 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   dinheiro({
     name: "reajustar_contrato",
     title: "Aplicar reajuste no contrato",
-    resumo: "aplica o reajuste do aluguel de um contrato",
+    resumo:
+      "aplica o reajuste do aluguel de um contrato (para adiar sem aplicar, use adiar_reajuste_contrato); consulte em listar_contratos",
     metodo: "POST",
     rota: "/contratos/reajustar",
   }),
   dinheiro({
     name: "adiar_reajuste_contrato",
     title: "Adiar reajuste do contrato",
-    resumo: "adia o próximo reajuste do aluguel de um contrato",
+    resumo:
+      "adia o próximo reajuste do aluguel de um contrato (para aplicar agora, use reajustar_contrato); consulte em listar_contratos",
     metodo: "POST",
     rota: "/contratos/adiarreajuste",
   }),
@@ -371,7 +375,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   padrao({
     name: "cadastrar_imovel",
     title: "Cadastrar imóvel",
-    resumo: "cadastra um imóvel com endereço e proprietários",
+    resumo:
+      "cadastra um imóvel com endereço e proprietários (para editar existente, use atualizar_imovel); obtenha proprietários em listar_pessoas",
     metodo: "POST",
     rota: "/imoveis",
     campos: IMOVEL.filter((c) => c !== "ID_IMOVEL_IMO"),
@@ -381,7 +386,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_imovel",
       title: "Atualizar imóvel",
-      resumo: "altera o cadastro de um imóvel; lê o imóvel e envia todos os campos, mudando só os pedidos",
+      resumo:
+        "altera o cadastro de um imóvel (para ativar/inativar, use inativar_imovel ou reativar_imovel); lê em listar_imoveis e envia todos os campos",
       metodo: "PUT",
       rota: "/imoveis",
       campos: IMOVEL,
@@ -395,7 +401,7 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "inativar_imovel",
       title: "Inativar imóvel",
-      resumo: "inativa um imóvel (desfaz com reativar_imovel)",
+      resumo: "inativa um imóvel ativo (reversível com reativar_imovel); consulte o ID do imóvel em listar_imoveis",
       metodo: "POST",
       rota: "/imoveis/invalidar",
     },
@@ -406,7 +412,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "reativar_imovel",
       title: "Reativar imóvel",
-      resumo: "reativa um imóvel inativado",
+      resumo:
+        "reativa um imóvel previamente inativado (inversa de inativar_imovel); consulte o ID do imóvel em listar_imoveis",
       metodo: "POST",
       rota: "/imoveis/reativar",
     },
@@ -418,7 +425,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "cadastrar_encargo_imovel",
       title: "Cadastrar encargo no imóvel",
-      resumo: "cadastra um encargo (IPTU, condomínio etc.) num imóvel",
+      resumo:
+        "cadastra encargo (IPTU, condomínio etc.) num imóvel (para lançar parcelas, use lancar_encargo_imovel); consulte em listar_encargos_imovel",
       metodo: "POST",
       rota: "/imoveis/encargos",
       campos: ENCARGO.filter((c) => c !== "ID_CONTRATO_CON"),
@@ -430,7 +438,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_encargo_imovel",
       title: "Atualizar encargo do imóvel",
-      resumo: "altera um encargo do imóvel; envie todos os campos do encargo, porque a API substitui o cadastro",
+      resumo:
+        "altera um encargo do imóvel (consulte antes em listar_encargos_imovel); envie todos os campos, pois a API substitui o cadastro",
       metodo: "PUT",
       rota: "/imoveis/encargos",
       campos: ENCARGO,
@@ -443,7 +452,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "lancar_encargo_imovel",
       title: "Lançar encargo (parcelas)",
-      resumo: "lança as parcelas de um encargo (ex.: IPTU do ano)",
+      resumo:
+        "lança as parcelas de um encargo no financeiro (ex.: IPTU do ano; para cadastrar o encargo base, use cadastrar_encargo_imovel)",
       metodo: "POST",
       rota: "/imoveis/putlancamentoencargo",
       campos: LANCAMENTO_ENCARGO,
@@ -461,7 +471,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   dinheiro({
     name: "invalidar_lancamento_encargo",
     title: "Invalidar lançamento de encargo",
-    resumo: "invalida um lançamento de encargo",
+    resumo:
+      "invalida (cancela) um lançamento de encargo já gerado (ex.: parcelas de IPTU); consulte os lançamentos em listar_lancamentos_iptu",
     metodo: "POST",
     rota: "/imoveis/invalidarlancamentoencargo",
   }),
@@ -470,7 +481,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_historico_manutencao",
       title: "Atualizar histórico da manutenção",
-      resumo: "registra ou edita o histórico de andamento de um chamado de manutenção",
+      resumo:
+        "registra ou edita o histórico de um chamado (para alterar status ou descrição, use atualizar_manutencao); consulte em detalhar_manutencao",
       metodo: "PUT",
       rota: "/manutencoes/historico",
     },
@@ -481,7 +493,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "vincular_fornecedor_manutencao",
       title: "Vincular fornecedor à manutenção",
-      resumo: "vincula um fornecedor a um chamado de manutenção",
+      resumo:
+        "vincula fornecedor (de listar_fornecedores) a chamado de manutenção (de listar_manutencoes); pode substituir vínculo anterior",
       metodo: "PUT",
       rota: "/manutencoes/fornecedores",
     },
@@ -492,7 +505,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_orcamento_manutencao",
       title: "Atualizar orçamento da manutenção",
-      resumo: "registra ou altera o orçamento (valores) de uma manutenção",
+      resumo:
+        "registra ou altera orçamento de manutenção (para aprovar, use aprovar_manutencao); consulte orçamentos em detalhar_manutencao",
       metodo: "PUT",
       rota: "/manutencoes/orcamentos",
     },
@@ -502,14 +516,16 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   dinheiro({
     name: "aprovar_manutencao",
     title: "Aprovar manutenção",
-    resumo: "aprova uma manutenção (e o orçamento dela)",
+    resumo:
+      "aprova o orçamento e libera a execução da manutenção (não edita valores — para alterar orçamento, use atualizar_orcamento_manutencao; após aprovar, lance o custo no financeiro com lancar_despesas_manutencao); consulte o chamado em detalhar_manutencao",
     metodo: "POST",
     rota: "/manutencoes/aprovarmanutencao",
   }),
   dinheiro({
     name: "lancar_despesas_manutencao",
     title: "Lançar despesa da manutenção",
-    resumo: "lança no financeiro a despesa de uma manutenção",
+    resumo:
+      "lança no financeiro a despesa de manutenção aprovada (para despesa avulsa de contrato, use cadastrar_despesa_contrato); veja listar_manutencoes",
     metodo: "POST",
     rota: "/manutencoes/lancardespesas",
   }),
@@ -517,7 +533,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   padrao({
     name: "cadastrar_vistoria",
     title: "Cadastrar vistoria",
-    resumo: "agenda ou registra uma vistoria de entrada, saída ou periódica",
+    resumo:
+      "agenda ou registra vistoria de entrada, saída ou periódica (para modelo reutilizável, use criar_modelo_vistoria); obtenha ID_IMOVEL_IMO em listar_imoveis",
     metodo: "POST",
     rota: "/vistorias",
     campos: VISTORIA_POST,
@@ -528,7 +545,7 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
       name: "atualizar_vistoria",
       title: "Atualizar vistoria",
       resumo:
-        "altera data, status, vistoriador ou observação de uma vistoria; lê a vistoria e envia todos os campos, mudando só os pedidos",
+        "altera data, status, vistoriador ou observação de vistoria (para itens, use atualizar_item_vistoria); lê em listar_vistorias e envia todos os campos",
       metodo: "PUT",
       rota: "/vistorias",
       campos: VISTORIA_PUT,
@@ -541,7 +558,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   padrao({
     name: "adicionar_item_vistoria",
     title: "Adicionar item à vistoria",
-    resumo: "adiciona um item (cômodo, objeto) a uma vistoria",
+    resumo:
+      "adiciona item (cômodo, objeto) a uma vistoria existente (para editar item já cadastrado, use atualizar_item_vistoria); veja listar_vistorias",
     metodo: "POST",
     rota: "/vistorias/item",
   }),
@@ -549,7 +567,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_item_vistoria",
       title: "Atualizar item da vistoria",
-      resumo: "altera um item de uma vistoria",
+      resumo:
+        "altera item existente de uma vistoria (para adicionar novo item, use adicionar_item_vistoria); consulte itens em detalhar_vistoria",
       metodo: "PUT",
       rota: "/vistorias/item",
     },
@@ -559,7 +578,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   padrao({
     name: "criar_modelo_vistoria",
     title: "Criar modelo de vistoria",
-    resumo: "cria um modelo de vistoria",
+    resumo:
+      "cria modelo reutilizável de vistoria (não agenda vistoria; para agendar, use cadastrar_vistoria); veja modelos em detalhar_vistoria",
     metodo: "POST",
     rota: "/vistorias/modelos",
   }),
@@ -567,7 +587,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_modelo_vistoria",
       title: "Atualizar modelo de vistoria",
-      resumo: "altera um modelo de vistoria",
+      resumo:
+        "altera modelo existente de vistoria (para vistoria agendada, use atualizar_vistoria); consulte o ID do modelo em detalhar_vistoria",
       metodo: "PUT",
       rota: "/vistorias/modelos",
     },
@@ -577,7 +598,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   padrao({
     name: "gerar_laudo_vistoria",
     title: "Gerar laudo da vistoria",
-    resumo: "gera o laudo de uma vistoria no ERP",
+    resumo:
+      "gera o laudo final de vistoria concluída no ERP (para consultar vistorias e modelos, use listar_vistorias ou detalhar_vistoria)",
     metodo: "POST",
     rota: "/vistorias/gerarlaudo",
   }),
@@ -585,7 +607,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_historico_vistoria",
       title: "Atualizar histórico da vistoria",
-      resumo: "registra ou edita o histórico de uma vistoria",
+      resumo:
+        "registra ou edita evento no histórico de uma vistoria existente (para alterar data, status ou vistoriador, use atualizar_vistoria); consulte eventos e IDs antes em detalhar_vistoria",
       metodo: "PUT",
       rota: "/vistorias/historico",
     },
@@ -597,7 +620,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "cadastrar_despesa_contrato",
       title: "Cadastrar despesa de contrato",
-      resumo: "lança uma despesa num contrato (valor, parcelas, débito e crédito)",
+      resumo:
+        "lança despesa em contrato ocupado (para imóvel desocupado, use cadastrar_despesa_imovel_vago); consulte contratos em listar_contratos",
       metodo: "POST",
       rota: "/despesas",
       campos: DESPESA_CONTRATO_POST,
@@ -609,7 +633,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_despesa_contrato",
       title: "Atualizar despesa de contrato",
-      resumo: "altera um lançamento de despesa de contrato; envie todos os campos, porque a API substitui o lançamento",
+      resumo:
+        "altera lançamento inteiro de despesa de contrato (para editar só uma parcela, use atualizar_parcela_despesa); substitui o lançamento",
       metodo: "PUT",
       rota: "/despesas",
       campos: DESPESA_CONTRATO_PUT,
@@ -621,21 +646,24 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   dinheiro({
     name: "invalidar_despesa_contrato",
     title: "Invalidar despesa de contrato",
-    resumo: "invalida (cancela) uma despesa de contrato",
+    resumo:
+      "invalida (cancela) despesa de contrato não liquidada (se já paga, use estornar_despesa_contrato); consulte em listar_despesas_contrato",
     metodo: "POST",
     rota: "/despesas/invalidar",
   }),
   dinheiro({
     name: "liquidar_despesa_contrato",
     title: "Liquidar despesa de contrato",
-    resumo: "dá baixa (paga) numa despesa de contrato",
+    resumo:
+      "dá baixa (paga) em despesa inteira de contrato (para pagar uma parcela, use liquidar_parcela_despesa); consulte em listar_despesas_contrato",
     metodo: "POST",
     rota: "/despesas/liquidar",
   }),
   dinheiro({
     name: "estornar_despesa_contrato",
     title: "Estornar despesa de contrato",
-    resumo: "estorna a liquidação de uma despesa de contrato",
+    resumo:
+      "estorna liquidação de despesa de contrato já paga (para cancelar despesa aberta, use invalidar_despesa_contrato); veja listar_despesas_contrato",
     metodo: "POST",
     rota: "/despesas/estornar",
   }),
@@ -643,7 +671,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_parcela_despesa",
       title: "Atualizar parcela de despesa",
-      resumo: "altera uma parcela de um lançamento de despesa",
+      resumo:
+        "altera valor, vencimento ou dados de parcela específica de despesa (para editar o lançamento inteiro, use atualizar_despesa_contrato)",
       metodo: "PUT",
       rota: "/despesas/putdespesa",
     },
@@ -654,7 +683,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "lancar_despesa_adicional",
       title: "Lançar despesa adicional no contrato",
-      resumo: "lança uma despesa adicional num contrato",
+      resumo:
+        "lança despesa adicional avulsa num contrato (para despesa principal de aluguel, use lancar_despesa_principal); consulte em listar_contratos",
       metodo: "POST",
       rota: "/despesas/postdespesa",
     },
@@ -663,7 +693,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   dinheiro({
     name: "liquidar_parcela_despesa",
     title: "Liquidar despesa específica",
-    resumo: "dá baixa (paga) numa parcela específica de despesa",
+    resumo:
+      "dá baixa (paga) em parcela específica de despesa (para liquidar despesa inteira, use liquidar_despesa_contrato); veja listar_despesas_contrato",
     metodo: "POST",
     rota: "/despesas/liquidardespesa",
   }),
@@ -671,7 +702,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "lancar_despesa_principal",
       title: "Lançar despesa principal",
-      resumo: "lança a despesa principal (aluguel) de um contrato",
+      resumo:
+        "lança a despesa principal (aluguel) de um contrato (para despesas extras, use lancar_despesa_adicional); consulte em listar_contratos",
       metodo: "POST",
       rota: "/despesas/lancardespesaprincipal",
     },
@@ -680,7 +712,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   dinheiro({
     name: "converter_despesas_recorrentes",
     title: "Converter despesas recorrentes",
-    resumo: "converte despesas recorrentes virtuais em lançamentos reais",
+    resumo:
+      "converte despesas recorrentes virtuais em lançamentos reais no financeiro (consulte despesas existentes em listar_despesas_contrato)",
     metodo: "POST",
     rota: "/despesas/converterrecorrentes",
   }),
@@ -689,7 +722,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "cadastrar_despesa_imovel_vago",
       title: "Cadastrar despesa de imóvel vago",
-      resumo: "lança uma despesa num imóvel desocupado",
+      resumo:
+        "lança despesa em imóvel desocupado (para imóvel com contrato ativo, use cadastrar_despesa_contrato); consulte imóveis em listar_imoveis",
       metodo: "POST",
       rota: "/imoveisdespesa",
       campos: DESPESA_VAGO_POST,
@@ -701,7 +735,8 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
     {
       name: "atualizar_despesa_imovel_vago",
       title: "Atualizar despesa de imóvel vago",
-      resumo: "altera uma despesa de imóvel desocupado; envie todos os campos, porque a API substitui o lançamento",
+      resumo:
+        "altera despesa de imóvel desocupado (consulte antes em listar_despesas_imoveis_vagos); envie todos os campos, pois substitui o lançamento",
       metodo: "PUT",
       rota: "/imoveisdespesa",
       campos: DESPESA_VAGO_PUT,
@@ -713,21 +748,24 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
   dinheiro({
     name: "invalidar_despesa_imovel_vago",
     title: "Invalidar despesa de imóvel vago",
-    resumo: "invalida (cancela) uma despesa de imóvel desocupado",
+    resumo:
+      "invalida (cancela) despesa de imóvel desocupado (para registrar pagamento, use pagar_despesa_imovel_vago); veja listar_despesas_imoveis_vagos",
     metodo: "POST",
     rota: "/imoveisdespesa/invalidar",
   }),
   dinheiro({
     name: "pagar_despesa_imovel_vago",
     title: "Pagar despesa de imóvel vago",
-    resumo: "liquida (paga) uma despesa de imóvel desocupado",
+    resumo:
+      "liquida (paga) despesa de imóvel desocupado (para cancelar sem pagar, use invalidar_despesa_imovel_vago); veja listar_despesas_imoveis_vagos",
     metodo: "POST",
     rota: "/imoveisdespesa/pagar",
   }),
   dinheiro({
     name: "remover_split_despesa_imovel_vago",
     title: "Remover split de despesa de imóvel vago",
-    resumo: "remove a divisão (split) de uma despesa de imóvel desocupado",
+    resumo:
+      "remove apenas a divisão (split) de rateio de despesa de imóvel desocupado sem cancelar o lançamento (para cancelar a despesa inteira, use invalidar_despesa_imovel_vago; para editar valores, use atualizar_despesa_imovel_vago); consulte o ID em listar_despesas_imoveis_vagos",
     metodo: "POST",
     rota: "/imoveisdespesa/removersplit",
   }),

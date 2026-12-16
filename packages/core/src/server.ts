@@ -52,9 +52,13 @@ function listaDe(value: unknown): { lista: unknown[]; montar: (parte: unknown[])
   return undefined;
 }
 
-export function formatResult(data: unknown, config: Pick<CommonConfig, "maskSensitive" | "maxResponseChars">): string {
+export function sanitizeResult(data: unknown, config: Pick<CommonConfig, "maskSensitive">): unknown {
   const slim = compact(data);
-  const safe = config.maskSensitive ? maskSensitive(slim) : slim;
+  return config.maskSensitive ? maskSensitive(slim) : slim;
+}
+
+export function formatResult(data: unknown, config: Pick<CommonConfig, "maskSensitive" | "maxResponseChars">): string {
+  const safe = sanitizeResult(data, config);
   // JSON sem indentação: a indentação ocupava cerca de um terço da resposta.
   const text = JSON.stringify(safe);
   if (text.length <= config.maxResponseChars) return text;
@@ -98,14 +102,16 @@ export function enxugarEsquema(value: unknown): unknown {
 interface FerramentaListada {
   title?: string;
   inputSchema?: unknown;
+  outputSchema?: unknown;
   annotations?: Record<string, unknown>;
   execution?: { taskSupport?: string };
   [k: string]: unknown;
 }
 
 export function enxugarFerramenta(tool: FerramentaListada): FerramentaListada {
-  const { execution, annotations, inputSchema, ...resto } = tool;
+  const { execution, annotations, inputSchema, outputSchema, ...resto } = tool;
   const out: FerramentaListada = { ...resto, inputSchema: enxugarEsquema(inputSchema) };
+  if (outputSchema !== undefined) out.outputSchema = enxugarEsquema(outputSchema);
   if (annotations) {
     const { title, ...dicas } = annotations;
     out.annotations = title === undefined || title === tool.title ? dicas : annotations;
@@ -125,11 +131,21 @@ function enxugarListagem(server: McpServer): void {
   });
 }
 
+function toStructuredContent(safe: unknown): Record<string, unknown> {
+  if (Array.isArray(safe)) return { itens: safe };
+  if (safe !== null && typeof safe === "object") return safe as Record<string, unknown>;
+  return { resultado: safe };
+}
+
 export function makeHandler(tool: ToolDefinition, config: CommonConfig) {
   return async (args: Record<string, unknown>): Promise<CallToolResult> => {
     try {
       const data = await tool.run(args ?? {});
-      return { content: [{ type: "text", text: formatResult(data, config) }] };
+      const safe = sanitizeResult(data, config);
+      const text = formatResult(data, config);
+      return tool.outputShape
+        ? { content: [{ type: "text", text }], structuredContent: toStructuredContent(safe) }
+        : { content: [{ type: "text", text }] };
     } catch (err) {
       const message = (err as Error).message ?? String(err);
       return {
@@ -156,6 +172,7 @@ export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServ
         title: tool.title,
         description: tool.description,
         inputSchema: z.object(tool.inputShape),
+        ...(tool.outputShape ? { outputSchema: z.object(tool.outputShape) } : {}),
         // Sem annotations, somente leitura; as de escrita (ERP e Google Contatos) declaram as suas.
         annotations: {
           ...(tool.annotations ?? READ_ONLY_ANNOTATIONS),

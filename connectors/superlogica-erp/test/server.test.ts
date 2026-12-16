@@ -49,8 +49,8 @@ describe("servidor MCP", () => {
       exclusiveMinimum: 0,
       description: "ID do contrato.",
     });
-    // O orçamento da listagem: falha se alguém engordar as descrições sem perceber.
-    expect(json.length).toBeLessThan(30_000);
+    // O orçamento da listagem (incluindo outputSchema): falha se alguém engordar as descrições sem perceber.
+    expect(json.length).toBeLessThan(36_000);
   });
 
   it("listar_contratos traduz argumentos para os parâmetros da API e mascara a resposta", async () => {

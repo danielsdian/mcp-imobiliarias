@@ -46,6 +46,7 @@ const confirmacao = {
 };
 
 const PROXIMO_PASSO = "Nada gravado. Mostre ao usuário; com o 'sim' dele, repita com confirmar=true e idPrevia.";
+const SUFIXO_ESCRITA = " Sem confirmar gera prévia; grave só com confirmar=true e idPrevia após 'sim' do usuário.";
 
 const ADITIVA: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
 /** Atualizar substitui valores existentes: destrutiva, mas repetir o mesmo PUT dá o mesmo resultado. */
@@ -137,7 +138,7 @@ const OPERACOES: OperacaoSpec[] = [
     name: "adicionar_historico_contrato",
     title: "Adicionar histórico ao contrato (escrita)",
     description:
-      "Adiciona uma anotação ao histórico de um contrato após prévia e confirmação humana. Use historico_contrato para revisar eventos existentes e não inclua CPF, RG ou dados bancários.",
+      "Adiciona nova anotação ao histórico de um contrato (para editar existente, use atualizar_historico_contrato; consulte antes em historico_contrato) sem incluir CPF, RG ou dados bancários. Sem confirmar gera prévia; grave só com confirmar=true e idPrevia após 'sim' do usuário.",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/contratos/historico",
@@ -152,7 +153,7 @@ const OPERACOES: OperacaoSpec[] = [
     name: "cadastrar_manutencao",
     title: "Cadastrar chamado de manutenção (escrita)",
     description:
-      "Abre um chamado de manutenção após prévia e confirmação humana. Use listar_manutencoes com completo=true para consultar códigos existentes e cadastrar apenas dados validados.",
+      "Abre um chamado de manutenção com dados validados (consulte códigos existentes em listar_manutencoes com completo=true; para editar chamado aberto, use atualizar_manutencao). Sem confirmar gera prévia; grave só com confirmar=true e idPrevia após 'sim' do usuário.",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/manutencoes",
@@ -195,7 +196,7 @@ const OPERACOES: OperacaoSpec[] = [
     name: "atualizar_manutencao",
     title: "Atualizar chamado de manutenção (escrita)",
     description:
-      "Altera situação, prioridade, categoria, previsão ou descrição de um chamado; mantém os demais campos.",
+      "Altera situação, prioridade, categoria, previsão ou descrição de um chamado mantendo os demais campos (obtenha idManutencao em listar_manutencoes; para abrir novo chamado, use cadastrar_manutencao). Sem confirmar gera prévia; grave só com confirmar=true e idPrevia após 'sim' do usuário.",
     annotations: SUBSTITUI,
     metodo: "PUT",
     rota: "/manutencoes",
@@ -301,10 +302,11 @@ function normalizarCampos(campos: Record<string, unknown>): CorpoEscrita {
 function deCatalogo(op: OperacaoCatalogo): OperacaoSpec {
   const financeira = op.risco === "financeiro";
   const aviso = financeira ? "DINHEIRO: " : "";
+  const notaCampos = op.campos ? "" : " Chaves da Superlógica (ex.: ID_LANCAMENTO_IMOD).";
   return {
     name: op.name,
     title: `${op.title} (escrita)`,
-    description: `${aviso}${op.resumo.charAt(0).toUpperCase()}${op.resumo.slice(1)}.`,
+    description: `${aviso}${op.resumo.charAt(0).toUpperCase()}${op.resumo.slice(1)}.${notaCampos}${SUFIXO_ESCRITA}`,
     annotations: { readOnlyHint: false, destructiveHint: op.destrutiva, idempotentHint: op.idempotente },
     metodo: op.metodo,
     rota: op.rota,

@@ -17,8 +17,12 @@ export {
   filtrarPor,
   naLista,
   ocultarCampos,
+  PAGINACAO_LOCAL_FIELDS,
   paginarLocalmente,
   removerCampos,
+  SAIDA_FINANCEIRO,
+  SAIDA_IMOBILIARIA,
+  SAIDA_PAGINADA_LOCAL,
   type SuperlogicaToolSpec,
   selecionarCampos,
   toSuperlogicaDate,
@@ -32,6 +36,7 @@ export function superlogicaTools(client: SuperlogicaClient): ToolDefinition[] {
     title: spec.title,
     description: spec.description,
     inputShape: spec.inputShape,
+    ...(spec.outputShape ? { outputShape: spec.outputShape } : {}),
     run: async (args) => {
       const query = spec.toQuery ? spec.toQuery(args) : (args as QueryParams);
       const path = spec.pathFor ? spec.pathFor(args) : spec.path;
