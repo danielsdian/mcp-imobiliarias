@@ -80,6 +80,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      security-events: write
     uses: ./.github/workflows/docker.yml
     with:
       alvo: google-contatos
@@ -95,6 +96,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      security-events: write
     uses: ./.github/workflows/docker.yml
     with:
       alvo: whatsapp
