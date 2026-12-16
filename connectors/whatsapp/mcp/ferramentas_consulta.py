@@ -46,7 +46,7 @@ def listar_conversas(
     ativas_nos_ultimos_dias: Annotated[
         int | None, Field(ge=1, le=3650, description="Só com mensagem nesse período.")
     ] = None,
-    limite: Annotated[int, Field(ge=1, le=500)] = 50,
+    limite: Annotated[int, Field(ge=1, le=500, description="Máximo de conversas.")] = 50,
 ) -> str:
     """Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
 
@@ -127,7 +127,7 @@ def buscar_mensagens(
     contato: Annotated[str | None, Field(description="Restringe a conversas com esse nome ou telefone.")] = None,
     de: De = None,
     ate: Ate = None,
-    limite: Annotated[int, Field(ge=1, le=500)] = 50,
+    limite: Annotated[int, Field(ge=1, le=500, description="Máximo de mensagens.")] = 50,
 ) -> str:
     """Busca um texto em todas as conversas, inclusive nos áudios já transcritos, das mensagens mais recentes às antigas.
 
@@ -172,7 +172,7 @@ def buscar_mensagens(
 @_mascarado
 def mensagens_recentes(
     horas: Annotated[int, Field(ge=1, le=24 * 31, description="Janela, em horas.")] = 24,
-    limite: Annotated[int, Field(ge=1, le=MAX_LINHAS)] = 200,
+    limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de mensagens.")] = 200,
 ) -> str:
     """Mensagens de todas as conversas nas últimas horas, agrupadas por conversa e em ordem cronológica.
 

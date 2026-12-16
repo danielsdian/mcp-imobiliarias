@@ -79,7 +79,9 @@ def buscar_conversa_por_telefone(
 
 @ferramenta("Listar contatos")
 @_mascarado
-def listar_contatos(busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS)] = 100) -> str:
+def listar_contatos(
+    busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de contatos.")] = 100
+) -> str:
     """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo: nome, telefone em E.164 e nacional, última.
 
     Filtra por nome ou parte do número. Para cruzar telefones de outro sistema, use buscar_conversa_por_telefone.

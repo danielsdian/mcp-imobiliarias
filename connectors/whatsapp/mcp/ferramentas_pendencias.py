@@ -29,7 +29,7 @@ def _tempo(segundos: int) -> str:
 @_mascarado
 def conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
-    limite: Annotated[int, Field(ge=1, le=200)] = 30,
+    limite: Annotated[int, Field(ge=1, le=200, description="Máximo de conversas.")] = 30,
 ) -> str:
     """Conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo (grupos ficam de fora).
 
@@ -79,7 +79,7 @@ def conversas_sem_resposta(
 @_mascarado
 def preparar_resposta(
     contato: Annotated[str, Field(description="Nome ou telefone de uma conversa 1:1.")],
-    texto: Annotated[str, Field(min_length=1, max_length=MAX_RASCUNHO)],
+    texto: Annotated[str, Field(min_length=1, max_length=MAX_RASCUNHO, description="Texto do rascunho.")],
 ) -> str:
     """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 

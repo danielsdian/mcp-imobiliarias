@@ -112,7 +112,7 @@ Referência das interfaces de cada conector: ferramentas MCP, rotas HTTP e vari�
 | `buscar_mensagens` | leitura | `termo`, `Field(min_length=1?`, `max_length=200?`, `description="Texto a encontrar."?` |
 | `conversas_sem_resposta` | leitura | `dias`, `Field(ge=1?`, `le=90?`, `description="Só conversas cuja última mensagem caiu nessa janela."?` |
 | `ler_conversa` | leitura | `contato`, `de?`, `ate?`, `ultimas`, `Field(ge=1?`, `le=MAX_LINHAS?`, `description="Quantas das mensagens mais recentes."?` |
-| `listar_contatos` | leitura | `busca?`, `limite`, `Field(ge=1?`, `le=MAX_LINHAS?` |
+| `listar_contatos` | leitura | `busca?`, `limite`, `Field(ge=1?`, `le=MAX_LINHAS?`, `description="Máximo de contatos."?` |
 | `listar_conversas` | leitura | `busca?`, `ativas_nos_ultimos_dias`, `Field(ge=1?`, `le=3650?`, `description="Só com mensagem nesse período."?` |
 | `mensagens_recentes` | leitura | `horas`, `Field(ge=1?`, `le=24 * 31?`, `description="Janela?`, `em horas."` |
 | `preparar_resposta` | leitura | `contato`, `Field(description="Nome ou telefone de uma conversa 1?` |
