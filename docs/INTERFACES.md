@@ -149,6 +149,7 @@ Comentários e exemplos em [`.env.example`](../.env.example); detalhes no README
 | `GOOGLE_CLIENT_ID` | google-contatos | sim | - |
 | `GOOGLE_CLIENT_SECRET` | google-contatos | sim | - |
 | `GOOGLE_REFRESH_TOKEN` | google-contatos | sim | - |
+| `GOOGLE_CONTATOS_DESCRICAO` | google-contatos | não | - |
 | `GOOGLE_CONTATOS_ESCRITA` | google-contatos | não | `false` |
 | `GOOGLE_CONTATOS_AUDITORIA_ARQUIVO` | google-contatos | não | `/data/auditoria-google.jsonl` |
 | `WA_MCP_TOKEN` | whatsapp | sim | - |
