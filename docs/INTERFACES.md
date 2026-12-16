@@ -103,19 +103,20 @@ Referência das interfaces de cada conector: ferramentas MCP, rotas HTTP e vari�
 | `atualizar_contato_google` | escrita | `id`, `nome?`, `adicionarTelefones?`, `removerTelefones?`, `adicionarEmails?`, `removerEmails?`, `confirmar?`, `idPrevia?` |
 | `criar_contato_google` | escrita | `nome`, `telefones?`, `emails?`, `confirmar?`, `idPrevia?` |
 
-### whatsapp (9)
+### whatsapp (10)
 
 | Ferramenta | Modo | Parâmetros (`?` = opcional) |
 | :---- | :---- | :---- |
-| `buscar_conversa_por_telefone` | leitura | `telefones`, `mensagens?` |
-| `buscar_mensagens` | leitura | `termo`, `contato?`, `de?`, `ate?`, `limite?` |
-| `conversas_sem_resposta` | leitura | `dias?`, `limite?` |
-| `ler_conversa` | leitura | `contato`, `de?`, `ate?`, `ultimas?` |
-| `listar_contatos` | leitura | `busca?`, `limite?` |
-| `listar_conversas` | leitura | `busca?`, `ativas_nos_ultimos_dias?`, `limite?` |
-| `mensagens_recentes` | leitura | `horas?`, `limite?` |
-| `preparar_resposta` | leitura | `contato`, `texto` |
-| `transcrever_audios` | leitura | `ids` |
+| `aviso_limite` | leitura | `mostradas`, `limite` |
+| `buscar_conversa_por_telefone` | leitura | `telefones`, `Field(min_length=1?`, `max_length=MAX_TELEFONES?`, `description="Telefones em qualquer formato."?` |
+| `buscar_mensagens` | leitura | `termo`, `Field(min_length=1?`, `max_length=200?`, `description="Texto a encontrar."?` |
+| `conversas_sem_resposta` | leitura | `dias`, `Field(ge=1?`, `le=90?`, `description="Só conversas cuja última mensagem caiu nessa janela."?` |
+| `ler_conversa` | leitura | `contato`, `de?`, `ate?`, `ultimas`, `Field(ge=1?`, `le=MAX_LINHAS?`, `description="Quantas das mensagens mais recentes."?` |
+| `listar_contatos` | leitura | `busca?`, `limite`, `Field(ge=1?`, `le=MAX_LINHAS?` |
+| `listar_conversas` | leitura | `busca?`, `ativas_nos_ultimos_dias`, `Field(ge=1?`, `le=3650?`, `description="Só com mensagem nesse período."?` |
+| `mensagens_recentes` | leitura | `horas`, `Field(ge=1?`, `le=24 * 31?`, `description="Janela?`, `em horas."` |
+| `preparar_resposta` | leitura | `contato`, `Field(description="Nome ou telefone de uma conversa 1?` |
+| `transcrever_audios` | leitura | `ids`, `Field(min_length=1?`, `max_length=MAX_IDS?`, `description="Ids dos áudios?`, `como em [áudio 0` |
 
 ## Rotas HTTP
 
@@ -153,6 +154,7 @@ Comentários e exemplos em [`.env.example`](../.env.example); detalhes no README
 | `WA_MCP_TOKEN` | whatsapp | sim | - |
 | `WA_DB` | whatsapp | não | `/data/messages.db` |
 | `WA_CONTA` | whatsapp | não | `trabalho` |
+| `WA_DESCRICAO` | whatsapp | não | - |
 | `WA_EU` | whatsapp | não | `Eu` |
 | `WA_MCP_HOST` | whatsapp | não | `mcp.exemplo.com.br` |
 | `WA_MCP_PORT` | whatsapp | não | `8765` |
