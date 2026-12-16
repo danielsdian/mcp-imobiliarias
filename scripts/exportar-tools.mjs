@@ -1,9 +1,9 @@
-﻿// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { z } from "zod";
 import { GoogleContactsClient } from "../connectors/google-contatos/dist/client.js";
 import { GoogleContactsWriter } from "../connectors/google-contatos/dist/escrita/contatos.js";
@@ -80,22 +80,41 @@ function exportarGoogle(incluirEscrita) {
   return googleContactsTools(client, escrita).map(serializarTool);
 }
 
-function resolverBinarioUv() {
-  const candidatos =
-    process.platform === "win32"
+function resolverExecutavelWhatsapp() {
+  const nomeUv = process.platform === "win32" ? "uv.exe" : "uv";
+  const dirsPath = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
+
+  const candidatosUv = [
+    ...dirsPath.map((dir) => join(dir, nomeUv)),
+    ...(process.platform === "win32"
       ? [
           process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links", "uv.exe") : "",
           process.env.USERPROFILE ? join(process.env.USERPROFILE, ".local", "bin", "uv.exe") : "",
+          process.env.USERPROFILE ? join(process.env.USERPROFILE, "scoop", "shims", "uv.exe") : "",
+          process.env.USERPROFILE ? join(process.env.USERPROFILE, ".cargo", "bin", "uv.exe") : "",
           String.raw`C:\Program Files\uv\uv.exe`,
         ]
-      : ["/usr/local/bin/uv", "/usr/bin/uv", process.env.HOME ? join(process.env.HOME, ".local", "bin", "uv") : ""];
+      : ["/usr/local/bin/uv", "/usr/bin/uv", process.env.HOME ? join(process.env.HOME, ".local", "bin", "uv") : ""]),
+  ];
 
-  for (const caminho of candidatos) {
+  for (const caminho of candidatosUv) {
     if (caminho && existsSync(caminho)) {
-      return caminho;
+      return { comando: resolve(caminho), tipo: "uv" };
     }
   }
-  return "uv";
+
+  const pythonVenv =
+    process.platform === "win32"
+      ? resolve("connectors", "whatsapp", "mcp", ".venv", "Scripts", "python.exe")
+      : resolve("connectors", "whatsapp", "mcp", ".venv", "bin", "python");
+
+  if (existsSync(pythonVenv)) {
+    return { comando: pythonVenv, tipo: "python" };
+  }
+
+  throw new Error(
+    "Não foi possível localizar o 'uv' no PATH nem uma '.venv' em connectors/whatsapp/mcp. Instale o uv ou crie a venv do conector.",
+  );
 }
 
 function construirAmbienteWhatsapp(incluirEscrita) {
@@ -121,19 +140,49 @@ function exportarWhatsapp(incluirEscrita) {
     "print(json.dumps([t.model_dump(by_alias=True, exclude_none=True) for t in tools], ensure_ascii=False))",
   ].join("; ");
 
-  const binarioUv = resolverBinarioUv();
-  const stdout = execFileSync(binarioUv, ["run", "--directory", "connectors/whatsapp/mcp", "python", "-c", py], {
-    encoding: "utf-8",
-    env: construirAmbienteWhatsapp(incluirEscrita),
-  });
-  return JSON.parse(stdout);
+  const { comando, tipo } = resolverExecutavelWhatsapp();
+  const stdout =
+    tipo === "uv"
+      ? execFileSync(comando, ["run", "--directory", "connectors/whatsapp/mcp", "python", "-c", py], {
+          encoding: "utf-8",
+          env: construirAmbienteWhatsapp(incluirEscrita),
+        })
+      : execFileSync(comando, ["-c", py], {
+          cwd: resolve("connectors", "whatsapp", "mcp"),
+          encoding: "utf-8",
+          env: construirAmbienteWhatsapp(incluirEscrita),
+        });
+
+  return JSON.parse(stdout).map((tool) => enxugarFerramenta(tool));
+}
+
+function gerarRelatorioMarkdown(conector, tools, incluirEscrita) {
+  const linhas = [
+    `# Relatório de Ferramentas — ${conector}`,
+    "",
+    `- **Modo:** ${incluirEscrita ? "Leitura + Escrita" : "Somente Leitura"}`,
+    `- **Total de ferramentas:** ${tools.length}`,
+    "",
+    "| Ferramenta | Modo | Descrição |",
+    "| --- | --- | --- |",
+  ];
+
+  for (const tool of tools) {
+    const somenteLeitura = tool.annotations?.readOnlyHint !== false;
+    const modo = somenteLeitura ? "Leitura" : "Escrita";
+    const desc = (tool.description ?? "").replace(/\s+/g, " ").replace(/\|/g, "\\|");
+    linhas.push(`| \`${tool.name}\` | ${modo} | ${desc} |`);
+  }
+
+  return `${linhas.join("\n")}\n`;
 }
 
 function main() {
   const args = process.argv.slice(2);
-  const conector = args.find((a) => !a.startsWith("--") && !a.endsWith(".json")) ?? "superlogica-erp";
+  const conectorArg = args.find((a) => !a.startsWith("--") && !a.endsWith(".json") && !a.endsWith(".md")) ?? "todos";
   const incluirEscrita = args.includes("--com-escrita");
-  const arquivoSaida = args.find((a) => a.endsWith(".json")) ?? `tools-${conector}.json`;
+  const gerarMarkdown = args.includes("--relatorio");
+  const arquivoSaidaCustom = args.find((a) => a.endsWith(".json") || a.endsWith(".md"));
 
   const exportadores = {
     "superlogica-erp": exportarErp,
@@ -141,15 +190,32 @@ function main() {
     whatsapp: exportarWhatsapp,
   };
 
-  const fn = exportadores[conector];
-  if (!fn) {
-    console.error(`Conector inválido: ${conector}. Use: ${Object.keys(exportadores).join(", ")}`);
-    process.exit(1);
-  }
+  const alvos = conectorArg === "todos" ? Object.keys(exportadores) : [conectorArg];
 
-  const tools = fn(incluirEscrita);
-  writeFileSync(arquivoSaida, `${JSON.stringify(tools, null, 2)}\n`, "utf-8");
-  console.log(`Exportadas ${tools.length} ferramentas de ${conector} para ${arquivoSaida}`);
+  for (const conector of alvos) {
+    const fn = exportadores[conector];
+    if (!fn) {
+      console.error(`Conector inválido: ${conector}. Use: todos, ${Object.keys(exportadores).join(", ")}`);
+      process.exit(1);
+    }
+
+    const tools = fn(incluirEscrita);
+
+    if (!arquivoSaidaCustom?.endsWith(".md")) {
+      const arquivoJson = alvos.length === 1 && arquivoSaidaCustom ? arquivoSaidaCustom : `tools-${conector}.json`;
+      writeFileSync(arquivoJson, `${JSON.stringify(tools, null, 2)}\n`, "utf-8");
+      console.log(`Exportadas ${tools.length} ferramentas de ${conector} para ${arquivoJson}`);
+    }
+
+    if (gerarMarkdown || arquivoSaidaCustom?.endsWith(".md")) {
+      const arquivoMd =
+        alvos.length === 1 && arquivoSaidaCustom?.endsWith(".md")
+          ? arquivoSaidaCustom
+          : `relatorio-tools-${conector}.md`;
+      writeFileSync(arquivoMd, gerarRelatorioMarkdown(conector, tools, incluirEscrita), "utf-8");
+      console.log(`Relatório Markdown de ${conector} gerado em ${arquivoMd}`);
+    }
+  }
 }
 
 main();
