@@ -191,7 +191,12 @@ async function empacotar(nome) {
 }
 
 const pedidos = process.argv.slice(2);
-for (const nome of pedidos.length > 0 ? pedidos : Object.keys(CONECTORES)) {
-  if (!(nome in CONECTORES)) throw new Error(`Conector sem extensão .mcpb: ${nome}`);
-  await empacotar(nome);
+const alvos = pedidos.length > 0 ? pedidos : Object.keys(CONECTORES);
+
+for (const nome of alvos) {
+  if (!(nome in CONECTORES)) {
+    throw new Error(`Conector sem extensão .mcpb: ${nome}`);
+  }
 }
+
+await Promise.all(alvos.map((nome) => empacotar(nome)));
