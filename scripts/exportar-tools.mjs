@@ -77,6 +77,23 @@ function exportarGoogle(incluirEscrita) {
   return googleTools(client, incluirEscrita ? { auditoria: undefined } : undefined).map(serializarTool);
 }
 
+function construirAmbienteWhatsapp(incluirEscrita) {
+  const pathFixo =
+    process.platform === "win32"
+      ? `${process.env.LOCALAPPDATA ?? "C:\\Users\\Default\\AppData\\Local"}\\Microsoft\\WinGet\\Links;${process.env.USERPROFILE ?? ""}\\.local\\bin;C:\\Windows\\System32`
+      : "/usr/local/bin:/usr/bin:/bin";
+
+  return {
+    PATH: pathFixo,
+    ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+    ...(process.env.USERPROFILE ? { USERPROFILE: process.env.USERPROFILE } : {}),
+    ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
+    ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
+    WA_MCP_TOKEN: "exportacao-tdqs",
+    ...(incluirEscrita ? { WA_TRANSCRICAO_URL: "http://localhost:8080/v1/audio/transcriptions" } : {}),
+  };
+}
+
 function exportarWhatsapp(incluirEscrita) {
   const py = [
     "import asyncio, json",
@@ -88,11 +105,7 @@ function exportarWhatsapp(incluirEscrita) {
 
   const stdout = execFileSync("uv", ["run", "--directory", "connectors/whatsapp/mcp", "python", "-c", py], {
     encoding: "utf-8",
-    env: {
-      ...process.env,
-      WA_MCP_TOKEN: "exportacao-tdqs",
-      ...(incluirEscrita ? { WA_TRANSCRICAO_URL: "http://localhost:8080/v1/audio/transcriptions" } : {}),
-    },
+    env: construirAmbienteWhatsapp(incluirEscrita),
   });
   return JSON.parse(stdout);
 }
