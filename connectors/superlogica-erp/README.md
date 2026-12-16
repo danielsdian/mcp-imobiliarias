@@ -248,3 +248,5 @@ A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx im
 Somente leitura por padrão (escrita só com `SUPERLOGICA_ESCRITA`, com prévia, confirmação e auditoria), com máscara LGPD aplicada pelo núcleo compartilhado ([`packages/core`](../../packages/core)) antes de qualquer dado chegar ao Claude. Veja o [caso de segurança](../../ASSURANCE_CASE.md) e a [política de segurança](../../SECURITY.md).
 
 [⬅️ Voltar ao catálogo de conectores](../../README.md)
+
+<!-- release: proveniencia SLSA -->
