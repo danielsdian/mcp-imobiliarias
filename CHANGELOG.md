@@ -41,6 +41,26 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Todas as respostas vêm sem campos vazios e em JSON compacto, o que reduz bastante o tamanho.
 - Documentado que o código do imóvel na imobiliária é o campo `st_identificador_imo`.
 
+## [0.5.0] - 2026-12-15
+
+### Added
+
+- Empacotamento de extens?es `.mcpb` (`scripts/empacotar-mcpb.mjs`) com builds repet?veis e testes de fuma?a via `StdioClientTransport`.
+- Gera??o de interfaces (`scripts/gerar-interfaces.mjs`) e exporta??o de ferramentas para avalia??o TDQS (`scripts/exportar-tools.mjs`).
+- Concorr?ncia e configura??o multi-linguagem nos workflows de CI (#126).
+
+### Changed
+
+- Refinamento das descri??es das 77 ferramentas do `superlogica-erp` para Tier A no TDQS (#148).
+- Endurecimento de seguran?a em m?ltiplas camadas (#145, #146, #147), permiss?es do CodeQL (#137) e ajustes no Scorecard (#138).
+- Execu??o de `npm ci` / instala??es com `--ignore-scripts` e `--only-binary :all:` nos fluxos de build, Docker e release (#134, #135, #136, #144).
+
+### Fixed
+
+- Atualiza??o da depend?ncia transitiva `qs` via `npm audit fix` (#149).
+- Fixa??o de digest e vers?o do `go-118-fuzz-build` no ClusterFuzzLite (#150).
+- Resolu??o expl?cita do bin?rio `uv`, `PATH` est?tico, `String.raw` e empacotamento paralelo com `Promise.all` nos scripts (#151, #152).
+
 ## [0.4.0] - 2026-12-13
 
 ### Alterado (incompatível)
