@@ -404,6 +404,8 @@ const maxItens = z
   .optional()
   .describe("Itens listados por parte (padrão: 10); o total vem sempre.");
 
+const registro = z.record(z.string(), z.unknown());
+
 /** Rotas usadas pelos resumos (todas GET e todas em READ_ONLY_PATHS); serve de documentação e para testes. */
 export const ROTAS_RESUMOS: readonly ReadOnlyPath[] = [
   "/imoveis",
@@ -421,7 +423,7 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
       name: "situacao_imovel",
       title: "Situação de um imóvel",
       description:
-        'Resumo de um imóvel numa chamada: imóvel, proprietários, contrato ativo com inquilinos, cobranças pendentes, repasses não feitos, manutenções e última vistoria, com links do ERP. Comece por aqui para "como está o AP0038?".',
+        'Resumo consolidado de um imóvel numa chamada (proprietários, contrato ativo, inquilinos, cobranças e repasses pendentes, manutenções e última vistoria, com links do ERP). Comece aqui para "como está o AP0038?"; para buscar vários imóveis ou histórico completo, use listar_imoveis.',
       inputShape: {
         codigo: z
           .string()
@@ -431,13 +433,26 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
         id: z.number().int().positive().optional().describe("id_imovel_imo."),
         maxItens,
       },
+      outputShape: {
+        imovel: registro.optional(),
+        proprietarios: z.array(registro).optional(),
+        contratoAtivo: z.union([registro, z.string()]).optional(),
+        outrosContratosAtivos: z.array(registro).optional(),
+        cobrancasPendentes: registro.optional(),
+        repassesPendentes: registro.optional(),
+        manutencoes: registro.optional(),
+        ultimaVistoria: z.union([registro, z.string()]).optional(),
+        erro: z.string().optional(),
+        parecidos: z.array(registro).optional(),
+        dica: z.string().optional(),
+      },
       run: (args) => situacaoImovel(client, baseUrl, args),
     },
     {
       name: "situacao_pessoa",
       title: "Situação de uma pessoa",
       description:
-        "Resumo de uma pessoa numa chamada: contatos, contratos como inquilino e proprietário, imóveis, cobranças pendentes e repasses não feitos. Se o nome achar várias, lista as candidatas.",
+        "Resumo consolidado de uma pessoa numa chamada (contatos, contratos como inquilino e proprietário, imóveis, cobranças e repasses pendentes); se o nome achar várias, lista candidatas. Para buscas amplas ou dados bancários/documentos, use listar_pessoas.",
       inputShape: {
         nome: z.string().min(2).max(200).optional().describe("Nome ou parte."),
         cpfCnpj: z
@@ -448,6 +463,17 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
         id: z.number().int().positive().optional().describe("id_pessoa_pes."),
         incluirEncerrados: z.boolean().optional().describe("Incluir contratos encerrados."),
         maxItens,
+      },
+      outputShape: {
+        pessoa: registro.optional(),
+        contratosComoInquilino: registro.optional(),
+        contratosComoProprietario: registro.optional(),
+        imoveisComoProprietario: registro.optional(),
+        cobrancasPendentes: registro.optional(),
+        repassesPendentes: registro.optional(),
+        erro: z.string().optional(),
+        candidatos: z.array(registro).optional(),
+        dica: z.string().optional(),
       },
       run: (args) => situacaoPessoa(client, baseUrl, args),
     },

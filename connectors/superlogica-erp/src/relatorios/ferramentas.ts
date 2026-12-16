@@ -133,13 +133,15 @@ async function lancamentosPorCaixa(
   return { lancamentos, transferencias, naoLiquidados };
 }
 
+const registro = z.record(z.string(), z.unknown());
+
 export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
   return [
     {
       name: "calcular_dre",
       title: "Calcular DRE do período",
       description:
-        "DRE de um período (até 366 dias) somado por conta do plano de contas, com totais, resultado, margem e diagnóstico. Regime caixa (liquidados no caixa) ou competencia (cobranças emitidas e contas a pagar). O caixa inclui aluguel de terceiros repassado aos proprietários: confira as contas de repasse antes de concluir.",
+        "Calcula o DRE de um período (até 366 dias) agrupado por plano de contas, com totais, resultado, margem e diagnóstico, nos regimes caixa (liquidados) ou competencia (emitidos/a pagar). O caixa inclui aluguel de terceiros repassado: confira contas de repasse. Para evolução de saldos por período, prefira calcular_fluxo_caixa.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),
@@ -147,6 +149,18 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
         nivel: z.number().int().min(1).max(6).optional().describe("Nível do plano para agrupar (padrão 2, como 2.1)."),
         idPlano: z.number().int().positive().optional().describe("ID do plano (padrão: o que mais casa)."),
         idConta: z.number().int().positive().optional().describe("ID da conta (só regime caixa)."),
+      },
+      outputShape: {
+        periodo: z.object({ inicio: z.string(), fim: z.string() }),
+        regime: z.enum(["caixa", "competencia"]),
+        plano: z.object({ id: z.union([z.number(), z.string()]), nome: z.string().nullable().optional() }).optional(),
+        nivel: z.number(),
+        receitas: registro.optional(),
+        despesas: registro.optional(),
+        resultado: z.number(),
+        margem: z.union([z.number(), z.string()]).nullable().optional(),
+        diagnostico: registro.optional(),
+        observacoes: z.array(z.string()).optional(),
       },
       run: async (args) => {
         const { inicio, fim } = periodo(args);
@@ -205,12 +219,26 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
       name: "calcular_fluxo_caixa",
       title: "Fluxo de caixa do período",
       description:
-        "Fluxo de caixa realizado de um período (até 366 dias): entradas, saídas, transferências e saldos por mês, semana ou dia, e total por conta. Não liquidados vêm à parte.",
+        "Calcula o fluxo de caixa realizado de um período (até 366 dias): entradas, saídas, transferências e saldos agrupados por mês, semana ou dia (máx. 93 dias), além do total por conta; não liquidados vêm à parte. Para visão por categoria contábil, use calcular_dre; para lançamentos individuais, consultar_extrato_caixa.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),
         agruparPor: z.enum(["mes", "semana", "dia"]).optional().describe("Padrão: mes."),
         idConta: z.number().int().positive().optional().describe("ID da conta (padrão: todas)."),
+      },
+      outputShape: {
+        periodo: z.object({ inicio: z.string(), fim: z.string() }).optional(),
+        agruparPor: z.enum(["mes", "semana", "dia"]).optional(),
+        saldoInicial: z.number().optional(),
+        saldoFinal: z.number().optional(),
+        entradas: z.number().optional(),
+        saidas: z.number().optional(),
+        transferencias: z.number().optional(),
+        periodos: z.array(registro).optional(),
+        porConta: z.array(registro).optional(),
+        naoLiquidados: registro.optional(),
+        chamadasAPI: z.number(),
+        observacoes: z.array(z.string()).optional(),
       },
       run: async (args) => {
         const { inicio, fim } = periodo(args);

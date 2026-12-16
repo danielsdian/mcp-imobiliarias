@@ -87,12 +87,46 @@ function paginarLista(data: unknown[], args: Record<string, unknown>, padrao: nu
   };
 }
 
+const registro = z.record(z.string(), z.unknown());
+
+/** Saída padrão da API Imobiliárias: { status, data: [...] } ou { itens: [...] } quando vem lista direta. */
+export const SAIDA_IMOBILIARIA = {
+  status: z.string().optional(),
+  data: z.array(registro).optional(),
+  itens: z.array(registro).optional(),
+};
+
+/** Saída padrão da API Financeiro (lista normalizada em itens). */
+export const SAIDA_FINANCEIRO = {
+  itens: z.array(registro),
+};
+
+export const PAGINACAO_LOCAL_FIELDS = {
+  total: z.number(),
+  pagina: z.number(),
+  itensPorPagina: z.number(),
+  totalDePaginas: z.number(),
+  itens: z.array(registro),
+};
+
+/** Saída com paginação local calculada pelo conector. */
+export const SAIDA_PAGINADA_LOCAL = {
+  status: z.string().optional(),
+  data: z.object(PAGINACAO_LOCAL_FIELDS).optional(),
+  total: z.number().optional(),
+  pagina: z.number().optional(),
+  itensPorPagina: z.number().optional(),
+  totalDePaginas: z.number().optional(),
+  itens: z.array(registro).optional(),
+};
+
 /** Ferramenta da Superlógica: mapeia 1:1 para uma rota GET. */
 export type SuperlogicaToolSpec = {
   name: string;
   title: string;
   description: string;
   inputShape: z.ZodRawShape;
+  outputShape?: z.ZodRawShape;
   /** Converte os argumentos validados nos parâmetros de query da API. */
   toQuery?: (args: Record<string, unknown>) => QueryParams;
   /** Pós-processamento da resposta (ex.: paginação local quando a API ignora itensPorPagina). */
