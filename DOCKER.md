@@ -215,17 +215,16 @@ services:
       - traefik.http.services.mcp-whatsapp.loadbalancer.server.port=8765
 ```
 
-A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Com `-transcricao`, a ponte transcreve cada áudio assim que o baixa, um por vez e sem limite de duração, e o texto aparece direto nas conversas e nas buscas. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) para `./data/whisper`; `interna` é uma rede do compose com `internal: true`). A imagem oficial (`ghcr.io/ggml-org/whisper.cpp:main`) só existe para amd64 e traz o ffmpeg completo do Debian (centenas de bibliotecas, muitas CVEs nos scanners). Use o [`docker/whisper.Dockerfile`](docker/whisper.Dockerfile), que o compose compila no próprio servidor (amd64 ou arm64): ffmpeg estático só com o necessário para áudio, runtime `debian:trixie-slim` atualizado, sem compiladores e com usuário sem privilégios (imagem de ~200 MB, contra ~700 MB):
+A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Com `-transcricao`, a ponte transcreve cada áudio assim que o baixa, um por vez e sem limite de duração, e o texto aparece direto nas conversas e nas buscas. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) para `./data/whisper`, legível pelo uid 65534; `interna` é uma rede do compose com `internal: true`). Use a imagem oficial pré-compilada do whisper.cpp, sem build no servidor. Ela não é multiarquitetura: a tag `main` só existe para amd64, e o arm64 usa a `main-arm64`. As duas mudam a cada commit do projeto, então fixe a tag da revisão (`main-arm64-<commit>`) e o digest. A imagem roda como root, com diretório de trabalho `/app`: `user` tira o root, e `--tmp-dir /tmp` leva para o tmpfs os arquivos que o `--convert` grava. Ela traz o ffmpeg completo do Ubuntu 22.04 e ferramentas de compilação (~480 MB compactados), e os scanners acusam CVEs; o serviço fica isolado em rede interna sem saída, só leitura e sem capacidades:
 
 ```yaml
   whisper:
-    build:
-      context: https://github.com/danielsdian/mcp-imobiliarias.git#main:docker
-      dockerfile: whisper.Dockerfile
-    image: whisper-cpp-local:1.9.6
+    # arm64; no amd64, use main-<commit> com o digest dela
+    image: ghcr.io/ggml-org/whisper.cpp:main-arm64-c331e9ca30b539cb5104150cabd654b6d6cd011c@sha256:b68088aff0b25abadd8a7186b096ec0ae132202cb50bb4e32be89eb28f795d1d
     restart: unless-stopped
-    working_dir: /tmp
-    command: ["-m", "/models/ggml-small.bin", "-l", "pt", "-t", "3", "--convert",
+    user: "65534:65534"
+    entrypoint: ["whisper-server"]
+    command: ["-m", "/models/ggml-small.bin", "-l", "pt", "-t", "3", "--convert", "--tmp-dir", "/tmp",
               "--host", "0.0.0.0", "--port", "8080", "--inference-path", "/v1/audio/transcriptions"]
     volumes:
       - ./data/whisper:/models:ro
@@ -236,7 +235,7 @@ A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRA
     networks: [interna]   # rede sem proxy: o serviço não fica exposto
 ```
 
-Use o modelo `small` e `-t` com um núcleo a menos que a CPU. Numa CPU ARM de VPS (4 núcleos, `-t 3`), ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, um áudio de 10 minutos leva uns 10 minutos: por isso a ponte transcreve em segundo plano (espera 3 s por segundo de áudio), e o texto já está pronto quando o Claude lê a conversa. A transcrição sob demanda do MCP fica para os áudios que ainda não têm texto, com a mesma regra (mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s); um áudio longo pedido assim pode passar do tempo que o cliente espera por uma ferramenta. Para atualizar o whisper.cpp ou o ffmpeg, troque `WHISPER_VERSION`/`FFMPEG_VERSION` no Dockerfile e rode `docker compose build --pull whisper && docker compose up -d whisper`.
+Use o modelo `small` e `-t` com um núcleo a menos que a CPU. Numa CPU ARM de VPS (4 núcleos, `-t 3`), ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, um áudio de 10 minutos leva uns 10 minutos: por isso a ponte transcreve em segundo plano (espera 3 s por segundo de áudio), e o texto já está pronto quando o Claude lê a conversa. A transcrição sob demanda do MCP fica para os áudios que ainda não têm texto, com a mesma regra (mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s); um áudio longo pedido assim pode passar do tempo que o cliente espera por uma ferramenta. A imagem oficial é compilada sem otimização para a CPU (`GGML_NATIVE=OFF`), então meça de novo esses tempos no seu servidor. Para atualizar, pegue a tag da revisão e o digest com `docker buildx imagetools inspect ghcr.io/ggml-org/whisper.cpp:main-arm64`, troque no compose e rode `docker compose pull whisper && docker compose up -d whisper`.
 
 O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whatsapp`, e o do MCP (uid 10001) precisa poder ler. Sem `stripprefix`: o segredo chega ao contêiner. URL no Claude: `https://mcp.exemplo.com.br/<WA_MCP_TOKEN>/mcp`.
 
