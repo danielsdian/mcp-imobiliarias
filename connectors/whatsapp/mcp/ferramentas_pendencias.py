@@ -31,7 +31,11 @@ def conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
     limite: Annotated[int, Field(ge=1, le=200)] = 30,
 ) -> str:
-    """Conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo, com espera e quantas sem resposta."""
+    """Conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo (grupos ficam de fora).
+
+    Traz nome, telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
+    Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta.
+    """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
     agora = int(datetime.now(TZ).timestamp())
@@ -77,9 +81,10 @@ def preparar_resposta(
     contato: Annotated[str, Field(description="Nome ou telefone de uma conversa 1:1.")],
     texto: Annotated[str, Field(min_length=1, max_length=MAX_RASCUNHO)],
 ) -> str:
-    """Devolve um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
+    """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
-    Recusa texto com CPF ou CNPJ.
+    Só para conversas 1:1; recusa texto com CPF ou CNPJ e, se o nome servir para mais de uma conversa, devolve as
+    opções. Traz as 5 últimas mensagens para conferir. Entregue o link e nunca diga que a mensagem foi enviada.
     """
     texto = texto.strip()
     if not texto:

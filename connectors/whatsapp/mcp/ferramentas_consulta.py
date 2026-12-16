@@ -48,9 +48,10 @@ def listar_conversas(
     ] = None,
     limite: Annotated[int, Field(ge=1, le=500)] = 50,
 ) -> str:
-    """Lista conversas (inclusive grupos), da mais recente para a mais antiga, com número, última atividade e total.
+    """Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
 
-    Para ler uma conversa, use ler_conversa; para procurar texto, buscar_mensagens.
+    Filtra por nome ou parte do número e por atividade recente; avisa no fim quando o limite cortou a lista.
+    Para ler uma conversa, use ler_conversa; para achar um texto, buscar_mensagens; só pessoas, listar_contatos.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -88,9 +89,10 @@ def ler_conversa(
     ate: Ate = None,
     ultimas: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Quantas das mensagens mais recentes.")] = 100,
 ) -> str:
-    """Lê as últimas mensagens de uma conversa, em ordem cronológica.
+    """Lê as mensagens de uma conversa (nome ou telefone) em ordem cronológica, com data, autor e áudios transcritos.
 
-    Se o nome servir para mais de uma conversa, devolve as opções para escolher pelo número.
+    Traz as 100 mais recentes por padrão; de e ate limitam o período. Se o nome servir para mais de uma conversa,
+    não lê nada e devolve as opções para escolher pelo número. Para achar onde algo foi dito, use buscar_mensagens.
     """
     ultimas = max(1, min(ultimas, MAX_LINHAS))
     with _db() as conn:
@@ -127,9 +129,10 @@ def buscar_mensagens(
     ate: Ate = None,
     limite: Annotated[int, Field(ge=1, le=500)] = 50,
 ) -> str:
-    """Busca um texto nas mensagens e nos áudios já transcritos, das mais recentes para as mais antigas.
+    """Busca um texto em todas as conversas, inclusive nos áudios já transcritos, das mensagens mais recentes às antigas.
 
-    Para ver o contexto de um resultado, use ler_conversa.
+    Cada resultado traz data, conversa, autor e texto; pode restringir a um contato e a um período, e avisa no fim
+    quando o limite cortou resultados. Para o contexto de um achado, use ler_conversa.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -171,9 +174,10 @@ def mensagens_recentes(
     horas: Annotated[int, Field(ge=1, le=24 * 31, description="Janela, em horas.")] = 24,
     limite: Annotated[int, Field(ge=1, le=MAX_LINHAS)] = 200,
 ) -> str:
-    """Mensagens de todas as conversas na janela, agrupadas por conversa: um resumo do período.
+    """Mensagens de todas as conversas nas últimas horas, agrupadas por conversa e em ordem cronológica.
 
-    Se passarem do limite, ficam as mais recentes e a resposta avisa quantas ficaram de fora.
+    Serve para resumir o período. Se passarem do limite, ficam as mais recentes e a resposta diz quantas ficaram de
+    fora. Para só as que esperam resposta, use conversas_sem_resposta; para um assunto, buscar_mensagens.
     """
     horas = max(1, min(horas, 24 * 31))
     limite = max(1, min(limite, MAX_LINHAS))

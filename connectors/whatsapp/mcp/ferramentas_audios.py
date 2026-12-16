@@ -80,7 +80,11 @@ def transcrever_audios(
         list[str], Field(min_length=1, max_length=MAX_IDS, description="Ids dos áudios, como em [áudio 0:42 #id].")
     ],
 ) -> str:
-    """Transcreve mensagens de voz cujo texto ainda não aparece nas conversas, enviando o áudio ao serviço de transcrição."""
+    """Transcreve mensagens de voz que aparecem como [áudio 0:42 #id] sem texto, enviando o áudio ao serviço externo.
+
+    Devolve uma linha por id, com o texto ou o motivo da falha (ex.: áudio antigo não baixado). Até 10 por vez:
+    peça só os que precisa ler. Áudios já transcritos aparecem em ler_conversa e buscar_mensagens.
+    """
     ids = list(dict.fromkeys(i.strip().lstrip("#") for i in ids if i and i.strip()))
     if not ids:
         return "Informe ao menos um id de áudio."

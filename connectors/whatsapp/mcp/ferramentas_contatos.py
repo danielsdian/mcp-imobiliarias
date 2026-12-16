@@ -36,7 +36,8 @@ def buscar_conversa_por_telefone(
 ) -> str:
     """Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
 
-    Devolve uma linha por telefone, inclusive os sem conversa.
+    Devolve uma linha por telefone, inclusive os inválidos ou sem conversa, com nome, número, última atividade e,
+    se pedido, as últimas mensagens. Use quando já tiver os números; para procurar por nome, listar_contatos.
     """
     mensagens = max(0, min(mensagens, 20))
     entradas = [p for t in telefones for p in telefone.separar(t)]
@@ -79,7 +80,10 @@ def buscar_conversa_por_telefone(
 @ferramenta("Listar contatos")
 @_mascarado
 def listar_contatos(busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS)] = 100) -> str:
-    """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com telefone em E.164 e no formato nacional."""
+    """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo: nome, telefone em E.164 e nacional, última.
+
+    Filtra por nome ou parte do número. Para cruzar telefones de outro sistema, use buscar_conversa_por_telefone.
+    """
     limite = max(1, min(limite, MAX_LINHAS))
     sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"
     params: list = []
