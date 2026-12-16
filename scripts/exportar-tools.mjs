@@ -2,7 +2,8 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 import { GoogleClient } from "../connectors/google-contatos/dist/google.js";
 import { googleTools } from "../connectors/google-contatos/dist/tools.js";
@@ -77,14 +78,30 @@ function exportarGoogle(incluirEscrita) {
   return googleTools(client, incluirEscrita ? { auditoria: undefined } : undefined).map(serializarTool);
 }
 
-function construirAmbienteWhatsapp(incluirEscrita) {
-  const pathFixo =
+function resolverBinarioUv() {
+  const candidatos =
     process.platform === "win32"
-      ? `${process.env.LOCALAPPDATA ?? "C:\\Users\\Default\\AppData\\Local"}\\Microsoft\\WinGet\\Links;${process.env.USERPROFILE ?? ""}\\.local\\bin;C:\\Windows\\System32`
-      : "/usr/local/bin:/usr/bin:/bin";
+      ? [
+          process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links", "uv.exe") : "",
+          process.env.USERPROFILE ? join(process.env.USERPROFILE, ".local", "bin", "uv.exe") : "",
+          String.raw`C:\Program Files\uv\uv.exe`,
+        ]
+      : ["/usr/local/bin/uv", "/usr/bin/uv", process.env.HOME ? join(process.env.HOME, ".local", "bin", "uv") : ""];
+
+  for (const caminho of candidatos) {
+    if (caminho && existsSync(caminho)) {
+      return caminho;
+    }
+  }
+  return "uv";
+}
+
+function construirAmbienteWhatsapp(incluirEscrita) {
+  const pathEstatico =
+    process.platform === "win32" ? String.raw`C:\Windows\System32;C:\Windows` : "/usr/local/bin:/usr/bin:/bin";
 
   return {
-    PATH: pathFixo,
+    PATH: pathEstatico,
     ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
     ...(process.env.USERPROFILE ? { USERPROFILE: process.env.USERPROFILE } : {}),
     ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
@@ -103,7 +120,8 @@ function exportarWhatsapp(incluirEscrita) {
     "print(json.dumps([t.model_dump(by_alias=True, exclude_none=True) for t in tools], ensure_ascii=False))",
   ].join("; ");
 
-  const stdout = execFileSync("uv", ["run", "--directory", "connectors/whatsapp/mcp", "python", "-c", py], {
+  const binarioUv = resolverBinarioUv();
+  const stdout = execFileSync(binarioUv, ["run", "--directory", "connectors/whatsapp/mcp", "python", "-c", py], {
     encoding: "utf-8",
     env: construirAmbienteWhatsapp(incluirEscrita),
   });
