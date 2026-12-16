@@ -170,7 +170,7 @@ function gerarRelatorioMarkdown(conector, tools, incluirEscrita) {
   for (const tool of tools) {
     const somenteLeitura = tool.annotations?.readOnlyHint !== false;
     const modo = somenteLeitura ? "Leitura" : "Escrita";
-    const desc = (tool.description ?? "").replace(/\s+/g, " ").replace(/\|/g, "\\|");
+    const desc = (tool.description ?? "").replace(/\s+/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
     linhas.push(`| \`${tool.name}\` | ${modo} | ${desc} |`);
   }
 
