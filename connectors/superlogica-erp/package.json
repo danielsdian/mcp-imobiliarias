@@ -1,6 +1,6 @@
 {
   "name": "@mcp-imobiliarias/superlogica-erp",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Conector MCP para o ERP Superlógica Imobiliárias: leitura e escrita com confirmação",
   "type": "module",
   "private": true,
