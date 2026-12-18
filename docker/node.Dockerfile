@@ -9,7 +9,7 @@ ARG CONNECTOR=superlogica-erp
 
 # O build roda na arquitetura da máquina que compila (o resultado é JavaScript puro),
 # o que evita emulação lenta ao gerar a imagem arm64.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 ARG CONNECTOR
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
@@ -22,14 +22,18 @@ COPY connectors/${CONNECTOR} connectors/${CONNECTOR}
 RUN ./node_modules/.bin/tsc -b connectors/${CONNECTOR} \
   && npm prune --omit=dev
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 ARG CONNECTOR
 ENV NODE_ENV=production
 ENV MCP_TRANSPORTE=http MCP_HTTP_PORTA=8080
 WORKDIR /app
 # O conector roda só com node: tira npm, npx, corepack e yarn da imagem base (o tar, glob e minimatch
 # do npm embutido traziam CVEs) e aplica as correções do Alpine.
-RUN apk upgrade --no-cache \
+# Bumpe ALPINE_UPGRADE_REV para invalidar o cache desta camada quando sair patch no Alpine.
+ARG ALPINE_UPGRADE_REV=2026-12-18
+RUN echo "Alpine upgrade rev: ${ALPINE_UPGRADE_REV}" \
+  && apk upgrade --no-cache \
+  && apk list --installed busybox ssl_client \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /app/package.json ./
