@@ -4,10 +4,11 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 ## Metas para 12 meses
 
-| Meta | Indicador | Situação (14/12/2026) |
+| Meta | Indicador | Situação (18/12/2026) |
 | :---- | :---- | :---- |
 | Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) ([JSON](https://www.bestpractices.dev/projects/18159.json)) | Em 14/12/2026: *Passing* e *Silver* conquistados, *Baseline* 1 e 2 conquistados, *Gold* em 87% e *Baseline* 3 em 95%. Faltam só critérios que dependem de um segundo colaborador (abaixo) |
-| OpenSSF Scorecard ≥ 8 | Badge do README | Em acompanhamento depois do ruleset da `main` e das correções de segurança |
+| OpenSSF Scorecard ≥ 8 | Badge do README | ✅ Feito: nota ≥ 8 alcançada (badge no README) |
+| SLSA Build Level 3 | Proveniência verificável (`gh attestation verify`) e rulesets íntegros | Em andamento: atestados Sigstore, SBOM e `SHA256SUMS.txt` publicados; falta consolidar evidências de verificação por release e revisão de regras |
 | Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
 | Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
 | Releases reprodutíveis e verificáveis | SBOM, `SHA256SUMS.txt` e atestado em toda release | ✅ Feito: releases por conector, `.mcpb`, SBOM, `SHA256SUMS.txt` e atestado |
@@ -31,6 +32,8 @@ Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, at
 - **Validação do DRE e do fluxo de caixa com dados reais** (no `superlogica-erp`): `calcular_dre` e `calcular_fluxo_caixa` já estão implementados, porque o relatório 111A volta vazio pela API. Falta conferir com um caso real o formato da categoria nas apropriações (`st_conta_cont`); o diagnóstico de lançamentos sem categoria ajuda nisso.
 - **Escrita no ERP:** todas as rotas `POST` e `PUT` da especificação já têm ferramenta, cada uma desligada por padrão. Falta conferir com a API real os corpos que a especificação não documenta (29 rotas), e a importação de encargos e despesas por arquivo CSV, que precisa de envio de arquivo (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-em-andamento-acesso-de-escrita)).
 - **Servidor remoto em produção:** escolher o provedor OAuth (Auth0, Keycloak ou similar), publicar em um domínio com TLS e ligar `MCP_OAUTH_*` nos três conectores.
+- **Compatibilidade com outras IAs (ex.: Gemini):** validar e documentar o uso dos conectores via stdio e Streamable HTTP/OAuth 2.1 em clientes MCP além do Claude (como Gemini CLI), preservando máscara LGPD e confirmação humana na escrita.
+- **Integração com a plataforma Scaza:** avaliar rotas e autenticação na [documentação Postman da Scaza](https://documenter.getpostman.com/view/36669744/2sA3dvjY36#e6539695-856a-4d05-9ba8-24b8a8d2a35d) e estruturar um conector dedicado (`connectors/scaza/`) sob as mesmas regras invioláveis de leitura/escrita, máscara LGPD e auditoria.
 
 ## Já entregue
 
