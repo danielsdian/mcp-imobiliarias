@@ -24,7 +24,7 @@ Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o re
 **Quick start:** download a `.mcpb` from [Releases](https://github.com/danielsdian/mcp-imobiliarias/releases) and open it in Claude Desktop, or build from source (Node.js 22+):
 
 ```bash
-git clone https://github.com/danielsdian/mcp-imobiliarias.git && cd mcp-imobiliarias
+git clone [https://github.com/danielsdian/mcp-imobiliarias.git](https://github.com/danielsdian/mcp-imobiliarias.git) && cd mcp-imobiliarias
 npm ci && npm run build && npm test
 ```
 
@@ -72,9 +72,9 @@ O Google tem um [servidor MCP oficial da People API](https://developers.google.c
 Requisitos: **Node.js 22 ou superior** ([nodejs.org](https://nodejs.org)) e o **Claude Desktop** ([claude.ai/download](https://claude.ai/download)).
 
 ```bash
-git clone https://github.com/danielsdian/mcp-imobiliarias.git
+git clone [https://github.com/danielsdian/mcp-imobiliarias.git](https://github.com/danielsdian/mcp-imobiliarias.git)
 cd mcp-imobiliarias
-npm install
+npm ci
 npm run build   # compila o núcleo e todos os conectores
 npm test        # opcional: testes com dados simulados, sem acessar nenhuma API
 ```
@@ -145,7 +145,7 @@ gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imob
   --bundle superlogica-erp-v<versão>.intoto.jsonl
 ```
 
-As releases nascem como rascunho e só são publicadas depois que as imagens e todos os arquivos foram anexados (preparo para releases imutáveis). A proveniência existe só nas releases geradas a partir da adoção; as anteriores não a têm.
+As releases nascem como rascunho e só são publicadas depois que as imagens e todos os arquivos foram anexados, tornando-se imutáveis após a publicação. As releases atuais publicadas (`superlogica-erp`, `google-contatos` e `whatsapp`) já incluem os atestados de proveniência.
 
 As imagens Docker do GHCR também têm atestado Sigstore de proveniência, gravado no registro e ligado ao digest da imagem. O `gh` resolve a tag para o digest da imagem e confere o atestado desse digest:
 
@@ -163,7 +163,6 @@ O mesmo vale para `google-contatos`, `whatsapp-bridge` e `whatsapp-mcp`. O atest
 [![Builds reproduzíveis SHA-256](https://img.shields.io/badge/builds-reproduz%C3%ADveis%20SHA--256-2E7D32)](scripts/conferir-build-repetivel.sh) [![SBOM CycloneDX](https://img.shields.io/badge/SBOM-CycloneDX-025E8C)](https://github.com/danielsdian/mcp-imobiliarias/releases) [![OpenVEX v0.2.0](https://img.shields.io/badge/OpenVEX-v0.2.0-025E8C)](.openvex.json) [![Dependabot ativo](https://img.shields.io/badge/Dependabot-ativo-025E8C?logo=dependabot&logoColor=white)](.github/dependabot.yml) [![SonarCloud Issues](https://img.shields.io/sonar/violations/danielsdian_mcp-imobiliarias?server=https%3A%2F%2Fsonarcloud.io&label=SonarCloud%20issues)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias) [![Cobertura](https://sonarcloud.io/api/project_badges/measure?project=danielsdian_mcp-imobiliarias&metric=coverage)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias) [![Auth OAuth 2.1 | PKCE](https://img.shields.io/badge/auth-OAuth%202.1%20%7C%20PKCE-6E56CF)](DOCKER.md#oauth-21-recomendado)
 
 - **Leitura e escrita separadas.** A leitura passa por `getJson()` (`packages/core/src/http.ts`), que só faz GET, em rotas fixas no código. A escrita é ligada por conector, com variável própria, e segue sempre o mesmo modelo: operações e rotas fixas no código, prévia do que vai mudar, gravação só depois da confirmação do usuário e registro de auditoria. Hoje têm escrita o [ERP](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão) (as rotas `POST` e `PUT` da especificação) e o Google Contatos (criar e corrigir contatos): desligada por padrão, com prévia, aprovação e auditoria. O WhatsApp não envia: só prepara um link com o texto para você enviar.
-O núcleo `packages/core` mantém apenas três dependências de produção: `@modelcontextprotocol/server`, `zod` e `jose`.
 - **Máscara antes de chegar ao Claude**, em todos os servidores:
   - **CPF e CNPJ** em campos próprios e no meio de textos livres. Ex.: `529.982.247-25` vira `***.982.247-**`.
   - **RG** e outros documentos.
@@ -172,6 +171,8 @@ O núcleo `packages/core` mantém apenas três dependências de produção: `@mo
 - **Nada é armazenado:** cada pergunta vai direto à API, e as fotos não são baixadas (só os links chegam ao Claude). A exceção é a ponte do WhatsApp, que guarda as mensagens (e, se ligado, os áudios por N dias) num volume local.
 - Nomes, endereços, telefones e valores continuam visíveis, porque são necessários no dia a dia.
 - **A URL de um conector remoto é uma credencial:** fica só nas configurações do Claude e no `.env` do servidor, nunca no repositório nem em projetos compartilhados.
+
+> **Escopo da reprodutibilidade:** o selo **Builds reproduzíveis SHA-256** refere-se à verificação executada por `scripts/conferir-build-repetivel.sh` — e não às imagens Docker, que aplicam `apk upgrade`/`apt-get upgrade` em tempo de build para incorporar correções de segurança da distribuição.
 
 Detalhes no [caso de segurança](ASSURANCE_CASE.md) e na [política de segurança](SECURITY.md).
 
@@ -202,9 +203,9 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | :---- | :---- |
 | `packages/core/` | Núcleo compartilhado (`@mcp-imobiliarias/core`): `http.ts` (GET, timeout, erros sem vazar tokens), `mask.ts` (LGPD), `config.ts`, `server.ts` (fábrica MCP), `entrada.ts` (stdio ou HTTP), `oauth.ts`, `escrita.ts` (prévia e auditoria) |
 | `connectors/<conector>/` | Um conector: `src/` (cliente, ferramentas, configuração e entrada), `test/` (com `fetch` simulado) e `README.md` |
-| `scripts/` | `empacotar-mcpb.mjs`: gera as extensões `.mcpb` (esbuild nos conectores Node, `uv.lock` conferido contra os hashes no WhatsApp, e teste de fumaça) |
+| `scripts/` | `empacotar-mcpb.mjs` (gera as extensões `.mcpb`, com esbuild nos conectores Node, `uv.lock` conferido contra os hashes no WhatsApp e teste de fumaça) e `conferir-build-repetivel.sh` (confere builds reproduzíveis) |
 | `test-utils/` | Utilidades de teste compartilhadas (`fetch` simulado) |
-| `docker/node.Dockerfile` | Imagem de um conector Node (`--build-arg CONNECTOR=<conector>`) |
+| `docker/` e Dockerfiles do WhatsApp | `docker/node.Dockerfile` (imagem dos conectores Node, via `--build-arg CONNECTOR=<conector>`) e Dockerfiles de ponte/MCP em `connectors/whatsapp/` |
 | `docs/ARQUITETURA.md` | Arquitetura, decisões e fases futuras |
 | `docs/adr/` | ADRs das decisões arquiteturais duráveis |
 | `docs/IMPORTAR-WHATSAPP.md` | Procedimento para trazer o conector do WhatsApp com histórico |
@@ -213,15 +214,11 @@ Para criar um conector novo, veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conecto
 
 ---
 
-## 🙋 Como contribuir
+## 🤝 Comunidade, segurança e contribuição
 
 [![Good First Issues](https://img.shields.io/github/issues/danielsdian/mcp-imobiliarias/good%20first%20issue?label=good%20first%20issues&color=2E7D32)](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue)
 
 O projeto tem um único mantenedor e procura mais gente. Para começar, escolha uma das issues marcadas [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue) (testes, exemplos de uso nos READMEs e instalação do zero). Leia o [guia de contribuição](CONTRIBUTING.md) (inclusive o sign-off DCO em todo commit) e abra o PR; o CI confere o resto. Outros sistemas usados por imobiliárias também são bem-vindos como conectores novos.
-
----
-
-## 🤝 Comunidade, segurança e contribuição
 
 - **Dúvidas e suporte:** veja [SUPPORT.md](.github/SUPPORT.md).
 - **Contribuir:** leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
