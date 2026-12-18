@@ -9,7 +9,7 @@ ARG CONNECTOR=superlogica-erp
 
 # O build roda na arquitetura da máquina que compila (o resultado é JavaScript puro),
 # o que evita emulação lenta ao gerar a imagem arm64.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 ARG CONNECTOR
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
@@ -22,7 +22,7 @@ COPY connectors/${CONNECTOR} connectors/${CONNECTOR}
 RUN ./node_modules/.bin/tsc -b connectors/${CONNECTOR} \
   && npm prune --omit=dev
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 ARG CONNECTOR
 ENV NODE_ENV=production
 ENV MCP_TRANSPORTE=http MCP_HTTP_PORTA=8080
