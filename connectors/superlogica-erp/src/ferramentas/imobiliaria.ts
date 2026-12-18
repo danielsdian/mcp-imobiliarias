@@ -228,7 +228,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "detalhar_vistoria",
     title: "Detalhes de vistorias",
     description:
-      "Consulta o histórico de eventos ou os modelos reutilizáveis de vistorias (paginação padrão de 50 por página). Use listar_vistorias antes para localizar o idVistoria e ver dados gerais da vistoria; para editar itens, use atualizar_item_vistoria. Com idVistoria, filtra os eventos daquela vistoria; no modo de modelos, idVistoria é ignorado.",
+      "Consulta o histórico de eventos ou os modelos reutilizáveis de vistorias (paginação padrão de 50 por página). Use listar_vistorias antes para localizar o idVistoria e ver dados gerais da vistoria. Com idVistoria, filtra os eventos daquela vistoria; no modo de modelos, idVistoria é ignorado.",
     path: "/vistorias/historico",
     inputShape: {
       dado: z.enum(["historico", "modelos"]).describe("O que consultar."),
