@@ -32,9 +32,9 @@ Conectores Node têm `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, 
 9. **Dependências e imagens endurecidas** (checado em `packages/core/test/arquitetura.test.ts`):
    - lockfiles sincronizados (`package-lock.json`, `requirements*.txt` com hashes, `go.sum`) e na última versão estável;
    - imagem base com tag estável (nada de `alpha`, `beta`, `rc`, `a2`) e digest;
-   - Debian: `apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*`; Alpine: `apk upgrade --no-cache`;
+   - Debian: `apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*` (com `ARG DEBIAN_UPGRADE_REV` para invalidar o cache quando sair patch, mantendo o digest `@sha256` e imprimindo versões com `dpkg-query`); Alpine: `apk upgrade --no-cache` (com `ARG ALPINE_UPGRADE_REV`, sem misturar `edge`);
    - imagem final enxuta: sem npm/npx/corepack/yarn no Node e sem pip/setuptools/wheel/ensurepip no Python (o build confere);
-   - mínimos da varredura de 14/12/2026: `tar>=8.0.2`, `glob>=14.0.6`, `minimatch>=11.0.8` (se voltarem ao lockfile, use `overrides`), `passwd`/`login.defs>=1:4.17.4-2+deb13u1`;
+   - mínimos das varreduras (14/12/2026 e 18/12/2026): `tar>=8.0.2`, `glob>=14.0.6`, `minimatch>=11.0.8` (se voltarem ao lockfile, use `overrides`), `passwd`/`login.defs>=1:4.17.5-0+deb13u1` e, no Alpine 3.25 (`x86_64`), `busybox`/`ssl_client>=1.38.0-r12`;
    - Python na série 3.15 GA (nada de 3.16 alfa); subir para 3.16 quando sair GA (CVEs do 3.15.3 só têm correção lá).
 
 ## 3. APIs (consulte, não adivinhe)
