@@ -4,9 +4,31 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-> **A partir das releases por conector, cada conector tem o próprio changelog, gerado automaticamente:** [`superlogica-erp`](connectors/superlogica-erp/CHANGELOG.md) [`whatsapp`](connectors/whatsapp/CHANGELOG.md) e [`google-contatos`](connectors/google-contatos/CHANGELOG.md). Este arquivo guarda o histórico anterior e não recebe mais entradas.
+> **A partir das releases por conector, cada conector tem o próprio changelog, gerado automaticamente:** [`superlogica-erp`](connectors/superlogica-erp/CHANGELOG.md), [`whatsapp`](connectors/whatsapp/CHANGELOG.md) e [`google-contatos`](connectors/google-contatos/CHANGELOG.md). Este arquivo guarda o histórico anterior e não recebe mais entradas.
 
-## [Não lançado] (entra em superlogica-erp 0.5.0 e whatsapp 0.1.0)
+## [0.5.0] - 2026-12-15
+
+### Adicionado
+
+- Empacotamento de extensões `.mcpb` (`scripts/empacotar-mcpb.mjs`) com builds repetíveis e testes de fumaça via `StdioClientTransport`.
+- Geração de interfaces (`scripts/gerar-interfaces.mjs`) e exportação de ferramentas para avaliação TDQS (`scripts/exportar-tools.mjs`).
+- Concorrência e configuração multi-linguagem nos workflows de CI (#126).
+
+### Alterado
+
+- Refinamento das descrições das 77 ferramentas do `superlogica-erp` para Tier A no TDQS (#148).
+- Endurecimento de segurança em múltiplas camadas (#145, #146, #147), permissões do CodeQL (#137) e ajustes no Scorecard (#138).
+- Execução de `npm ci` / instalações com `--ignore-scripts` e `--only-binary :all:` nos fluxos de build, Docker e release (#134, #135, #136, #144).
+
+### Corrigido
+
+- Atualização da dependência transitiva `qs` via `npm audit fix` (#149).
+- Fixação de digest e versão do `go-118-fuzz-build` no ClusterFuzzLite (#150).
+- Resolução explícita do binário `uv`, `PATH` estático, `String.raw` e empacotamento paralelo com `Promise.all` nos scripts (#151, #152).
+
+## [Histórico anterior às releases por conector]
+
+*(Entradas originalmente listadas sob "Não lançado" antes da separação dos changelogs por conector em `superlogica-erp` 0.5.0 e `whatsapp` 0.1.0.)*
 
 ### Segurança
 
@@ -22,17 +44,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Adicionado
 
 - `superlogica-erp`: as ferramentas de pessoas passam a devolver só as colunas principais por padrão (cada cadastro completo tem cerca de 7 KB e as listas eram truncadas); `completo: true` traz todos os campos.
-
 - `superlogica-erp`: `detalhar_manutencao` (histórico, fornecedores e orçamentos), `detalhar_vistoria` (itens, modelos e histórico) e `listar_despesas_imoveis_vagos_detalhado` (`GET /imoveisdespesa/listar`), rotas GET da spec que ainda não tinham ferramenta.
-
 - `superlogica-erp`: `listar_repasses` (somente leitura, `GET /imoveisdespesa`), com os filtros conferidos na API real: não repassados, status, sem boleto, imóvel, contrato e lançamento. Nomes de proprietários de crédito e débito e o documento do pagador vêm ocultos; a máscara passa a reconhecer campos como `st_cpfcnpjpagadororiginal_imod`.
-
 - `superlogica-erp`: cadastro de pessoas somente leitura: `listar_pessoas`, `listar_proprietarios`, `listar_inquilinos`, `listar_fiadores` e `listar_corretores` (busca por texto, ID e paginação), com CPF/CNPJ, RG e dados bancários mascarados.
-
 - Conector `whatsapp` importado com o histórico (sanitizado e convertido para SHA-256) em `connectors/whatsapp/`: ponte whatsmeow em Go que só grava as mensagens e MCP em Python somente leitura (`listar_conversas`, `ler_conversa`, `buscar_mensagens`, `mensagens_recentes`). Novidades na importação: máscara de CPF/CNPJ no texto das mensagens (`MCP_MASK_SENSITIVE`), testes em Go e Python no CI, imagens `whatsapp-bridge` e `whatsapp-mcp` no GHCR (amd64 e arm64), MCP com usuário sem privilégios e Dependabot para Go, pip e as imagens base.
-
 - Licença [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`), com cabeçalhos SPDX nos arquivos de código, sign-off (DCO) obrigatório e aviso de CLA para contribuições relevantes no `CONTRIBUTING.md`.
-
 - `superlogica-erp`: financeiro somente leitura pela API Financeiro (mesmos tokens): `listar_inadimplencia`, `consultar_extrato_caixa` (período obrigatório, paginado pelo conector), `consultar_saldo_caixa` e `listar_contas_bancarias`. Na API Imobiliárias, `listar_cobrancas` (status, período, contrato e cliente). Nova variável opcional `SUPERLOGICA_FINANCEIRO_BASE_URL`.
 
 ### Alterado
@@ -40,26 +56,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - `listar_contratos` não traz mais, por padrão, os dados embutidos de proprietários, inquilinos e imóveis (antes poucos contratos já passavam do limite da resposta). Os parâmetros enviados à API passam a ser `comDadosDosProprietarios`, `comDadosDosInquilinos` e `comDadosDosImoveis`, conferidos com a API real.
 - Todas as respostas vêm sem campos vazios e em JSON compacto, o que reduz bastante o tamanho.
 - Documentado que o código do imóvel na imobiliária é o campo `st_identificador_imo`.
-
-## [0.5.0] - 2026-12-15
-
-### Added
-
-- Empacotamento de extens?es `.mcpb` (`scripts/empacotar-mcpb.mjs`) com builds repet?veis e testes de fuma?a via `StdioClientTransport`.
-- Gera??o de interfaces (`scripts/gerar-interfaces.mjs`) e exporta??o de ferramentas para avalia??o TDQS (`scripts/exportar-tools.mjs`).
-- Concorr?ncia e configura??o multi-linguagem nos workflows de CI (#126).
-
-### Changed
-
-- Refinamento das descri??es das 77 ferramentas do `superlogica-erp` para Tier A no TDQS (#148).
-- Endurecimento de seguran?a em m?ltiplas camadas (#145, #146, #147), permiss?es do CodeQL (#137) e ajustes no Scorecard (#138).
-- Execu??o de `npm ci` / instala??es com `--ignore-scripts` e `--only-binary :all:` nos fluxos de build, Docker e release (#134, #135, #136, #144).
-
-### Fixed
-
-- Atualiza??o da depend?ncia transitiva `qs` via `npm audit fix` (#149).
-- Fixa??o de digest e vers?o do `go-118-fuzz-build` no ClusterFuzzLite (#150).
-- Resolu??o expl?cita do bin?rio `uv`, `PATH` est?tico, `String.raw` e empacotamento paralelo com `Promise.all` nos scripts (#151, #152).
 
 ## [0.4.0] - 2026-12-13
 
@@ -121,7 +117,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Máscara LGPD de CPF/CNPJ, RG, dados bancários e segredos.
 - Imagem Docker com ponte stdio → Streamable HTTP.
 
-[Não lançado]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/danielsdian/superlogica-imobiliarias-mcp/releases/tag/v0.1.0
+[0.3.0]: https://github.com/danielsdian/mcp-imobiliarias/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/danielsdian/mcp-imobiliarias/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/danielsdian/mcp-imobiliarias/releases/tag/v0.1.0

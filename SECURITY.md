@@ -46,7 +46,7 @@ O modelo de ameaças completo está no [caso de segurança](ASSURANCE_CASE.md).
 | Média (CVSS 4.0 a 6.9) | Em **60 dias** |
 | Baixa ou informativa (CVSS < 4.0) | Na próxima atualização de rotina |
 
-Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** corrigida em até **60 dias**. Vale também para alertas do Dependabot nas dependências npm, nas GitHub Actions e na imagem Docker.
+Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** corrigida em até **60 dias**. Vale também para alertas do Dependabot nas dependências npm, pip e Go, nas GitHub Actions e nas imagens Docker.
 
 ## Análise de dependências (SCA) e código (SAST)
 
@@ -55,6 +55,7 @@ Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** 
 | Dependabot (npm, pip, Go, Actions, Docker) | Semanal e por alerta | Atualizações seguem os prazos acima |
 | `dependency-review.yml` | Todo PR | Bloqueia dependência nova com vulnerabilidade moderada ou maior |
 | CodeQL (*code scanning*; TypeScript, Python, Go e Actions; `codeql.yml`, sem filtro de caminho) | Todo PR, push e semanal | **Bloqueia o merge** (ruleset da `main`) de PR que introduza alerta de segurança de gravidade média (CVSS ≥ 4.0) ou maior, ou qualquer alerta de nível erro; os demais seguem os prazos acima |
+| Socket Security (`socket.yml`) | Todo PR e push | Analisa dependências e licenças das cadeias npm, pip e Go |
 | OpenSSF Scorecard | Push e semanal | Alertas abertos são tratados nos prazos acima |
 | Varredura das imagens (Trivy ou similar) | Antes de cada release e após alertas | Pacotes do sistema atualizados no build (`apt-get upgrade`, `apk upgrade`) |
 
@@ -72,7 +73,7 @@ Quando um alerta (Dependabot, CodeQL, varredura das imagens) aponta uma vulnerab
 4. A cada mudança, aumente `version` e atualize `timestamp`. A declaração é revisada quando o componente ou a versão muda e, no mais tardar, na data de revisão registrada no `impact_statement`.
 5. Se a análise concluir que o projeto **é** afetado, o alerta segue os prazos de correção acima.
 
-O documento começa vazio (`"statements": []`): nenhuma vulnerabilidade foi declarada como não explorável.
+As declarações ativas ficam em [`.openvex.json`](.openvex.json); inicialmente ele é criado vazio (`"statements": []`) até que alguma vulnerabilidade seja formalmente declarada como não explorável.
 
 ## Segredos e credenciais
 
@@ -80,8 +81,8 @@ O documento começa vazio (`"statements": []`): nenhuma vulnerabilidade foi decl
 - **URL do conector remoto:** quando o conector roda num servidor com um segredo no caminho da URL, **a URL inteira é uma credencial**. Ela fica só nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, PRs, capturas de tela, documentos ou projetos compartilhados. Se vazar, troque o segredo (veja [DOCKER.md](DOCKER.md#operação)).
 - **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos de contratos e manutenções. No Google, o escopo é `contacts.readonly` (ou `contacts`, só se for ligar a escrita).
 - **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano. No Google, revogue em <https://myaccount.google.com/permissions>.
-- **Credenciais do projeto:** o secret `RELEASE_PLEASE_TOKEN` é *fine-grained*, só deste repositório, com validade de no máximo um ano; é renovado antes de expirar e revogado na hora se houver suspeita. Publicação de imagens e atestados usa o `GITHUB_TOKEN` efêmero e OIDC (sem chaves guardadas). Só o mantenedor administra secrets.
-- **Repositório:** o único secret do CI é o `RELEASE_PLEASE_TOKEN` (acima); o restante usa o `GITHUB_TOKEN` efêmero e OIDC. Ative o *secret scanning* com *push protection* nas configurações do GitHub.
+- **Credenciais do projeto:** o workflow de release usa a GitHub App dedicada (`RELEASE_PLEASE_APP_ID` e `RELEASE_PLEASE_APP_PRIVATE_KEY`) para emitir tokens de curta duração; o segredo `RELEASE_PLEASE_TOKEN` (*fine-grained*, só deste repositório, com validade de no máximo um ano) pode ser mantido apenas nos fluxos que ainda dependem dele. Publicação de imagens e atestados usa o `GITHUB_TOKEN` efêmero e OIDC (sem chaves guardadas). Só o mantenedor administra secrets.
+- **Repositório:** ative o *secret scanning* com *push protection* nas configurações do GitHub.
 
 ## Escrita no ERP
 
@@ -98,4 +99,4 @@ Detalhes no [README do conector](connectors/superlogica-erp/README.md#-escrita-o
 
 ## LGPD
 
-Os conectores não armazenam dados das fontes (a auditoria opcional da escrita guarda só IDs, códigos e hashes, sem texto livre); ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet. O `google-contatos` lê a agenda inteira (escopo `contacts.readonly`), e o refresh token dá acesso de leitura a todos os contatos, por isso deve ser tratado como senha. A ponte do WhatsApp guarda localmente a sessão e as mensagens, como descrito no [caso de segurança](ASSURANCE_CASE.md#whatsapp).
+Os conectores não armazenam dados das fontes (a auditoria opcional da escrita guarda só IDs, códigos e hashes, sem texto livre); eles repassam as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet. O `google-contatos` lê a agenda inteira (escopo `contacts.readonly`), e o refresh token dá acesso de leitura a todos os contatos, por isso deve ser tratado como senha. A ponte do WhatsApp guarda localmente a sessão e as mensagens; se a transcrição usar um serviço externo (como OpenAI ou Groq), o áudio dos clientes sai do seu ambiente e exige base legal própria, como descrito no [caso de segurança](ASSURANCE_CASE.md#whatsapp).
