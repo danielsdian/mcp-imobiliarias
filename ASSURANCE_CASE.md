@@ -1,6 +1,6 @@
 # Caso de Segurança
 
-Este documento explica por que os conectores Node (`superlogica-erp` e `google-contatos`) são seguros para o uso a que se destina: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. O WhatsApp tem a seção [WhatsApp](#whatsapp). A escrita tem argumentos próprios nas seções [Escrita no ERP](#escrita-no-erp) e [Google Contatos: escrita opcional](#google-contatos-escrita-opcional).
+Este documento explica por que os conectores Node (`superlogica-erp` e `google-contatos`) são seguros para o uso a que se destinam: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. O WhatsApp tem a seção [WhatsApp](#whatsapp). A escrita tem argumentos próprios nas seções [Escrita no ERP](#escrita-no-erp) e [Google Contatos: escrita opcional](#google-contatos-escrita-opcional).
 
 ## Arquitetura, atores e fluxos de dados
 
@@ -46,7 +46,7 @@ flowchart LR
   DB[("SQLite local")]
   C -->|"1 argumentos Zod; stdio ou HTTPS"| M
   C -. "2 autenticação Bearer/OIDC" .-> O
-  M -->|"GET em rotas fixas"| E
+  M -->|"GET em rotas fixas (POST/PUT/PATCH só com confirmação)"| E
   W -->|"Grava mensagens"| DB
   M <-->|"Somente leitura; volume :ro"| DB
   M -->|"Mascaramento LGPD"| C
@@ -84,7 +84,7 @@ sequenceDiagram
 6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `perPage` máximo, formatos de data), e respostas grandes são truncadas.
 7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP e o escopo `contacts.readonly` no Google.
 8. **Isolamento entre sistemas.** Cada servidor roda em processo (ou container) próprio e recebe só as credenciais do seu sistema. Um problema num deles não expõe os tokens dos outros.
-9. **Cadeia de suprimentos.** Poucas dependências (`@modelcontextprotocol/server`, `zod`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
+9. **Cadeia de suprimentos.** Poucas dependências de produção (`@modelcontextprotocol/server`, `zod` e `jose`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
 
 ## Fraquezas tratadas (CWE)
 
@@ -149,7 +149,7 @@ O núcleo Node mantém como dependências de produção somente `@modelcontextpr
 
 ## Escrita no ERP
 
-Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha as ferramentas de escrita ligadas, até 44 (`connectors/superlogica-erp/src/escrita/`), cada uma com rota fixa. O modelo continua não confiável: ele pode ser induzido por texto de terceiros a tentar gravar. Os argumentos abaixo garantem que toda gravação seja a que uma pessoa viu e aprovou.
+Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha as ferramentas de escrita habilitadas (até 44, em `connectors/superlogica-erp/src/escrita/`), cada uma com rota fixa. O modelo continua não confiável: ele pode ser induzido por texto de terceiros a tentar gravar. Os argumentos abaixo garantem que toda gravação seja a que uma pessoa viu e aprovou.
 
 | Argumento | Como é garantido | Teste (`escrita.test.ts`) |
 | :---- | :---- | :---- |
@@ -160,7 +160,7 @@ Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha as ferramentas de escr
 | Nada é gravado sem prévia | A primeira chamada nunca envia nada: devolve o corpo exato e um `idPrevia` | "primeira chamada só devolve a prévia" |
 | A confirmação vale só para o que foi mostrado | O `idPrevia` é um HMAC-SHA256 do corpo, da ferramenta e da validade, com chave que o modelo não conhece; o corpo é recalculado na confirmação | "recusa confirmar sem prévia, com argumentos diferentes ou com id inventado" |
 | Sem repetição nem prévia velha | Uso único por processo e validade de 10 minutos (configurável até 60) | "aceita uma vez, recusa reutilização", "expira" |
-| Atualização não apaga campos nem sobrescreve mudança alheia | `atualizar_manutencao`, `atualizar_contrato`, `atualizar_imovel` e `atualizar_vistoria` leem o registro, envia todos os campos com só as mudanças e recusa se o chamado mudou depois da prévia | "envia o chamado inteiro", "recusa se o chamado mudou no ERP" |
+| Atualização não apaga campos nem sobrescreve mudança alheia | `atualizar_manutencao`, `atualizar_contrato`, `atualizar_imovel` e `atualizar_vistoria` leem o registro, enviam todos os campos aplicando só as mudanças e recusam a gravação se o registro mudou depois da prévia | "envia o chamado inteiro", "recusa se o chamado mudou no ERP" |
 | Toda tentativa é auditada | A tentativa é registrada antes do envio; se o arquivo falhar, nada é enviado. Textos livres viram tamanho e hash | "se a auditoria em arquivo falhar, nada é enviado", "textos livres viram tamanho e hash" |
 | Erros da API não passam por sucesso | `status` de erro no corpo com HTTP 200 vira erro e é auditado como falha | "status de erro no corpo" |
 | Anotações MCP corretas | `readOnlyHint: false` em todas; `destructiveHint` nas que substituem ou desfazem algo e em todas as financeiras; `idempotentHint` nas atualizações | "registra as ferramentas de escrita com as anotações certas" |
@@ -196,7 +196,7 @@ O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Pytho
 | Argumento | Como vale no WhatsApp | Teste |
 | :---- | :---- | :---- |
 | Não há como escrever no sistema | A ponte não tem chamada de envio, leitura confirmada nem presença; o build da imagem falha se aparecer uma | `TestSemChamadasDeEnvio` (Go) e `grep` no `bridge/Dockerfile` |
-| O MCP não altera dados | SQLite aberto com `mode=ro`, volume montado `:ro`, nenhuma ferramenta de envio | `test_banco_aberto_somente_leitura`, `test_sem_ferramenta_de_envio` |
+| O MCP não altera dados | SQLite aberto com `mode=ro`, volume montado `:ro`, nenhuma ferramenta de envio (o servidor apenas prepara um link com o texto para envio manual pelo usuário) | `test_banco_aberto_somente_leitura`, `test_sem_ferramenta_de_envio` |
 | Dados sensíveis mascarados | CPF e CNPJ no texto das mensagens, com dígito verificador para não esconder telefones (`mcp/mascara.py`, mesmas regras de `mask.ts`) | `test_mascara.py`, `test_ferramentas_mascaram_documentos` |
 | Entradas limitadas | Limites de linhas por ferramenta, no máximo 50 telefones por busca, datas e telefones validados; SQL sempre parametrizado | `test_data_invalida`, `test_busca_por_telefone_limites`, `test_telefone.py` |
 | Conteúdo de terceiros não é instrução | As instruções do servidor dizem ao Claude para tratar as mensagens como dado | Revisão |
@@ -226,3 +226,4 @@ Registro da revisão humana de segurança: cada linha abaixo é revisada e aprov
 | 2026-12-14 | Servidor HTTP nativo sem estado com OAuth 2.1 e extensões `.mcpb` | [Riscos conhecidos](#riscos-conhecidos): JWT de chave assimétrica com emissor, audiência e lista de usuários; sem emissor, sobe sem autenticação e avisa no log. A `.mcpb` guarda os tokens no cofre do sistema |
 | 2026-12-14 | Alerta CodeQL #19 (emissor OAuth no log), escrita do Google (nome vazio, resposta não JSON, atualização parcial), telefones 0800 e varredura das imagens | Log sem dados de configuração; validações com testes; npm removido da imagem Node, `setuptools` 84 e `apt-get upgrade` no WhatsApp; releases com SBOM, `SHA256SUMS.txt` e atestado Sigstore |
 | 2026-12-16 | Whisper: imagem oficial pré-compilada do whisper.cpp no lugar do build local | Imagem de terceiro fixada por tag de commit e digest, sem root (`user: 65534`), só leitura, sem capacidades e só na rede interna sem saída. O ffmpeg completo do Ubuntu 22.04 traz mais CVEs para os scanners que o build mínimo anterior; risco aceito pelo isolamento |
+| 2026-12-18 | Base Node Alpine (`docker/node.Dockerfile`), limpeza de tags antigas e triagem Trivy na `main` | Digest de `node:26-alpine` atualizado para `sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33` (Alpine 3.25.1), com `ARG ALPINE_UPGRADE_REV` para invalidar o cache do `apk upgrade` e registro das versões de `busybox`/`ssl_client` no build. Em 2026-12-18, `v3.25/main/x86_64` já fornece `1.38.0-r13` (acima da correção `1.38.0-r12` da `CVE-2026-124747`), enquanto `v3.25/main/aarch64` ainda serve `1.38.0-r9` — rebuild `arm64` pendente após sincronização do espelho. Tags antigas removidas (mantidas as 4 tags do manifest e 3 releases publicadas com atestado). Alertas `#59` e `#60` de `shadow-utils` em `whatsapp-mcp` pendentes de triagem |
