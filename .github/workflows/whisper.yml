@@ -151,9 +151,9 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           mkdir -p modelos
-          curl -fsSL -o modelos/ggml-tiny.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin
+          curl -fsSL --proto "=https" --tlsv1.2 -o modelos/ggml-tiny.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin
           chmod 644 modelos/ggml-tiny.en.bin
-          curl -fsSL -o jfk.wav "https://raw.githubusercontent.com/ggml-org/whisper.cpp/${WHISPER}/samples/jfk.wav"
+          curl -fsSL --proto "=https" --tlsv1.2 -o jfk.wav "https://raw.githubusercontent.com/ggml-org/whisper.cpp/${WHISPER}/samples/jfk.wav"
           ffmpeg -loglevel error -i jfk.wav -c:a libopus -b:a 24k jfk.ogg
           docker run -d --name whisper -p 8080:8080 --user 65534:65534 --read-only --tmpfs /tmp \
             --cap-drop ALL --security-opt no-new-privileges -v "$PWD/modelos:/models:ro" "$TESTE" \
