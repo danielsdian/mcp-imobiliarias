@@ -34,7 +34,7 @@ export function googleContactsTools(client: GoogleContactsClient, escrita?: Goog
       name: "buscar_contatos_google",
       title: "Buscar contatos no Google",
       description:
-        "Busca contatos na agenda do Google por nome, telefone, e-mail ou empresa e devolve id, nome, telefones, e-mails e empresa de cada um; lista vazia se nada bater. Use listar_contatos_google para percorrer a agenda toda e detalhar_contato_google para a ficha completa de um id.",
+        "Busca na agenda pelo começo de nome, telefone, e-mail ou empresa (limite padrão 20, máx. 30) e devolve id, nome, telefones, e-mails e empresa; lista vazia se nada bater. Não serve para percorrer a agenda (listar_contatos_google) nem para a ficha completa (detalhar_contato_google).",
       inputShape: {
         busca: z.string().min(1).max(200).describe("Nome, telefone, e-mail ou empresa."),
         limite: z.number().int().min(1).max(30).optional().describe("Padrão: 20."),
@@ -50,7 +50,7 @@ export function googleContactsTools(client: GoogleContactsClient, escrita?: Goog
       name: "listar_contatos_google",
       title: "Listar contatos do Google",
       description:
-        "Lista a agenda em páginas, dos contatos alterados mais recentemente aos mais antigos, com id, nome, telefones, e-mails, o total da agenda e o token proximaPagina (ausente na última página). Para achar alguém por nome ou número, use buscar_contatos_google; para cruzar com o ERP, comparar_contatos_erp_google.",
+        "Lista a agenda em páginas (porPagina padrão 100, máx. 200), dos contatos alterados há menos tempo aos mais antigos, com id, nome, telefones, e-mails, o total e proximaPagina, que vai na chamada seguinte (ausente na última). Para achar alguém, use buscar_contatos_google; para cruzar com o ERP, comparar_contatos_erp_google.",
       inputShape: {
         porPagina: z.number().int().min(1).max(200).optional().describe("Padrão: 100."),
         proximaPagina: z.string().max(500).optional().describe("Da chamada anterior."),
@@ -83,7 +83,7 @@ export function googleContactsTools(client: GoogleContactsClient, escrita?: Goog
     {
       name: "comparar_contatos_erp_google",
       title: "Comparar contatos do ERP com o Google",
-      description: `Compara até ${MAX_PESSOAS_COMPARACAO} pessoas do ERP (nome, telefones e e-mails como no ERP) com a agenda inteira e classifica cada uma em divergente, ausente_no_google ou igual, com as diferenças e avisos (ex.: possíveis duplicados). Não grava nada; para corrigir, use atualizar_contato_google ou criar_contato_google, uma pessoa por vez.`,
+      description: `Compara até ${MAX_PESSOAS_COMPARACAO} pessoas do ERP com a agenda inteira (telefones em E.164, nomes sem acento e caixa) e classifica cada uma em divergente, ausente_no_google ou igual (só com incluirIguais), com diferenças e avisos. Não grava nada; para corrigir, use atualizar_contato_google ou criar_contato_google, uma pessoa por vez.`,
       inputShape: {
         pessoas: z
           .array(pessoaErp)
@@ -122,8 +122,8 @@ function ferramentasDeEscrita(escrita: GoogleContactsWriter): ToolDefinition[] {
       name: "atualizar_contato_google",
       title: "Atualizar contato do Google",
       description:
-        "Corrige um contato existente: troca o nome e adiciona ou remove telefones (E.164) e e-mails; o resto " +
-        "fica igual. Sem desfazer: telefone removido só volta se adicionado. Pessoa nova: criar_contato_google. " +
+        "Corrige um contato pelo id: troca o nome e põe ou tira até 5 telefones (gravados em E.164) e 5 e-mails; " +
+        "o resto fica igual. O removido só volta se adicionado. Pessoa nova: criar_contato_google. " +
         REGRA_CONFIRMACAO,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
       inputShape: {
@@ -144,8 +144,8 @@ function ferramentasDeEscrita(escrita: GoogleContactsWriter): ToolDefinition[] {
       name: "criar_contato_google",
       title: "Criar contato no Google",
       description:
-        "Cria um contato novo com nome, telefones e e-mails (ex.: ausente_no_google na comparação). A prévia " +
-        "lista possiveis_duplicados com o mesmo telefone ou e-mail; havendo, prefira atualizar_contato_google. " +
+        "Cria um contato com nome, até 5 telefones (gravados em E.164) e 5 e-mails. A prévia lista " +
+        "possiveis_duplicados (mesmo telefone ou e-mail); havendo, use atualizar_contato_google. " +
         REGRA_CONFIRMACAO,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
       inputShape: {
