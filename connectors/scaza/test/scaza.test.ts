@@ -41,7 +41,7 @@ const INCONSISTENCIAS = [
 
 /** Scaza simulada: login, cadastros por GET e débitos/inconsistências por POST. */
 function scaza() {
-  return vi.fn(async (url: string, init?: RequestInit) => {
+  return vi.fn(async (url: string, _init?: RequestInit) => {
     const rota = new URL(url).pathname.replace("/integracao", "");
     if (rota === "/logar") return ok({ token1: "jwt-falso", acabouPeriodoDeTeste: false });
     if (rota === "/listar-imoveis")
