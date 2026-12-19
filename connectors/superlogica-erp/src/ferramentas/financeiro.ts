@@ -13,12 +13,13 @@ import {
   CAMPOS_PRINCIPAIS_NOTA_FISCAL,
 } from "./campos.js";
 import {
+  clientesSacados,
   colunasPrincipais,
-  completo,
   date,
   id,
+  idPesquisaQuery,
+  listagemFinanceiro,
   naLista,
-  paginacaoFinanceiro,
   paginaQuery,
   paginarLocalmente,
   pagination,
@@ -59,9 +60,8 @@ const CLIENTES_POR_SITUACAO: SuperlogicaToolSpec = {
   inputShape: {
     situacao: z.enum(["inadimplentes", "adimplentes"]).describe("Inadimplentes ou em dia."),
     posicaoEm: date("Data de referência.").optional(),
-    clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs id_sacado_sac."),
-    ...completo,
-    ...paginacaoFinanceiro,
+    clientes: clientesSacados,
+    ...listagemFinanceiro,
   },
   toQuery: (a) => ({
     posicaoEm: toSuperlogicaDate(a.posicaoEm),
@@ -148,10 +148,9 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
       dataInicio: date("Início.").optional(),
       dataFim: date("Fim.").optional(),
       porDataDeCredito: z.boolean().optional().describe("Período pela data de crédito (padrão: vencimento)."),
-      clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs id_sacado_sac."),
+      clientes: clientesSacados,
       idConta: id("ID da conta (listar_contas_bancarias).").optional(),
-      ...completo,
-      ...paginacaoFinanceiro,
+      ...listagemFinanceiro,
     },
     toQuery: (a) => ({
       status: a.status as string | undefined,
@@ -176,8 +175,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
       status: z.enum(["pendentes", "liquidadas", "todas"]).optional().describe("Padrão: todas."),
       dataInicio: date("Início.").optional(),
       dataFim: date("Fim.").optional(),
-      ...completo,
-      ...paginacaoFinanceiro,
+      ...listagemFinanceiro,
     },
     // A rota ignora "status" e filtra por flstatus (0 todas, 1 liquidadas, 2 pendentes).
     toQuery: (a) => ({
@@ -221,10 +219,9 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     inputShape: {
       id: id("ID do fornecedor (id_favorecido_fav).").optional(),
       pesquisa: z.string().min(1).max(200).optional().describe("Nome ou fantasia."),
-      ...completo,
-      ...paginacaoFinanceiro,
+      ...listagemFinanceiro,
     },
-    toQuery: (a) => ({ id: a.id as number | undefined, pesquisa: a.pesquisa as string | undefined, ...paginaQuery(a) }),
+    toQuery: idPesquisaQuery,
     transform: recortar(CAMPOS_PRINCIPAIS_FORNECEDOR),
   },
   {
@@ -237,10 +234,9 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     inputShape: {
       id: id("ID do cliente (id_sacado_sac).").optional(),
       pesquisa: z.string().min(1).max(200).optional().describe("Nome, e-mail ou telefone."),
-      ...completo,
-      ...paginacaoFinanceiro,
+      ...listagemFinanceiro,
     },
-    toQuery: (a) => ({ id: a.id as number | undefined, pesquisa: a.pesquisa as string | undefined, ...paginaQuery(a) }),
+    toQuery: idPesquisaQuery,
     transform: recortar(CAMPOS_PRINCIPAIS_CLIENTE),
   },
   CLIENTES_POR_SITUACAO,
@@ -253,9 +249,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     path: "/composicao",
     inputShape: {
       apenasForaDeCobranca: z.boolean().optional().describe("Só as fora de cobrança."),
-      clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs id_sacado_sac."),
-      ...completo,
-      ...paginacaoFinanceiro,
+      clientes: clientesSacados,
+      ...listagemFinanceiro,
     },
     toQuery: (a) => ({
       // Grafia da própria API ("Pertecentes").
@@ -276,9 +271,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
       dataInicio: date("Emissão de.").optional(),
       dataFim: date("Emissão até.").optional(),
       status: statusTexto("Status das notas."),
-      clientes: z.array(z.number().int().positive()).max(50).optional().describe("IDs id_sacado_sac."),
-      ...completo,
-      ...paginacaoFinanceiro,
+      clientes: clientesSacados,
+      ...listagemFinanceiro,
     },
     toQuery: (a) => ({
       dtInicio: toSuperlogicaDate(a.dataInicio),

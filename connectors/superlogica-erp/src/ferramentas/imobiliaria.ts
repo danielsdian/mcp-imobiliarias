@@ -12,6 +12,7 @@ import {
   flag,
   id,
   ocultarCampos,
+  paginaImobiliaria,
   paginarLocalmente,
   pagination,
   principais,
@@ -54,8 +55,7 @@ const PESSOAS: SuperlogicaToolSpec = {
   toQuery: (a) => ({
     id: a.id as number | undefined,
     pesquisa: a.pesquisa as string | undefined,
-    pagina: a.pagina as number | undefined,
-    itensPorPagina: a.itensPorPagina as number | undefined,
+    ...paginaImobiliaria(a),
   }),
   transform: (data, a) => (a.completo === true ? data : selecionarCampos(data, CAMPOS_PRINCIPAIS_PESSOA)),
 };
@@ -90,8 +90,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       INQUILINOS: (a.inquilinos as number[] | undefined)?.join(","),
       PROPRIETARIOS: (a.proprietarios as number[] | undefined)?.join(","),
       idImoveis: a.imoveis as number[] | undefined,
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
   },
   {
@@ -120,8 +119,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       pesquisa: a.pesquisa as string | undefined,
       PROPRIETARIOS: (a.proprietarios as number[] | undefined)?.join(","),
       comStatus: a.status as string | undefined,
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
   },
   {
@@ -201,8 +199,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       id_imovel_imo: a.idImovel as number | undefined,
       id_contrato_con: a.idContrato as number | undefined,
       fl_tipo_vis: a.tipo as string | undefined,
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
   },
   {
@@ -239,8 +236,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     pathFor: (a) => (a.dado === "modelos" ? "/vistorias/modelos" : "/vistorias/historico"),
     toQuery: (a) => ({
       id: a.idVistoria as number | undefined,
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
   },
   {
@@ -261,8 +257,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       id_contrato_con: a.idContrato as number | undefined,
       dtInicio: toSuperlogicaDate(a.dataInicio),
       dtFim: toSuperlogicaDate(a.dataFim),
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
   },
   {
@@ -286,8 +281,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       id_imovel_imo: a.idImovel as number | undefined,
       dtInicio: toSuperlogicaDate(a.dataInicio),
       dtFim: toSuperlogicaDate(a.dataFim),
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
   },
   {
@@ -312,8 +306,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       idLabel: a.idContrato as number | undefined,
       todasDoClienteComId: a.idCliente as number | undefined,
       apenasColunasPrincipais: principais(a),
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
   },
   PESSOAS,
@@ -352,8 +345,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
       IDS_PROPRIETARIOS_SEM_CONTRATO: (a.proprietariosSemContrato as number[] | undefined)?.join(","),
       dtInicio: toSuperlogicaDate(a.dataInicio),
       dtFim: toSuperlogicaDate(a.dataFim),
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      ...paginaImobiliaria(a),
     }),
     transform: (data) => ocultarCampos(data, /^nome_proprietario(credito|debito)/),
   },
