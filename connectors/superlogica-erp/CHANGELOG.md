@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.11.0...superlogica-erp-v0.11.1) (2026-12-18)
+
+
+### Corrigido
+
+* **erp:** tira de detalhar_vistoria a menção a uma ferramenta de escrita ([#170](https://github.com/danielsdian/mcp-imobiliarias/issues/170)) ([ead845d](https://github.com/danielsdian/mcp-imobiliarias/commit/ead845d258d21adc90fdd7aa815be475982f21e18ee5a1c57bc56ae54c8fb17f))
+
 ## [0.11.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.10.4...superlogica-erp-v0.11.0) (2026-12-14)
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.3](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.7.2...whatsapp-v0.7.3) (2026-12-18)
+
+
+### Corrigido
+
+* **docker:** invalida cache do apt-get upgrade no whatsapp-mcp ([#178](https://github.com/danielsdian/mcp-imobiliarias/issues/178)) ([25dc8dd](https://github.com/danielsdian/mcp-imobiliarias/commit/25dc8dde9a07801e28b1b5ec2a3d890b1b2ca37fa6e8a019823c8bca52ccc526))
+
+## [0.7.2](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.7.1...whatsapp-v0.7.2) (2026-12-18)
+
+
+### Corrigido
+
+* **whatsapp:** republica release como imutável e com attestation ([#173](https://github.com/danielsdian/mcp-imobiliarias/issues/173)) ([7936360](https://github.com/danielsdian/mcp-imobiliarias/commit/7936360393f1469001407d08af2355c6d7a294bacb941a94474364cf4cdaa5ed))
+
 ## [0.7.1](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.7.0...whatsapp-v0.7.1) (2026-12-16)
 
 

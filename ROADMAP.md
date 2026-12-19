@@ -4,10 +4,11 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 ## Metas para 12 meses
 
-| Meta | Indicador | Situação (14/12/2026) |
+| Meta | Indicador | Situação (18/12/2026) |
 | :---- | :---- | :---- |
 | Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) ([JSON](https://www.bestpractices.dev/projects/18159.json)) | Em 14/12/2026: *Passing* e *Silver* conquistados, *Baseline* 1 e 2 conquistados, *Gold* em 87% e *Baseline* 3 em 95%. Faltam só critérios que dependem de um segundo colaborador (abaixo) |
-| OpenSSF Scorecard ≥ 8 | Badge do README | Em acompanhamento depois do ruleset da `main` e das correções de segurança |
+| OpenSSF Scorecard ≥ 8 | Badge do README | ✅ Feito: nota ≥ 8 alcançada (badge no README) |
+| SLSA Build Level 3 | Proveniência verificável (`gh attestation verify`) e rulesets íntegros | Em andamento: atestados Sigstore, SBOM e `SHA256SUMS.txt` publicados; falta consolidar evidências de verificação por release e revisão de regras |
 | Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
 | Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
 | Releases reprodutíveis e verificáveis | SBOM, `SHA256SUMS.txt` e atestado em toda release | ✅ Feito: releases por conector, `.mcpb`, SBOM, `SHA256SUMS.txt` e atestado |
@@ -30,14 +31,15 @@ Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, at
 - **Documentos do ERP** (no conector `superlogica-erp`): contrato para impressão, PDF do laudo de vistoria e recibo de despesa. Testadas com a API real, as rotas não servem para isso: a de impressão só devolve um link que exige login (e registra a impressão no ERP), a do laudo devolve o catálogo de relatórios e a do recibo não gera nada. Volta à pauta se a Superlógica documentar os parâmetros. O código de barras de despesa fica de fora de propósito: é dado de pagamento.
 - **Validação do DRE e do fluxo de caixa com dados reais** (no `superlogica-erp`): `calcular_dre` e `calcular_fluxo_caixa` já estão implementados, porque o relatório 111A volta vazio pela API. Falta conferir com um caso real o formato da categoria nas apropriações (`st_conta_cont`); o diagnóstico de lançamentos sem categoria ajuda nisso.
 - **Escrita no ERP:** todas as rotas `POST` e `PUT` da especificação já têm ferramenta, cada uma desligada por padrão. Falta conferir com a API real os corpos que a especificação não documenta (29 rotas), e a importação de encargos e despesas por arquivo CSV, que precisa de envio de arquivo (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-em-andamento-acesso-de-escrita)).
-
 - **Servidor remoto em produção:** escolher o provedor OAuth (Auth0, Keycloak ou similar), publicar em um domínio com TLS e ligar `MCP_OAUTH_*` nos três conectores.
-- **Transcrição de áudios do WhatsApp:** validar a imagem do whisper.cpp na VPS (modelo `small`) e a transcrição em segundo plano na ponte.
+- **Compatibilidade com outras IAs (ex.: Gemini):** validar e documentar o uso dos conectores via stdio e Streamable HTTP/OAuth 2.1 em clientes MCP além do Claude (como Gemini CLI), preservando máscara LGPD e confirmação humana na escrita.
+- **Integração com a plataforma Scaza:** avaliar rotas e autenticação na [documentação Postman da Scaza](https://documenter.getpostman.com/view/36669744/2sA3dvjY36#e6539695-856a-4d05-9ba8-24b8a8d2a35d) e estruturar um conector dedicado (`connectors/scaza/`) sob as mesmas regras invioláveis de leitura/escrita, máscara LGPD e auditoria.
 
 ## Já entregue
 
 - Conectores `superlogica-erp` (33 ferramentas de leitura), `google-contatos` e `whatsapp`, com extensões `.mcpb` para o Claude Desktop.
 - Escrita com prévia, confirmação e auditoria no ERP (44 operações) e no Google Contatos; no WhatsApp, só rascunhos (`preparar_resposta`).
+- Transcrição de áudios do WhatsApp com a imagem oficial pré-compilada do `whisper.cpp` (modelo `small`) em segundo plano na ponte e sob demanda no MCP.
 - DRE e fluxo de caixa calculados, resumos de imóvel e de pessoa, e API Financeiro.
 - Servidor HTTP nativo sem estado, OAuth 2.1 e limite de chamadas por usuário.
 - Releases automáticas por conector, imagens Docker versionadas e cadeia de suprimentos endurecida.
@@ -45,7 +47,6 @@ Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, at
 ## Possível no futuro
 
 - **Envio automático no WhatsApp:** avaliado e deixado de lado pelo risco de banimento do número; só com nova decisão do mantenedor.
-
 - **CRM Superlógica (Arbo Imóveis):** um conector somente leitura para imóveis (descrição completa e fotos), condomínios e leads chegou a ser escrito e foi retirado na versão 0.4.0. Exige que o plano do CRM inclua as integrações "API Imóveis" e "API Leads". O código continua no histórico do Git (pasta `connectors/superlogica-crm`) e pode voltar quando fizer sentido.
 
 ## Fora do escopo

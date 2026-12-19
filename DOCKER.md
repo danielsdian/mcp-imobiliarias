@@ -13,7 +13,7 @@ No servidor não é preciso clonar o repositório nem fazer build: o `docker com
 
 - Endpoint MCP: `/mcp`; verificação de saúde: `/healthz`.
 - O container roda com o usuário `node` (sem privilégios) e não grava nada em disco.
-- O WhatsApp é diferente: é um MCP em Python, o segredo fica no próprio caminho (`/<WA_MCP_TOKEN>/mcp`) e a ponte guarda a sessão e as mensagens num volume. Veja [WhatsApp](#whatsapp).
+- O WhatsApp é diferente: é um MCP em Python, aceita [OAuth 2.1](#oauth-21-recomendado) ou segredo no próprio caminho (`/<WA_MCP_TOKEN>/mcp`), e a ponte guarda a sessão e as mensagens num volume. Veja [WhatsApp](#whatsapp).
 - Rode **um container por conector**, cada um com só as próprias credenciais.
 
 ## Tags da imagem
@@ -22,13 +22,13 @@ Publicadas pelo workflow [`docker.yml`](.github/workflows/docker.yml):
 
 | Tag | Quando muda | Uso |
 | :---- | :---- | :---- |
-| `X.Y.Z` (ex.: `0.5.0`) | Nunca: aponta sempre para a mesma release | **Recomendado no servidor:** você escolhe quando atualizar |
-| `X.Y` e `X` (ex.: `0.5`, `0`) | A cada release compatível daquela linha | Recebe correções sem trocar a tag |
+| `X.Y.Z` (ex.: `0.11.1`) | Nunca: aponta sempre para a mesma release | **Recomendado no servidor:** você escolhe quando atualizar |
+| `X.Y` e `X` (ex.: `0.11`, `0`) | A cada release compatível daquela linha | Recebe correções sem trocar a tag |
 | `latest` | A cada release do conector | Sempre a última release estável |
 | `nightly` | A cada merge na `main` | Testar o que ainda não foi lançado |
 | `sha-<commit>` | A cada merge na `main` | Fixar exatamente um commit, ou voltar atrás |
 
-Cada conector tem a própria versão e o próprio [CHANGELOG](connectors/superlogica-erp/CHANGELOG.md), e as releases aparecem na página **Releases** do GitHub com tags como `superlogica-erp-v0.9.0` e `whatsapp-v0.3.0`. As duas imagens do WhatsApp (`whatsapp-bridge` e `whatsapp-mcp`) sempre saem juntas, com a mesma versão.
+Cada conector tem a própria versão e o próprio changelog ([`superlogica-erp`](connectors/superlogica-erp/CHANGELOG.md), [`google-contatos`](connectors/google-contatos/CHANGELOG.md) e [`whatsapp`](connectors/whatsapp/CHANGELOG.md)), e as releases aparecem na página **Releases** do GitHub com tags como `superlogica-erp-v0.11.1`, `google-contatos-v2.2.2` e `whatsapp-v0.7.1`. As duas imagens do WhatsApp (`whatsapp-bridge` e `whatsapp-mcp`) sempre saem juntas, com a mesma versão.
 
 ### Fixar uma versão
 
@@ -37,13 +37,13 @@ No `compose.yaml`, troque `latest` pela versão da release que você quer rodar:
 ```yaml
 services:
   superlogica-erp:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.9.0
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.11.1
   google-contatos:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:2.0.0
+    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:2.2.2
   whatsapp-bridge:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:0.3.0
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:0.7.1
   whatsapp-mcp:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:0.3.0
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:0.7.1
 ```
 
 Para atualizar, leia o CHANGELOG do conector, troque a versão e rode `docker compose pull && docker compose up -d`. Para voltar atrás, ponha a versão anterior de novo.
@@ -71,7 +71,7 @@ Um arquivo por servidor, com permissão `600` (modelo de todas as variáveis em 
 
 | Arquivo | Servidor | Variáveis |
 | :---- | :---- | :---- |
-| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` (e, só se for ligar a escrita, `SUPERLOGICA_ESCRITA`, `SUPERLOGICA_ESCRITA_FINANCEIRA`, `SUPERLOGICA_ESCRITA_VALOR_MAXIMO`, `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, `SUPERLOGICA_AUDITORIA_ARQUIVO` e `SUPERLOGICA_ESCRITA_OPERADOR`) |
+| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` (opcional: `SUPERLOGICA_FINANCEIRO_BASE_URL`; e, só se for ligar a escrita, `SUPERLOGICA_ESCRITA`, `SUPERLOGICA_ESCRITA_FINANCEIRA`, `SUPERLOGICA_ESCRITA_VALOR_MAXIMO`, `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, `SUPERLOGICA_ESCRITA_SEGREDO`, `SUPERLOGICA_AUDITORIA_ARQUIVO` e `SUPERLOGICA_ESCRITA_OPERADOR`) |
 | `env/google.env` | `google-contatos` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`; opcionais `GOOGLE_CONTATOS_DESCRICAO`, `GOOGLE_CONTATOS_ESCRITA` e `GOOGLE_CONTATOS_AUDITORIA_ARQUIVO` |
 
 **Escrita no ERP:** desligada por padrão. Para ligar, siga o [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão). Para guardar a auditoria, monte um volume gravável pelo usuário do container (ex.: `./auditoria:/auditoria`) e use `SUPERLOGICA_AUDITORIA_ARQUIVO=/auditoria/erp-escrita.jsonl`. O log de inicialização diz se a escrita está ligada e quais operações.
@@ -97,7 +97,7 @@ x-mcp: &mcp
 services:
   superlogica-erp:
     <<: *mcp
-    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.9.0   # versão fixa; veja "Fixar uma versão"
+    image: ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:0.11.1   # versão fixa; veja "Fixar uma versão"
     env_file: env/erp.env
     labels:
       - traefik.enable=true
@@ -110,7 +110,7 @@ services:
 
   google-contatos:
     <<: *mcp
-    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:latest   # ou uma versão fixa, recomendada no servidor
+    image: ghcr.io/danielsdian/mcp-imobiliarias/google-contatos:2.2.2    # versão fixa; veja "Fixar uma versão"
     env_file: env/google.env
     labels:
       - traefik.enable=true
@@ -137,8 +137,8 @@ docker compose logs -f    # cada servidor mostra "pronto (http, porta 8080)", se
 URLs dos conectores no Claude (**Configurações > Conectores > Adicionar conector personalizado**), um conector por servidor:
 
 ```text
-https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/erp/mcp
-https://mcp.exemplo.com.br/<MCP_PATH_TOKEN>/google/mcp
+[https://mcp.exemplo.com.br/](https://mcp.exemplo.com.br/)<MCP_PATH_TOKEN>/erp/mcp
+[https://mcp.exemplo.com.br/](https://mcp.exemplo.com.br/)<MCP_PATH_TOKEN>/google/mcp
 ```
 
 ## OAuth 2.1 (recomendado)
@@ -152,8 +152,8 @@ Com OAuth, o Claude pede login na primeira vez que você adiciona o conector, e 
 No `env/<conector>.env` (um conector por URL, então cada um tem a sua):
 
 ```bash
-MCP_URL_PUBLICA=https://mcp.exemplo.com.br/erp/mcp     # exatamente a URL que vai no Claude
-MCP_OAUTH_EMISSOR=https://login.exemplo.com.br/        # issuer, igual ao claim iss (com ou sem barra, como o provedor emite)
+MCP_URL_PUBLICA=[https://mcp.exemplo.com.br/erp/mcp](https://mcp.exemplo.com.br/erp/mcp)     # exatamente a URL que vai no Claude
+MCP_OAUTH_EMISSOR=[https://login.exemplo.com.br/](https://login.exemplo.com.br/)        # issuer, igual ao claim iss (com ou sem barra, como o provedor emite)
 MCP_OAUTH_USUARIOS=voce@exemplo.com.br                 # e-mail ou sub permitidos, separados por vírgula
 # MCP_OAUTH_AUDIENCIA=                                 # se o provedor usar outro aud (padrão: MCP_URL_PUBLICA)
 # MCP_OAUTH_JWKS_URL=                                  # padrão: descoberto em <emissor>/.well-known/openid-configuration
@@ -182,7 +182,7 @@ Uma dupla ponte + MCP por número. A ponte não tem porta nem rota no proxy; o M
 ```yaml
 services:
   whatsapp-bridge:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:latest
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:0.7.1   # versão fixa; veja "Fixar uma versão"
     restart: unless-stopped
     read_only: true
     command: ["-data", "/data", "-nome", "Leitura", "-eu", "Imobiliaria",
@@ -192,7 +192,7 @@ services:
     networks: [default, interna]       # default: internet para o WhatsApp; interna: o whisper
 
   whatsapp-mcp:
-    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:latest
+    image: ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:0.7.1      # versão fixa; veja "Fixar uma versão"
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -215,17 +215,16 @@ services:
       - traefik.http.services.mcp-whatsapp.loadbalancer.server.port=8765
 ```
 
-A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Com `-transcricao`, a ponte transcreve cada áudio assim que o baixa, um por vez e sem limite de duração, e o texto aparece direto nas conversas e nas buscas. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) para `./data/whisper`; `interna` é uma rede do compose com `internal: true`). A imagem oficial (`ghcr.io/ggml-org/whisper.cpp:main`) só existe para amd64 e traz o ffmpeg completo do Debian (centenas de bibliotecas, muitas CVEs nos scanners). Use o [`docker/whisper.Dockerfile`](docker/whisper.Dockerfile), que o compose compila no próprio servidor (amd64 ou arm64): ffmpeg estático só com o necessário para áudio, runtime `debian:trixie-slim` atualizado, sem compiladores e com usuário sem privilégios (imagem de ~200 MB, contra ~700 MB):
+A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRANSCRICAO_URL` no MCP, nada muda. Com `-transcricao`, a ponte transcreve cada áudio assim que o baixa, um por vez e sem limite de duração, e o texto aparece direto nas conversas e nas buscas. Um serviço local, sem saída de dados, com o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) (baixe antes o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/tree/main) para `./data/whisper`, legível pelo uid 65534; `interna` é uma rede do compose com `internal: true`). Se optar por um serviço externo de transcrição (como OpenAI ou Groq), a voz dos clientes sai do seu servidor e exige base legal na LGPD. Use a imagem oficial pré-compilada do whisper.cpp, sem build no servidor. Ela não é multiarquitetura: a tag `main` só existe para amd64, e o arm64 usa a `main-arm64`. As duas mudam a cada commit do projeto, então fixe a tag da revisão (`main-arm64-<commit>`) e o digest. A imagem roda como root, com diretório de trabalho `/app`: `user` tira o root, e `--tmp-dir /tmp` leva para o tmpfs os arquivos que o `--convert` grava. Ela traz o ffmpeg completo do Ubuntu 22.04 e ferramentas de compilação (~480 MB compactados), e os scanners acusam CVEs; o serviço fica isolado em rede interna sem saída, só leitura e sem capacidades:
 
 ```yaml
   whisper:
-    build:
-      context: https://github.com/danielsdian/mcp-imobiliarias.git#main:docker
-      dockerfile: whisper.Dockerfile
-    image: whisper-cpp-local:1.9.6
+    # arm64; no amd64, use main-<commit> com o digest dela
+    image: ghcr.io/ggml-org/whisper.cpp:main-arm64-c331e9ca30b539cb5104150cabd654b6d6cd011c@sha256:b68088aff0b25abadd8a7186b096ec0ae132202cb50bb4e32be89eb28f795d1d
     restart: unless-stopped
-    working_dir: /tmp
-    command: ["-m", "/models/ggml-small.bin", "-l", "pt", "-t", "3", "--convert",
+    user: "65534:65534"
+    entrypoint: ["whisper-server"]
+    command: ["-m", "/models/ggml-small.bin", "-l", "pt", "-t", "3", "--convert", "--tmp-dir", "/tmp",
               "--host", "0.0.0.0", "--port", "8080", "--inference-path", "/v1/audio/transcriptions"]
     volumes:
       - ./data/whisper:/models:ro
@@ -236,7 +235,7 @@ A transcrição é opcional. Sem `-audios`/`-transcricao` na ponte e sem `WA_TRA
     networks: [interna]   # rede sem proxy: o serviço não fica exposto
 ```
 
-Use o modelo `small` e `-t` com um núcleo a menos que a CPU. Numa CPU ARM de VPS (4 núcleos, `-t 3`), ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, um áudio de 10 minutos leva uns 10 minutos: por isso a ponte transcreve em segundo plano (espera 3 s por segundo de áudio), e o texto já está pronto quando o Claude lê a conversa. A transcrição sob demanda do MCP fica para os áudios que ainda não têm texto, com a mesma regra (mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s); um áudio longo pedido assim pode passar do tempo que o cliente espera por uma ferramenta. Para atualizar o whisper.cpp ou o ffmpeg, troque `WHISPER_VERSION`/`FFMPEG_VERSION` no Dockerfile e rode `docker compose build --pull whisper && docker compose up -d whisper`.
+Use o modelo `small` e `-t` com um núcleo a menos que a CPU. Numa CPU ARM de VPS (4 núcleos, `-t 3`), ele levou 28,6 s para 30 s de áudio, com o texto completo; o `large-v3-turbo-q5_0` levou 45,7 s e cortou o final. Como a velocidade fica perto do tempo real, um áudio de 10 minutos leva uns 10 minutos: por isso a ponte transcreve em segundo plano (espera 3 s por segundo de áudio), e o texto já está pronto quando o Claude lê a conversa. A transcrição sob demanda do MCP fica para os áudios que ainda não têm texto, com a mesma regra (mínimo `WA_TRANSCRICAO_TIMEOUT`, padrão 120 s); um áudio longo pedido assim pode passar do tempo que o cliente espera por uma ferramenta. A imagem oficial é compilada sem otimização para a CPU (`GGML_NATIVE=OFF`), então meça de novo esses tempos no seu servidor. Para atualizar, pegue a tag da revisão e o digest com `docker buildx imagetools inspect ghcr.io/ggml-org/whisper.cpp:main-arm64`, troque no compose e rode `docker compose pull whisper && docker compose up -d whisper`.
 
 O usuário da ponte (`nonroot`, uid 65532) precisa poder gravar em `./data/whatsapp`, e o do MCP (uid 10001) precisa poder ler. Sem `stripprefix`: o segredo chega ao contêiner. URL no Claude: `https://mcp.exemplo.com.br/<WA_MCP_TOKEN>/mcp`.
 
@@ -255,13 +254,15 @@ Diferença dos conectores Node: um usuário fora da lista recebe `401`, não `40
 - **Atualizar:** troque a versão no `compose.yaml` (ou use `latest`, que acompanha a última release) e rode `docker compose pull && docker compose up -d`.
 - **Voltar uma versão:** troque a tag por uma versão anterior ou `sha-<commit>` e rode `docker compose up -d`.
 - **Compilar localmente em vez de baixar:** troque `image:` por `build: { context: <pasta-do-repositório>, dockerfile: docker/node.Dockerfile, args: { CONNECTOR: <conector> } }`.
+- **Atualizar patches do sistema operacional nas imagens (manutenção):** as imagens base em `docker/node.Dockerfile` (`node:26-alpine`) e `connectors/whatsapp/mcp/Dockerfile` (`python:3.15-slim`) ficam fixadas por digest `@sha256`. Quando sair correção de segurança no Alpine (`busybox`/`ssl_client`) ou no Debian (`passwd`/`login.defs`) sem digest novo, bumpe `ALPINE_UPGRADE_REV` ou `DEBIAN_UPGRADE_REV` para invalidar o cache do BuildKit e confira as versões impressas no log do build (`dpkg-query` no Debian). Em caso de atraso de espelho entre arquiteturas (como `aarch64` no Alpine 3.25 em `2026-12-18`), o scan `amd64` pode fechar antes do `arm64`.
 - **Trocar tokens:** edite o `env/<servidor>.env` e rode `docker compose up -d <servidor>` (recria só aquele container).
-- **Trocar o segredo da URL:** novo `MCP_PATH_TOKEN`, `docker compose up -d` e atualize os conectores no Claude.
+- **Trocar o segredo da URL:** novo `MCP_PATH_TOKEN` (ou `WA_MCP_TOKEN`, no WhatsApp sem OAuth), `docker compose up -d` e atualize os conectores no Claude.
 - **Passar a usar OAuth:** configure o provedor, preencha as variáveis de [OAuth](#oauth-21-recomendado), troque os labels do Traefik e adicione o conector de novo no Claude com a URL sem o segredo.
 - **Migrando da imagem única (`superlogica-imobiliarias-mcp`, até 0.3):** troque `image:` de cada serviço pela imagem do conector e remova `MCP_ENTRY` (cada imagem já sabe o que expor). Os arquivos `env/*.env` continuam iguais. O serviço `superlogica-crm` deixou de existir: remova-o.
 
 ## Segurança
 
+- **Verifique a proveniência das imagens** antes de subir em produção: confira o atestado Sigstore com `gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/<conector>:<versão>` ([passo a passo no README](README.md#verify-releases)).
 - **Prefira OAuth** ([acima](#oauth-21-recomendado)): o acesso passa a depender de login e da lista de usuários, e a URL deixa de ser segredo.
 - **Sem OAuth, a URL do conector é uma credencial.** Com o segredo no caminho, quem tiver a URL acessa os dados. Ela fica **só** nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, em capturas de tela, em documentos ou em projetos compartilhados. Troque o segredo periodicamente e desligue o log de acesso do proxy (a URL com o segredo apareceria nele).
 - **Restrinja a origem** quando possível, por exemplo com uma allowlist de IPs no proxy liberando só os endereços de saída da Anthropic documentados para conectores.
