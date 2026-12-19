@@ -11,12 +11,13 @@ Monorepo (npm workspaces, TypeScript com project references) de **conectores MCP
 | `superlogica-erp` | `connectors/superlogica-erp/` | ERP Superlógica Imobiliárias |
 | `google-contatos` | `connectors/google-contatos/` | Google Contatos (People API) |
 | `whatsapp` | `connectors/whatsapp/` | Ponte Go (whatsmeow) que só grava + MCP Python que só lê |
+| `scaza` | `connectors/scaza/` | Scaza (débitos e inconsistências das contas dos imóveis), somente leitura |
 
 Conectores Node têm `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index.ts`; no ERP, ferramentas em `ferramentas/`), `test/` e `README.md`, e importam o núcleo `packages/core/src/` (`http`, `mask`, `server`, `entrada` stdio ou HTTP com `oauth`, `escrita` com prévia e auditoria, `telefone`) como `@mcp-imobiliarias/core/<arquivo>.js`. Um conector nunca importa outro: quem cruza sistemas é o Claude. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## 2. Regras invioláveis
 
-1. **Leitura e escrita separadas; escrita com salvaguardas.** Toda leitura HTTP passa por `getJson()` (`packages/core/src/http.ts`, só GET); as exceções são a troca do refresh token do Google numa URL fixa e a chave pública (JWKS) do provedor OAuth do servidor remoto (`packages/core/src/oauth.ts` e `connectors/whatsapp/mcp/oauth.py`). Escrita só em módulos `escrita/`, no modelo de `connectors/superlogica-erp/src/escrita/`: variável de ambiente própria, operações e pares método/rota fixos, prévia, gravação só com `confirmar` + `idPrevia` após aprovação do usuário, anotações MCP corretas e auditoria. `DELETE` e operações com dinheiro exigem decisão do mantenedor.
+1. **Leitura e escrita separadas; escrita com salvaguardas.** Toda leitura HTTP passa por `getJson()` (`packages/core/src/http.ts`, só GET); as exceções são a troca do refresh token do Google numa URL fixa a chave pública (JWKS) do provedor OAuth do servidor remoto (`packages/core/src/oauth.ts` e `connectors/whatsapp/mcp/oauth.py`) e, se aprovada a [ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md), os três `POST` de leitura em rotas fixas da Scaza (`connectors/scaza/src/client.ts`). Escrita só em módulos `escrita/`, no modelo de `connectors/superlogica-erp/src/escrita/`: variável de ambiente própria, operações e pares método/rota fixos, prévia, gravação só com `confirmar` + `idPrevia` após aprovação do usuário, anotações MCP corretas e auditoria. `DELETE` e operações com dinheiro exigem decisão do mantenedor.
 2. **Rotas fixas.** Nenhuma ferramenta recebe URL, caminho ou método do modelo. IDs que entram no caminho são validados (`[A-Za-z0-9_-]`).
 3. **Máscara LGPD sempre.** Toda resposta passa por `formatResult()` → `maskSensitive()`. Campo sensível novo: estenda `packages/core/src/mask.ts` e `packages/core/test/mask.test.ts` (no WhatsApp, `connectors/whatsapp/mcp/mascara.py`).
 4. **Sem segredos.** Credenciais só por variáveis de ambiente (`.env.example`). Não leia `.env` nem `claude_desktop_config.json`; nunca escreva tokens reais.
@@ -70,6 +71,7 @@ Leia só o `AGENTS.md` do domínio que está editando. O Copilot recebe o `.gith
 | `connectors/superlogica-erp/` | [`AGENTS.md`](connectors/superlogica-erp/AGENTS.md) | `superlogica-erp` |
 | `connectors/google-contatos/` | [`AGENTS.md`](connectors/google-contatos/AGENTS.md) | `google-contatos` |
 | `connectors/whatsapp/` | [`AGENTS.md`](connectors/whatsapp/AGENTS.md) | `whatsapp` |
+| `connectors/scaza/` | [`AGENTS.md`](connectors/scaza/AGENTS.md) | - |
 | `packages/core/` | [`AGENTS.md`](packages/core/AGENTS.md) | `core` |
 | `docker/`, Dockerfiles, `.github/workflows/` | [`docker/AGENTS.md`](docker/AGENTS.md), `workflows.instructions.md` | `infra` |
 | `**/*.md` | `docs.instructions.md` | `docs` |

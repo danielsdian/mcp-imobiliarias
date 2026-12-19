@@ -103,6 +103,16 @@ Referência das interfaces de cada conector: ferramentas MCP, rotas HTTP e vari�
 | `atualizar_contato_google` | escrita | `id`, `nome?`, `adicionarTelefones?`, `removerTelefones?`, `adicionarEmails?`, `removerEmails?`, `confirmar?`, `idPrevia?` |
 | `criar_contato_google` | escrita | `nome`, `telefones?`, `emails?`, `confirmar?`, `idPrevia?` |
 
+### scaza (5)
+
+| Ferramenta | Modo | Parâmetros (`?` = opcional) |
+| :---- | :---- | :---- |
+| `listar_imoveis_scaza` | leitura | `busca?`, `limite?`, `deslocamento?` |
+| `situacao_imovel_scaza` | leitura | `idIntegracao`, `somenteInadimplentes?` |
+| `consultar_debitos_scaza` | leitura | `idsIntegracao?`, `idsTipoConta?`, `somenteInadimplentes?`, `vencimentoInicio?`, `vencimentoFim?`, `limite?` |
+| `listar_inconsistencias_scaza` | leitura | `idsIntegracao?`, `idsTipoConta?`, `limite?` |
+| `listar_cadastros_scaza` | leitura | `cadastro`, `busca?` |
+
 ### whatsapp (10)
 
 | Ferramenta | Modo | Parâmetros (`?` = opcional) |
@@ -152,6 +162,9 @@ Comentários e exemplos em [`.env.example`](../.env.example); detalhes no README
 | `GOOGLE_CONTATOS_DESCRICAO` | google-contatos | não | - |
 | `GOOGLE_CONTATOS_ESCRITA` | google-contatos | não | `false` |
 | `GOOGLE_CONTATOS_AUDITORIA_ARQUIVO` | google-contatos | não | `/data/auditoria-google.jsonl` |
+| `SCAZA_USUARIO` | scaza | sim | - |
+| `SCAZA_SENHA` | scaza | sim | - |
+| `SCAZA_URL` | scaza | não | `https://api.scaza.com.br/integracao` |
 | `WA_MCP_TOKEN` | whatsapp | sim | - |
 | `WA_DB` | whatsapp | não | `/data/messages.db` |
 | `WA_CONTA` | whatsapp | não | `trabalho` |
