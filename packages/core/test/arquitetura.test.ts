@@ -91,8 +91,22 @@ describe("escrita HTTP só em escrita/", () => {
   const OAUTH = ["connectors/google-contatos/src/client.ts", "connectors/google-contatos/src/auth.ts"];
 
   it("nenhum método de escrita fora de escrita/, exceto a troca de token OAuth", () => {
-    const ruins = fontes.filter((f) => !f.includes("/escrita/") && !OAUTH.includes(f) && VERBO.test(ler(f)));
+    const ruins = fontes.filter(
+      (f) => !f.includes("/escrita/") && !OAUTH.includes(f) && f !== SCAZA && VERBO.test(ler(f)),
+    );
     expect(ruins).toEqual([]);
+  });
+
+  /** ADR 0005: a Scaza só oferece login, débitos e inconsistências por POST, em rotas fixas. */
+  const SCAZA = "connectors/scaza/src/client.ts";
+
+  it("a exceção da Scaza só faz POST nas três rotas fixas", () => {
+    const texto = ler(SCAZA);
+    expect(texto).toContain('ROTAS_POST = ["/logar", "/consultar-debitos", "/obter-inconsistencias"] as const');
+    expect(texto.match(/\bmethod\s*:\s*["'`]POST["'`]/g)?.length).toBe(1);
+    expect(texto).not.toMatch(/\bmethod\s*:\s*["'`](PUT|PATCH|DELETE)["'`]/i);
+    expect(texto).toContain("if (!ROTAS_POST.includes(rota))");
+    expect(texto).toContain('redirect: "error"');
   });
 
   it("as exceções de OAuth só falam com a URL fixa do Google", () => {

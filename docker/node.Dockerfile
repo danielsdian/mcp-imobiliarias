@@ -16,6 +16,7 @@ COPY package.json package-lock.json tsconfig.base.json tsconfig.json ./
 COPY packages/core/package.json packages/core/
 COPY connectors/superlogica-erp/package.json connectors/superlogica-erp/
 COPY connectors/google-contatos/package.json connectors/google-contatos/
+COPY connectors/scaza/package.json connectors/scaza/
 RUN npm ci --ignore-scripts
 COPY packages/core packages/core
 COPY connectors/${CONNECTOR} connectors/${CONNECTOR}

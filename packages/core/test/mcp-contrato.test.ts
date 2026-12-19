@@ -8,6 +8,7 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
 import { createGoogleServer } from "../../../connectors/google-contatos/src/server.js";
+import { createScazaServer } from "../../../connectors/scaza/src/server.js";
 import { loadErpConfig } from "../../../connectors/superlogica-erp/src/config.js";
 import { createErpServer } from "../../../connectors/superlogica-erp/src/server.js";
 
@@ -55,6 +56,20 @@ const conectores = {
     listar(createGoogleServer({ ...GOOGLE_CFG, escrita: true }, nada as never)),
   "google-contatos (somente leitura)": async () =>
     listar(createGoogleServer({ ...GOOGLE_CFG, escrita: false }, nada as never)),
+  scaza: async () =>
+    listar(
+      createScazaServer(
+        {
+          baseUrl: "https://scaza.exemplo.com.br",
+          usuario: "u",
+          senha: "s",
+          timeoutMs: 1000,
+          maxResponseChars: 60_000,
+          maskSensitive: true,
+        },
+        nada as never,
+      ),
+    ),
 };
 
 describe.each(Object.entries(conectores))("contrato MCP: %s", (_nome, carregar) => {
@@ -111,7 +126,10 @@ describe.each(Object.entries(conectores))("contrato MCP: %s", (_nome, carregar) 
 });
 
 describe("somente leitura quando a escrita está desligada", () => {
-  it.each(["superlogica-erp (somente leitura)", "google-contatos (somente leitura)"] as const)("%s", async (nome) => {
-    for (const t of await conectores[nome]()) expect(t.annotations?.readOnlyHint, t.name).toBe(true);
-  });
+  it.each(["superlogica-erp (somente leitura)", "google-contatos (somente leitura)", "scaza"] as const)(
+    "%s",
+    async (nome) => {
+      for (const t of await conectores[nome]()) expect(t.annotations?.readOnlyHint, t.name).toBe(true);
+    },
+  );
 });

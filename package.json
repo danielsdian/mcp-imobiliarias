@@ -8,7 +8,8 @@
   "workspaces": [
     "packages/core",
     "connectors/superlogica-erp",
-    "connectors/google-contatos"
+    "connectors/google-contatos",
+    "connectors/scaza"
   ],
   "engines": {
     "node": ">=22"
@@ -29,6 +30,7 @@
     "test:core": "vitest run packages/core",
     "test:erp": "vitest run connectors/superlogica-erp",
     "test:google": "vitest run connectors/google-contatos",
+    "test:scaza": "vitest run connectors/scaza",
     "interfaces": "node scripts/gerar-interfaces.mjs"
   },
   "devDependencies": {
