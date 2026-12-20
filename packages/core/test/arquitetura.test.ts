@@ -303,16 +303,78 @@ describe("VEX (OpenVEX)", () => {
 
   it("a release anexa a proveniência SLSA (.intoto.jsonl) e só publica o rascunho no fim", () => {
     const wf = ler(".github/workflows/release.yml");
-    expect(wf.match(/\.intoto\.jsonl"/g)?.length).toBe(3);
+    expect(
+      wf.match(/provenance-name: \$\{\{ needs\.release-please\.outputs\.\w+_tag \}\}\.intoto\.jsonl/g)?.length,
+    ).toBe(3);
     expect(wf.match(/dist-mcpb\/\*\.intoto\.jsonl/g)?.length).toBe(3);
     for (const c of ["erp", "google", "whatsapp"]) {
       expect(wf).toMatch(
-        new RegExp(`publicar-${c}:\\n(?:.*\\n)*?    needs: \\[release-please, imagens-${c}, mcpb-${c}\\]`),
+        new RegExp(`publicar-${c}:\\n(?:.*\\n)*?    needs: \\[release-please, imagens-${c}, anexar-${c}\\]`),
       );
     }
     expect(wf).not.toMatch(/gh release create/);
     const cfg = JSON.parse(ler("release-please-config.json"));
     expect(cfg.draft).toBe(true);
     expect(cfg["force-tag-creation"]).toBe(true);
+  });
+});
+
+// Trecho de um job (de "  nome:" até o próximo job) num workflow do GitHub Actions.
+const job = (wf: string, nome: string) => {
+  const ini = wf.indexOf(`\n  ${nome}:\n`);
+  expect(ini, `job ${nome}`).toBeGreaterThan(-1);
+  const resto = wf.slice(ini + 1);
+  const fim = resto.slice(1).search(/\n {2}[a-z][\w-]*:\n/);
+  return fim === -1 ? resto : resto.slice(0, fim + 1);
+};
+
+describe("SLSA Build Level 3: quem compila não assina", () => {
+  const release = ler(".github/workflows/release.yml");
+  const docker = ler(".github/workflows/docker.yml");
+  const gerador = /uses: slsa-framework\/slsa-github-generator\/\.github\/workflows\/(\w+)\.yml@v\d+\.\d+\.\d+ /;
+
+  it.each(["erp", "google", "whatsapp"])(
+    "release: mcpb-%s só lê; proveniência e atestado ficam em jobs separados",
+    (c) => {
+      const build = job(release, `mcpb-${c}`);
+      expect(build).toMatch(/permissions:\n {6}contents: read\n {4}outputs:/);
+      expect(build).not.toMatch(/id-token|attestations|attest-build-provenance/);
+      expect(job(release, `proveniencia-${c}`).match(gerador)?.[1]).toBe("generator_generic_slsa3");
+      expect(job(release, `anexar-${c}`)).toMatch(/base64 -d \| sha256sum -c --strict/);
+    },
+  );
+
+  it("release: a ponte Go sai do builder_go_slsa3, com uma configuração por sistema", () => {
+    const ponte = job(release, "ponte-whatsapp");
+    expect(ponte.match(gerador)?.[1]).toBe("builder_go_slsa3");
+    const alvos = ponte.match(/alvo: \[([^\]]+)\]/)?.[1].split(", ") ?? [];
+    expect(alvos.length).toBe(5);
+    for (const a of alvos) {
+      const cfg = ler(`connectors/whatsapp/bridge/.slsa-goreleaser/${a}.yml`);
+      expect(cfg).toContain("CGO_ENABLED=0");
+      expect(cfg).toContain("-trimpath");
+      expect(cfg).toMatch(new RegExp(`goos: ${a.split("-")[0]}\\ngoarch: ${a.split("-")[1]}\\n`));
+    }
+  });
+
+  it("docker: o job image não assina; a proveniência sai do generator_container_slsa3", () => {
+    expect(job(docker, "image")).not.toMatch(/id-token|attestations|attest-build-provenance/);
+    expect(job(docker, "proveniencia").match(gerador)?.[1]).toBe("generator_container_slsa3");
+    expect(job(docker, "atestado")).toContain("actions/attest-build-provenance@");
+  });
+
+  it("release: quem chama o docker.yml concede as permissões de todos os jobs dele", () => {
+    for (const c of ["erp", "google", "whatsapp"]) {
+      const chamador = job(release, `imagens-${c}`);
+      for (const p of [
+        "packages: write",
+        "id-token: write",
+        "attestations: write",
+        "actions: read",
+        "security-events: write",
+      ]) {
+        expect(chamador).toContain(p);
+      }
+    }
   });
 });
