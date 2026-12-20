@@ -31,7 +31,7 @@ WORKDIR /app
 # O conector roda só com node: tira npm, npx, corepack e yarn da imagem base (o tar, glob e minimatch
 # do npm embutido traziam CVEs) e aplica as correções do Alpine.
 # Bumpe ALPINE_UPGRADE_REV para invalidar o cache desta camada quando sair patch no Alpine.
-ARG ALPINE_UPGRADE_REV=2026-12-18
+ARG ALPINE_UPGRADE_REV=2026-12-20
 RUN echo "Alpine upgrade rev: ${ALPINE_UPGRADE_REV}" \
   && apk upgrade --no-cache \
   && apk list --installed busybox ssl_client \
