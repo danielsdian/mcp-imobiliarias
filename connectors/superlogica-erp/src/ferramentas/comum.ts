@@ -206,6 +206,10 @@ export const paginacaoFinanceiro = {
   pagina: z.number().int().positive().optional().describe("Página (desde 1)."),
   itensPorPagina: z.number().int().min(1).max(200).optional().describe("Itens por página (padrão: 50)."),
 };
+/** Campos e paginação das listagens do Financeiro. */
+export const listagemFinanceiro = { ...completo, ...paginacaoFinanceiro };
+/** Filtro por clientes do Financeiro (sacados). */
+export const clientesSacados = z.array(z.number().int().positive()).max(50).optional().describe("IDs id_sacado_sac.");
 /**
  * Sem "pagina", a API Financeiro ignora itensPorPagina e devolve a lista inteira (que passa do limite
  * da resposta). Por isso a página vai sempre: padrão 1, com 50 itens.
@@ -222,3 +226,16 @@ export const statusTexto = (desc: string) =>
     .regex(/^[a-z_]{3,30}$/, "Use uma palavra em minúsculas, como pendentes")
     .optional()
     .describe(desc);
+
+/** id e pesquisa com a página do Financeiro (fornecedores e clientes). */
+export const idPesquisaQuery = (a: Record<string, unknown>) => ({
+  id: a.id as number | undefined,
+  pesquisa: a.pesquisa as string | undefined,
+  ...paginaQuery(a),
+});
+
+/** pagina e itensPorPagina como vieram, para a API Imobiliárias. */
+export const paginaImobiliaria = (a: Record<string, unknown>) => ({
+  pagina: a.pagina as number | undefined,
+  itensPorPagina: a.itensPorPagina as number | undefined,
+});
