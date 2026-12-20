@@ -29,7 +29,7 @@ Inclua, se possível: a versão ou commit, a ferramenta afetada, os passos para 
 ## O que conta como vulnerabilidade
 
 - Qualquer caminho que permita **escrever** em uma das fontes com a escrita desligada (o padrão), ou, com ela ligada, gravar fora das rotas fixas do conector (no ERP, `ROTAS_ESCRITA`), sem prévia ou sem confirmação válida.
-- No Google Contatos, qualquer forma de apagar contatos ou alterar campos além de nome, telefones e e-mails.
+- No Google Contatos, qualquer forma de apagar contatos, alterar campos além de nome, telefones, e-mails, observação e marcador, apagar uma observação ou tirar um marcador.
 - Qualquer forma de reaproveitar, forjar ou estender a validade de um `idPrevia`, ou de gravar sem que a tentativa seja auditada.
 - Qualquer forma de fazer o servidor chamar **outra rota ou outro host** além dos declarados no código.
 - **Vazamento** de tokens em respostas, mensagens de erro ou logs.
