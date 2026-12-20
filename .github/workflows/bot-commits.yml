@@ -1,0 +1,49 @@
+# Recria, com a identidade da GitHub App do bot, os commits que um agente de IA fez num PR deste
+# repositório. O autor real passa a ser o bot, o GitHub assina o commit, e o job DCO o isenta; o
+# mantenedor declara o DCO na mensagem do squash. Veja CONTRIBUTING.md ("Bot de commits do agente").
+#
+# Só roda à mão (Actions > "bot de commits do agente" > Run workflow), por quem tem escrita no repo.
+# Não usa pull_request_target nem faz checkout do código do PR: o script vem da main e só chama a API.
+name: bot de commits do agente
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Número do PR (branch deste repositório, contra a main)
+        required: true
+        type: number
+
+permissions: {}
+
+concurrency:
+  group: bot-commits-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  recriar:
+    name: recriar commits do agente
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    # O segredo da App fica no ambiente, liberado só para a branch main.
+    environment: bot-commits
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          # Token de instalação só com o necessário, mesmo que a App tenha mais.
+          permission-contents: write
+          permission-pull-requests: read
+      - run: scripts/recriar-commits-bot.sh
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+          BOT_LOGIN: ${{ vars.DCO_BOT_LOGIN }}

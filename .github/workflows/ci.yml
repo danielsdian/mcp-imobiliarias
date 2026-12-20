@@ -47,7 +47,9 @@ jobs:
   # Declaração de origem (DCO). Isenções (veja CONTRIBUTING.md):
   #  - PR cujo autor é o dependabot[bot] (nenhuma pessoa assina o commit);
   #  - PR de release do release-please, só se a branch for DESTE repositório (um fork não herda a isenção).
-  # Commits de agentes de IA valem com o Signed-off-by de quem os autorizou (.github/dco-autorizados.txt).
+  # Commits de agentes de IA valem com o Signed-off-by de quem os autorizou (.github/dco-autorizados.txt)
+  # ou quando o autor é o bot de commits do agente (bot-commits.yml), verificado pela API.
+  # O script roda na versão da BASE do PR: mudar só o script não afrouxa o check do próprio PR.
   dco:
     name: DCO
     runs-on: ubuntu-latest
@@ -60,10 +62,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: scripts/conferir-dco.sh "$BASE_SHA" "$HEAD_SHA"
+      - run: |
+          git show "$BASE_SHA:scripts/conferir-dco.sh" > "$RUNNER_TEMP/conferir-dco.sh"
+          bash "$RUNNER_TEMP/conferir-dco.sh" "$BASE_SHA" "$HEAD_SHA"
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # Só leitura (contents: read): confere autor e assinatura dos commits do bot pela API.
+          GH_TOKEN: ${{ github.token }}
+          DCO_BOT_LOGIN: ${{ vars.DCO_BOT_LOGIN }}
           DCO_PR_DE_BOT: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && '1' || '' }}
           # Autorização do mantenedor para agentes de IA (.github/dco-autorizados.txt): só PR de branch deste repo.
           DCO_PR_MESMO_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository && '1' || '' }}

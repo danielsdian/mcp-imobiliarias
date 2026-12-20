@@ -13,6 +13,9 @@
 # ponto da mensagem do commit de squash (o GitHub põe o `Co-authored-by` em parágrafo à parte).
 # Isenção: DCO_PR_DE_BOT=1, definido pelo workflow só quando o AUTOR DO PR é o dependabot[bot]
 # (nunca pelo e-mail do commit, que qualquer um pode forjar). Veja CONTRIBUTING.md.
+# Bot de commits do agente (DCO_BOT_LOGIN, só em PR de branch deste repositório): commit cujo autor,
+# segundo a API do GitHub, é a App do bot e cuja assinatura o GitHub verificou fica isento. O e-mail
+# sozinho não basta; a conferência usa a API (GH_TOKEN). O mantenedor declara o DCO no squash.
 set -euo pipefail
 
 base=${1:?uso: conferir-dco.sh <base> <head>}
@@ -35,6 +38,13 @@ falhas=0
 while read -r sha; do
   [[ -n "$sha" ]] || continue
   autor=$(git log -1 --format='%ae' "$sha")
+  if [[ "${DCO_MODO:-}" != "presenca" && "${DCO_PR_MESMO_REPO:-}" == "1" && -n "${DCO_BOT_LOGIN:-}" && -n "${GH_TOKEN:-}" && "$autor" == *"[bot]@users.noreply.github.com" ]]; then
+    info=$(gh api "repos/${GITHUB_REPOSITORY:?}/commits/$sha" --jq '[(.author.login // ""), (.commit.verification.verified | tostring)] | @tsv' || true)
+    if [[ "$info" == "$DCO_BOT_LOGIN"$'\t'"true" ]]; then
+      echo "Commit ${sha:0:12}: autor é o bot $DCO_BOT_LOGIN, com assinatura verificada pelo GitHub; isento do DCO."
+      continue
+    fi
+  fi
   commitador=$(git log -1 --format='%ce' "$sha")
   assinaturas=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly,unfold)' "$sha" | sed '/^$/d')
   pessoas=$(printf '%s\n' "$assinaturas" | grep -Eiv "$ia" | sed '/^$/d' || true)
@@ -54,11 +64,11 @@ while read -r sha; do
   if [[ "${DCO_MODO:-}" != "presenca" && -n "$coautor_ia" && -n "$autorizados" ]]; then
     ok_aut=""
     while read -r email; do
-      printf '%s\n' "$pessoas" | grep -Fiq "<$email>" && ok_aut=1
+      grep -Fiq "<$email>" <<< "$pessoas" && ok_aut=1
     done <<< "$autorizados"
     if [[ -n "$ok_aut" ]]; then continue; fi
   fi
-  if [[ "${DCO_MODO:-}" != "presenca" ]] && ! printf '%s\n' "$pessoas" | grep -Fiq -e "<$autor>" -e "<$commitador>"; then
+  if [[ "${DCO_MODO:-}" != "presenca" ]] && ! grep -Fiq -e "<$autor>" -e "<$commitador>" <<< "$pessoas"; then
     echo "::error::Commit ${sha:0:12}: o Signed-off-by precisa ter o e-mail do autor ($autor) ou de quem commitou ($commitador)."
     falhas=$((falhas + 1))
   fi
