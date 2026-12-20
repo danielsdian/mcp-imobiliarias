@@ -40,6 +40,8 @@ async function ferramentasNode() {
   const erpServer = await import(pathToFileURL(join(RAIZ, "connectors/superlogica-erp/dist/server.js")).href);
   const google = await import(pathToFileURL(join(RAIZ, "connectors/google-contatos/dist/config.js")).href);
   const googleServer = await import(pathToFileURL(join(RAIZ, "connectors/google-contatos/dist/server.js")).href);
+  const scaza = await import(pathToFileURL(join(RAIZ, "connectors/scaza/dist/config.js")).href);
+  const scazaServer = await import(pathToFileURL(join(RAIZ, "connectors/scaza/dist/server.js")).href);
   const erpCfg = erp.loadErpConfig({
     ...base,
     SUPERLOGICA_APP_TOKEN: "x",
@@ -59,6 +61,9 @@ async function ferramentasNode() {
   return {
     "superlogica-erp": await listar(erpServer.createErpServer(erpCfg, undefined, { escrita: { auditoria: silencio } })),
     "google-contatos": await listar(googleServer.createGoogleServer(googleCfg, undefined, silencio)),
+    scaza: await listar(
+      scazaServer.createScazaServer(scaza.loadScazaConfig({ ...base, SCAZA_USUARIO: "x", SCAZA_SENHA: "x" })),
+    ),
   };
 }
 

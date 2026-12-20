@@ -79,6 +79,8 @@ export function classifyField(key: string): SensitiveKind | null {
   if (tokens.some((t) => SECRET_TOKENS.has(t))) return "secret";
   // Nomes colados, como st_tokendaconta_recb (token de pagamento do cliente).
   if (tokens.slice(1).some((t) => t.startsWith("token"))) return "secret";
+  // Logins de portais guardados pela Scaza (login1 a login4): o campo inteiro, não login1Descricao.
+  if (/^login\d$/.test(tokens[tokens.length - 1])) return "secret";
   if (SAFE_PREFIXES.has(tokens[0])) return null;
   if (tokens.some((t) => DOCUMENT_TOKENS.has(t))) return "document";
   // Nomes colados, como st_cpfcnpjpagadororiginal_imod.

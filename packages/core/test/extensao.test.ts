@@ -21,7 +21,7 @@ describe("manifestos .mcpb dos conectores", () => {
       .map((f) => readFileSync(join(f.parentPath, f.name), "utf8"))
       .join("\n");
 
-  for (const nome of ["superlogica-erp", "google-contatos"]) {
+  for (const nome of ["superlogica-erp", "google-contatos", "scaza"]) {
     it(nome, () => {
       const pasta = join(raiz, "connectors", nome);
       const m = JSON.parse(readFileSync(join(pasta, "manifest.json"), "utf8"));
