@@ -129,6 +129,7 @@ describe("escrita HTTP só em escrita/", () => {
 describe("hardening dos Dockerfiles", () => {
   const DOCKERFILES = [
     "docker/node.Dockerfile",
+    "docker/whisper.Dockerfile",
     "connectors/whatsapp/bridge/Dockerfile",
     "connectors/whatsapp/mcp/Dockerfile",
   ];
