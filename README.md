@@ -127,7 +127,7 @@ Para usar os conectores no claude.ai e no celular, sem instalar nada em cada com
 
 ### Verify releases
 
-Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`; no WhatsApp, `whatsapp-sbom.cdx.json` do Python e `whatsapp-bridge-sbom.cdx.json` da ponte Go, gerado com `cyclonedx-gomod`) e atestado de proveniência Sigstore; as imagens Docker têm SBOM e proveniência do BuildKit.
+Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`; no WhatsApp, `whatsapp-sbom.cdx.json` do Python e `whatsapp-bridge-sbom.cdx.json` da ponte Go, gerado com `cyclonedx-gomod`), proveniência [SLSA Build Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) e atestado Sigstore do GitHub; as imagens Docker têm SBOM e proveniência do BuildKit.
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
@@ -135,13 +135,17 @@ gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imob
   --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
 ```
 
-`--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo.
+`--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo. O pacote Sigstore desse atestado também vai na release, como `<tag>.sigstore.json`, para conferir sem consultar a API do GitHub (`--bundle superlogica-erp-v<versão>.sigstore.json`; nas releases de até `2026-12-18`, esse pacote está em `<tag>.intoto.jsonl`).
 
-Cada release também traz `<tag>.intoto.jsonl`: a proveniência SLSA (declaração in-toto assinada via Sigstore) do mesmo atestado, para conferir sem consultar a API do GitHub:
+`<tag>.intoto.jsonl` é a proveniência SLSA v1 emitida pelo gerador oficial e isolado do [slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator) (`generator_generic_slsa3`), fora do job que compila. Cobre todos os arquivos do `SHA256SUMS.txt`; os binários da ponte do WhatsApp têm ainda a própria proveniência (`wa-bridge-<sistema>-<arquitetura>.intoto.jsonl`, do `builder_go_slsa3`, que compila e assina em jobs separados). Confira com o [slsa-verifier](https://github.com/slsa-framework/slsa-verifier) (a release roda no push da `main`, por isso `--source-branch`):
 
 ```bash
-gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias \
-  --bundle superlogica-erp-v<versão>.intoto.jsonl
+slsa-verifier verify-artifact superlogica-erp-<versão>.mcpb \
+  --provenance-path superlogica-erp-v<versão>.intoto.jsonl \
+  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
+slsa-verifier verify-artifact wa-bridge-linux-arm64 \
+  --provenance-path wa-bridge-linux-arm64.intoto.jsonl \
+  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
 ```
 
 As releases nascem como rascunho e só são publicadas depois que as imagens e todos os arquivos foram anexados, tornando-se imutáveis após a publicação. As releases atuais publicadas (`superlogica-erp-v0.11.1`, `google-contatos-v2.2.3` e `whatsapp-v0.7.2`, publicadas em `2026-12-18`) já incluem os atestados de proveniência.
@@ -151,6 +155,13 @@ As imagens Docker do GHCR também têm atestado Sigstore de proveniência, grava
 ```bash
 gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-imobiliarias \
   --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml
+```
+
+A proveniência SLSA Build Level 3 das imagens vem do `generator_container_slsa3`, também fora do job que compila, e fica no registro ao lado da imagem:
+
+```bash
+slsa-verifier verify-image ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp@sha256:<digest> \
+  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
 ```
 
 O mesmo vale para `google-contatos`, `whatsapp-bridge` e `whatsapp-mcp`. Os atestados Sigstore foram adotados a partir da revisão de `2026-12-14` ([`ASSURANCE_CASE.md`](ASSURANCE_CASE.md#revisões)): as imagens geradas para as releases atuais (`superlogica-erp-v0.11.1`, `google-contatos-v2.2.3` e `whatsapp-v0.7.2`, de `2026-12-18`) já trazem esse atestado; builds ou espelhos anteriores a `2026-12-14` não o possuem. A proveniência e o SBOM do BuildKit continuam disponíveis com `docker buildx imagetools inspect <imagem> --format '{{json .Provenance}}'`.

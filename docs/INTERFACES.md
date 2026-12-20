@@ -100,8 +100,8 @@ ReferÃªncia das interfaces de cada conector: ferramentas MCP, rotas HTTP e variÃ
 | `listar_contatos_google` | leitura | `porPagina?`, `proximaPagina?` |
 | `detalhar_contato_google` | leitura | `id` |
 | `comparar_contatos_erp_google` | leitura | `pessoas`, `incluirIguais?` |
-| `atualizar_contato_google` | escrita | `id`, `nome?`, `adicionarTelefones?`, `removerTelefones?`, `adicionarEmails?`, `removerEmails?`, `confirmar?`, `idPrevia?` |
-| `criar_contato_google` | escrita | `nome`, `telefones?`, `emails?`, `confirmar?`, `idPrevia?` |
+| `atualizar_contato_google` | escrita | `id`, `nome?`, `adicionarTelefones?`, `removerTelefones?`, `adicionarEmails?`, `removerEmails?`, `acrescentarObservacao?`, `marcador?`, `confirmar?`, `idPrevia?` |
+| `criar_contato_google` | escrita | `nome`, `telefones?`, `emails?`, `observacao?`, `marcador?`, `confirmar?`, `idPrevia?` |
 
 ### scaza (5)
 
