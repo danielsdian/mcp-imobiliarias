@@ -115,17 +115,28 @@ sequenceDiagram
 
 ## Conformidade SLSA Build Level 3
 
-Os workflows [release.yml](.github/workflows/release.yml) e [docker.yml](.github/workflows/docker.yml) produzem proveniência autenticada com Sigstore. O build usa runners GitHub efêmeros, checkout sem persistência de credenciais e Actions fixadas por SHA completo. Artefatos `.mcpb`, SBOM, arquivos de hash e imagens Docker são publicados para o mesmo digest ou identificação da revisão que gerou o atestado.
+Os workflows [release.yml](.github/workflows/release.yml) e [docker.yml](.github/workflows/docker.yml) separam quem compila de quem assina. Os jobs de build rodam em runners GitHub efêmeros, com checkout sem persistência de credenciais e só `contents: read` (mais `packages: write` e `security-events: write` no build das imagens): sem `id-token: write` nem `attestations: write`, não conseguem emitir nem alterar proveniência. Eles entregam apenas os arquivos e os hashes; a proveniência SLSA v1 vem dos geradores oficiais e isolados do [slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator), workflows reutilizáveis cuja identidade (workflow e tag) fica no certificado Sigstore:
 
-Cada bundle de proveniência é emitido no formato `.intoto.jsonl` ou ligado ao digest da imagem pelo registro. Os artefatos não são mutáveis após a publicação da release; podem ser conferidos com:
+| Artefato | Gerador | Proveniência |
+| :---- | :---- | :---- |
+| `.mcpb`, SBOMs, `openvex.json`, `SHA256SUMS.txt` e binários da ponte | `generator_generic_slsa3` | `<tag>.intoto.jsonl` na release |
+| Binários `wa-bridge-*` (ponte Go) | `builder_go_slsa3` (compila e assina em jobs separados; configuração em `connectors/whatsapp/bridge/.slsa-goreleaser/`) | `wa-bridge-<sistema>-<arquitetura>.intoto.jsonl` na release |
+| Imagens Docker | `generator_container_slsa3` | No registro, ligada ao digest |
+
+Antes de anexar à release, o job `anexar-*` confere que os arquivos são exatamente os que o gerador assinou (`sha256sum -c` dos sujeitos) e só então emite, também fora do build, o atestado do GitHub (`actions/attest-build-provenance`, pacote em `<tag>.sigstore.json`). O build confere que a tag da release aponta para o commit do evento, que é o que a proveniência descreve. Os geradores são referenciados por tag (`@vX.Y.Z`), não por SHA, porque eles conferem a própria ref para emitir a identidade do builder; é a exceção que o OpenSSF Scorecard (Pinned-Dependencies) aceita. As demais Actions continuam fixadas por SHA completo.
+
+Os artefatos não são mutáveis após a publicação da release; podem ser conferidos com:
 
 ```bash
+slsa-verifier verify-artifact superlogica-erp-<versão>.mcpb \
+  --provenance-path superlogica-erp-v<versão>.intoto.jsonl \
+  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
 gh attestation verify superlogica-erp-<versão>.mcpb \
   --repo danielsdian/mcp-imobiliarias \
   --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
 ```
 
-O nível SLSA 3 exige isolamento de construção e proveniência não adulterável; estas propriedades dependem da execução íntegra dos workflows, das regras de branch e da revisão humana da publicação.
+As propriedades do nível 3 (build isolado e proveniência não adulterável pelo build) dependem ainda da integridade do GitHub Actions e do Sigstore, das regras de branch e da revisão humana da publicação. `packages/core/test/arquitetura.test.ts` confere que nenhum job de build recebe permissão de assinatura.
 
 ## Matriz Privacy by Design (LGPD)
 
@@ -227,4 +238,5 @@ Registro da revisão humana de segurança: cada linha abaixo é revisada e aprov
 | 2026-12-14 | Alerta CodeQL #19 (emissor OAuth no log), escrita do Google (nome vazio, resposta não JSON, atualização parcial), telefones 0800 e varredura das imagens | Log sem dados de configuração; validações com testes; npm removido da imagem Node, `setuptools` 84 e `apt-get upgrade` no WhatsApp; releases com SBOM, `SHA256SUMS.txt` e atestado Sigstore |
 | 2026-12-16 | Whisper: imagem oficial pré-compilada do whisper.cpp no lugar do build local | Imagem de terceiro fixada por tag de commit e digest, sem root (`user: 65534`), só leitura, sem capacidades e só na rede interna sem saída. O ffmpeg completo do Ubuntu 22.04 traz mais CVEs para os scanners que o build mínimo anterior; risco aceito pelo isolamento |
 | 2026-12-18 | Base Node Alpine (`docker/node.Dockerfile`), limpeza de tags antigas e triagem Trivy na `main` | Digest de `node:26-alpine` atualizado para `sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33` (Alpine 3.25.1), com `ARG ALPINE_UPGRADE_REV` para invalidar o cache do `apk upgrade` e registro das versões de `busybox`/`ssl_client` no build. Em 2026-12-18, `v3.25/main/x86_64` já fornece `1.38.0-r13` (acima da correção `1.38.0-r12` da `CVE-2026-124747`), enquanto `v3.25/main/aarch64` ainda serve `1.38.0-r9` — rebuild `arm64` pendente após sincronização do espelho. Tags antigas removidas (mantidas as 4 tags do manifest e 3 releases publicadas com atestado). Alertas `#59` e `#60` (`shadow-utils` em `whatsapp-mcp`, `CVE-2026-150246`) diagnosticados como cache de camada do BuildKit: em `2026-12-18`, `trixie-security/main` (`arm64`) já servia `passwd` e `login.defs` `1:4.17.5-0+deb13u1` (contra `1:4.17.4-2` na base e `1:4.17.4-2+deb13u1` na imagem publicada); corrigido em `connectors/whatsapp/mcp/Dockerfile` com `ARG DEBIAN_UPGRADE_REV=2026-12-18` e registro de versões via `dpkg-query` no build. |
+| 2026-12-19 | SLSA Build Level 3: proveniência pelos geradores isolados do `slsa-github-generator` (`generator_generic_slsa3`, `builder_go_slsa3`, `generator_container_slsa3`) | Jobs de build sem `id-token`/`attestations`; ponte Go compilada pelo builder oficial (com `go mod vendor`, mesmas flags); hashes conferidos antes de anexar; atestado do GitHub mantido em job separado. Geradores por tag (exigência do projeto, exceção do Scorecard). Validação real na primeira release após o merge |
 | 2026-12-19 | Whisper: imagem própria compilada no GitHub Actions no lugar da imagem oficial | `docker/whisper.Dockerfile` volta com ffmpeg mínimo e estático e `whisper-server` com todas as variantes de CPU, sem root; publicado em `ghcr.io/danielsdian/mcp-imobiliarias/whisper` (amd64 e arm64, runners nativos) pelo workflow `whisper.yml`, com teste de ponta a ponta, Trivy, SBOM e atestado Sigstore. Tags do upstream conferidas contra o commit resolvido no workflow; recompilação diária quando sai versão nova do whisper.cpp ou do FFmpeg e semanal para as correções do Debian. Substitui o risco aceito em 2026-12-16 |
