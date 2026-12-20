@@ -68,6 +68,13 @@ describe("classificação de campos", () => {
     ["st_telefone_sac", null],
     ["st_email_fav", null],
     ["id_sacado_sac", null],
+    // Logins de portais da Scaza (prefeitura, concessionária, condomínio) e campos vizinhos.
+    ["login1", "secret"],
+    ["login4", "secret"],
+    ["login1Descricao", null],
+    ["login2Obrigatorio", null],
+    ["idConta", null],
+    ["contaId", "bank"],
     ["id_forma_pag", null],
     ["st_forma_pag", null],
     ["vl_valorcreditado_calc", null],
@@ -160,6 +167,15 @@ describe("casos de borda da máscara", () => {
     expect(classifyField("AgênciaBanco")).toBe("bank");
     expect(classifyField("Senha")).toBe("secret");
     expect(classifyField("ApiKey")).toBe("secret");
+  });
+
+  it("esconde os logins de portais da Scaza mesmo numéricos", () => {
+    expect(maskSensitive({ login1: "8435343", login2: 99, login3: "", login1Descricao: "Matrícula" })).toEqual({
+      login1: MASK,
+      login2: MASK,
+      login3: "",
+      login1Descricao: "Matrícula",
+    });
   });
 
   it("mascara objetos aninhados herdando o tipo do campo pai", () => {
