@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.6.0...core-v0.7.0) (2026-12-20)
+
+
+### Adicionado
+
+* **scaza:** conector somente leitura para a API da Scaza ([#184](https://github.com/danielsdian/mcp-imobiliarias/issues/184)) ([570bc46](https://github.com/danielsdian/mcp-imobiliarias/commit/570bc46d45c2b2b34c870e4f8906c47496dc22b125e0d48c0fd9e8f8caa21398))
+
 ## [0.6.0](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.5.2...core-v0.6.0) (2026-12-14)
 
 

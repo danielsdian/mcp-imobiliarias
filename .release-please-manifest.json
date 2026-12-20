@@ -1,7 +1,7 @@
 {
-  "packages/core": "0.6.0",
-  "connectors/superlogica-erp": "0.11.1",
-  "connectors/google-contatos": "2.2.3",
-  "connectors/whatsapp": "0.7.3",
-  "connectors/scaza": "0.0.0"
+  "packages/core": "0.7.0",
+  "connectors/superlogica-erp": "0.11.2",
+  "connectors/google-contatos": "2.3.0",
+  "connectors/whatsapp": "0.7.4",
+  "connectors/scaza": "1.0.0"
 }

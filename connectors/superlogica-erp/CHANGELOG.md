@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.2](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.11.1...superlogica-erp-v0.11.2) (2026-12-20)
+
+
+### Corrigido
+
+* **erp:** descrições TDQS com filtros, padrões e quando não usar ([#190](https://github.com/danielsdian/mcp-imobiliarias/issues/190)) ([e0ace2e](https://github.com/danielsdian/mcp-imobiliarias/commit/e0ace2ed387232505f518960391cf75809f1685b3bcf92b9f644804abf2c4ad0))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @mcp-imobiliarias/core bumped from 0.6.0 to 0.7.0
+
 ## [0.11.1](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.11.0...superlogica-erp-v0.11.1) (2026-12-18)
 
 
