@@ -39,7 +39,7 @@ Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, at
 
 - Conectores `superlogica-erp` (33 ferramentas de leitura), `google-contatos` e `whatsapp`, com extensões `.mcpb` para o Claude Desktop.
 - Escrita com prévia, confirmação e auditoria no ERP (44 operações) e no Google Contatos; no WhatsApp, só rascunhos (`preparar_resposta`).
-- Transcrição de áudios do WhatsApp com a imagem oficial pré-compilada do `whisper.cpp` (modelo `small`) em segundo plano na ponte e sob demanda no MCP.
+- Transcrição de áudios do WhatsApp com a imagem do `whisper.cpp` compilada no GitHub Actions (modelo `small`) em segundo plano na ponte e sob demanda no MCP.
 - DRE e fluxo de caixa calculados, resumos de imóvel e de pessoa, e API Financeiro.
 - Servidor HTTP nativo sem estado, OAuth 2.1 e limite de chamadas por usuário.
 - Releases automáticas por conector, imagens Docker versionadas e cadeia de suprimentos endurecida.
