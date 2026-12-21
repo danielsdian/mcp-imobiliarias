@@ -264,7 +264,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_notas_fiscais",
     title: "Listar notas fiscais",
     description:
-      "Notas fiscais (NFS-e) emitidas entre dataInicio e dataFim, de todos ou dos clientes pedidos (id_sacado_sac), com número, valores, status e link, sem XML. 50/página (máx. 200); completo=true traz mais campos. Para cobranças, use listar_cobrancas_financeiro.",
+      "Lista as NFS-e emitidas no período, de todos ou dos clientes pedidos, com número, valores, status, link e cobrança ligada, sempre sem o XML; completo=true traz o resto. Cobranças: listar_cobrancas_financeiro.",
     api: "financeiro",
     path: "/notafiscal",
     inputShape: {
@@ -287,7 +287,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_formas_pagamento",
     title: "Listar formas de pagamento",
     description:
-      "Lista formas de pagamento do financeiro (id_forma_pag e nome) sem paginação. Use para cruzar IDs de listar_contas_a_pagar ou listar_cobrancas_financeiro.",
+      "Lista as formas de pagamento do financeiro (id_forma_pag e nome) numa só resposta, sem parâmetros. Use só para traduzir o id_forma_pag que aparece em listar_contas_a_pagar, listar_cobrancas_financeiro e listar_fornecedores.",
     api: "financeiro",
     path: "/formasdepagamento",
     inputShape: {},

@@ -37,9 +37,7 @@ const PESSOAS: SuperlogicaToolSpec = {
   name: "listar_pessoas",
   title: "Listar pessoas do cadastro",
   description:
-    "Cadastro de pessoas do ERP com telefones e e-mail: papel filtra o vínculo (padrão todos), pesquisa busca nome, " +
-    "e-mail ou telefone e id traz uma só (id_pessoa_pes); completo=true traz todos os campos. CPF/CNPJ, RG e banco " +
-    "mascarados. Contratos, imóveis e pendências de alguém numa chamada: situacao_pessoa.",
+    "Lista o cadastro de pessoas do ERP com nome, telefones, e-mail, documento mascarado e cidade; completo=true traz tudo. papel escolhe o vínculo, pesquisa busca por nome, e-mail ou telefone e id devolve uma pessoa. Contratos e pendências de alguém: situacao_pessoa.",
   path: "/pessoas",
   pathFor: (a) => ROTA_PAPEL[(a.papel as string | undefined) ?? "todos"] ?? "/pessoas",
   inputShape: {
@@ -136,7 +134,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_encargos_imovel",
     title: "Listar encargos de um imóvel",
     description:
-      "Encargos configurados num imóvel (IPTU, condomínio, seguros), todos de uma vez; idImovel é o id_imovel_imo de listar_imoveis ou situacao_imovel. Para lançamentos históricos de IPTU, use listar_lancamentos_iptu; para visão geral, situacao_imovel.",
+      "Lista os encargos configurados num imóvel (IPTU, condomínio, seguros), numa resposta e sem paginação; o ID é o id_imovel_imo de listar_imoveis ou situacao_imovel. Lançamentos de IPTU da imobiliária: listar_lancamentos_iptu.",
     path: "/imoveis/encargos",
     inputShape: { idImovel: id("ID do imóvel.") },
     toQuery: (a) => ({ id_imovel_imo: a.idImovel as number }),
@@ -145,7 +143,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_lancamentos_iptu",
     title: "Listar lançamentos de IPTU",
     description:
-      "Lista os lançamentos de IPTU de toda a imobiliária, em páginas de até 500; não filtra por imóvel. Para a configuração de encargos de um imóvel específico, use listar_encargos_imovel.",
+      "Lista os lançamentos de IPTU de toda a imobiliária, página a página; a API não filtra por imóvel, então cada página mistura imóveis. Para um imóvel específico, use listar_encargos_imovel (configuração do encargo) ou situacao_imovel.",
     path: "/imoveis/lancamentosiptu",
     inputShape: { ...pagination },
   },
@@ -153,7 +151,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_manutencoes",
     title: "Listar manutenções",
     description:
-      "Lista chamados de manutenção por imóvel, contrato, ID ou status (padrão: 20/página; completo=true traz todos os campos). Para histórico, fornecedores ou orçamentos, use detalhar_manutencao.",
+      "Lista chamados de manutenção com descrição, categoria, prioridade, situação, datas e imóvel; completo=true traz tudo. A API ignora os filtros de imóvel e contrato, então o conector filtra e pagina, com total e totalDePaginas. Eventos, prestadores ou orçamentos: detalhar_manutencao.",
     path: "/manutencoes",
     inputShape: {
       id: id("ID da manutenção.").optional(),
@@ -226,7 +224,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "detalhar_vistoria",
     title: "Detalhes de vistorias",
     description:
-      "Consulta o histórico de eventos ou os modelos reutilizáveis de vistorias (paginação padrão de 50 por página). Use listar_vistorias antes para localizar o idVistoria e ver dados gerais da vistoria. Com idVistoria, filtra os eventos daquela vistoria; no modo de modelos, idVistoria é ignorado.",
+      "Consulta o histórico de eventos das vistorias (dado=historico) ou os modelos de vistoria reutilizáveis (dado=modelos). idVistoria restringe o histórico a uma vistoria; o ID e os dados gerais vêm de listar_vistorias. Para chamados de manutenção, use detalhar_manutencao.",
     path: "/vistorias/historico",
     inputShape: {
       dado: z.enum(["historico", "modelos"]).describe("O que consultar."),
@@ -243,7 +241,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_despesas_contrato",
     title: "Listar despesas de contrato",
     description:
-      "Lista despesas de contratos ativos por contrato e período, com paginação. Para imóveis desocupados, use listar_despesas_imoveis_vagos; para contas da imobiliária, use listar_contas_a_pagar.",
+      "Lista as despesas lançadas em contratos de locação, por contrato, por despesa ou pelo período, em páginas. Para despesas de imóveis desocupados, use listar_despesas_imoveis_vagos; para as contas da própria imobiliária com fornecedores, listar_contas_a_pagar.",
     path: "/despesas",
     inputShape: {
       id: id("ID da despesa.").optional(),
@@ -264,7 +262,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_despesas_imoveis_vagos",
     title: "Listar despesas de imóveis vagos",
     description:
-      "Lista despesas lançadas em imóveis desocupados, filtradas por idImovel e pelo período dataInicio a dataFim, com paginação (até 500/página). detalhado=true traz mais campos por lançamento e ignora id. Para contratos ativos, use listar_despesas_contrato; para repasses, listar_repasses.",
+      "Lista as despesas lançadas em imóveis desocupados, por imóvel, despesa ou período; detalhado=true usa outra rota com mais campos e ignora id. Nomes de proprietários vêm ocultos (cruze o ID em listar_pessoas). Contratos: listar_despesas_contrato; contas da imobiliária: listar_contas_a_pagar.",
     path: "/imoveisdespesa",
     pathFor: (a) => (a.detalhado === true ? "/imoveisdespesa/listar" : "/imoveisdespesa"),
     inputShape: {
@@ -314,7 +312,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_repasses",
     title: "Listar repasses aos proprietários",
     description:
-      "Lançamentos de repasse aos proprietários (aluguel, descontos, créditos) por imóvel, contrato ou lançamento, até 100/página; dataInicio/dataFim podem não filtrar. id_repasse_rep preenchido = já repassado; fl_status_imod 0 pendente, 2 faturado. Proprietários vêm por ID (listar_pessoas). Boletos do inquilino: listar_cobrancas.",
+      "Lista os lançamentos de repasse aos proprietários (aluguel, descontos, créditos) por imóvel, contrato ou lançamento. id_repasse_rep preenchido indica item já repassado; fl_status_imod 0 é pendente e 2 é faturado; o período pode não filtrar. Nomes de proprietários vêm ocultos (use o ID em listar_pessoas). Boletos do inquilino: listar_cobrancas.",
     path: "/imoveisdespesa",
     inputShape: {
       apenasNaoRepassados: z.boolean().optional().describe("Só os ainda não repassados."),
