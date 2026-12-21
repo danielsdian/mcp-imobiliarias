@@ -132,6 +132,14 @@ export const SAIDA_PAGINADA_LOCAL = {
  */
 export const saidaImobiliaria = (campos: string) => ({ data: z.array(registro).optional().describe(campos) });
 
+/** Lista da API ({ data: [...] }) ou página feita no conector ({ data: { total, ..., itens } }). */
+export const saidaImobiliariaOuPaginada = (campos: string) => ({
+  data: z
+    .union([z.array(registro), z.looseObject(PAGINACAO_LOCAL_FIELDS)])
+    .optional()
+    .describe(campos),
+});
+
 /** Saída das listagens da API Financeiro: a lista direta vira { itens } (núcleo), sem total de registros. */
 export const saidaFinanceiro = (campos: string) => ({ itens: z.array(registro).optional().describe(campos) });
 

@@ -20,9 +20,9 @@ import {
   idPesquisaQuery,
   listagemFinanceiro,
   naLista,
+  paginacaoFinanceiro,
   paginaQuery,
   paginarLocalmente,
-  pagination,
   principais,
   recortar,
   removerCampos,
@@ -83,18 +83,18 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_inadimplencia",
     title: "Listar inadimplência",
     description:
-      "Lista os devedores com cobranças vencidas na posição de hoje e os valores em atraso, só com as colunas principais (apenasColunasPrincipais=false traz todas). Informe pagina: sem ela, a API devolve a lista inteira, sem total. Para outra data ou clientes em dia, use listar_clientes_por_situacao; para achar um cliente, listar_clientes_financeiro.",
+      "Lista os devedores com cobranças vencidas na posição de hoje e os valores em atraso, só com as colunas principais (apenasColunasPrincipais=false traz todas). Vem só a página pedida (padrão 1, com 50), sem total. Para outra data ou clientes em dia, use listar_clientes_por_situacao; para achar um cliente, listar_clientes_financeiro.",
     outputShape: saidaFinanceiro("Devedores com os valores em atraso."),
     api: "financeiro",
     path: "/inadimplencia",
     inputShape: {
       ...colunasPrincipais,
-      ...pagination,
+      ...paginacaoFinanceiro,
     },
     toQuery: (a) => ({
       apenasColunasPrincipais: principais(a),
-      pagina: a.pagina as number | undefined,
-      itensPorPagina: a.itensPorPagina as number | undefined,
+      // Sem pagina, a API Financeiro devolve a lista inteira: vai sempre, padrão 1 com 50.
+      ...paginaQuery(a),
     }),
   },
   {

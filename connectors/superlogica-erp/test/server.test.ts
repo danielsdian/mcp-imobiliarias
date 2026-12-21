@@ -173,6 +173,51 @@ describe("ferramentas financeiras", () => {
     expect(text(r)).toContain("1500.00");
   });
 
+  it("listar_inadimplencia sempre manda a página (padrão 1, com 50): sem ela a API devolve tudo", async () => {
+    const fetch = mockFetch([]);
+    await (await connect(fetch)).callTool({ name: "listar_inadimplencia", arguments: {} });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.get("pagina")).toBe("1");
+    expect(url.searchParams.get("itensPorPagina")).toBe("50");
+    const recusa = await (await connect(mockFetch([]))).callTool({
+      name: "listar_inadimplencia",
+      arguments: { itensPorPagina: 201 },
+    });
+    expect(recusa.isError).toBe(true);
+  });
+
+  it("listar_vistorias com idImovel busca 500, filtra pelo imóvel e pagina no conector", async () => {
+    const vistorias = [
+      ...Array.from({ length: 25 }, (_, i) => ({ id_vistoria_vis: String(i + 1), id_imovel_vis: "183" })),
+      { id_vistoria_vis: "90", id_imovel_vis: "322" },
+      { id_vistoria_vis: "91", id_imovel_imo: "183" },
+    ];
+    const fetch = mockFetch({ status: "200", session: "abc", data: vistorias });
+    const r = await (await connect(fetch)).callTool({
+      name: "listar_vistorias",
+      arguments: { idImovel: 183, tipo: "entrada", pagina: 2 },
+    });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.get("id_imovel_imo")).toBeNull();
+    expect(url.searchParams.get("fl_tipo_vis")).toBe("entrada");
+    expect(url.searchParams.get("pagina")).toBe("1");
+    expect(url.searchParams.get("itensPorPagina")).toBe("500");
+    expect(r.isError).toBeFalsy();
+    const sc = r.structuredContent as { data: { total: number; totalDePaginas: number; itens: unknown[] } };
+    expect(sc.data).toMatchObject({ total: 26, pagina: 2, itensPorPagina: 20, totalDePaginas: 2 });
+    expect(sc.data.itens).toHaveLength(6);
+    expect(JSON.stringify(sc)).not.toContain('"322"');
+  });
+
+  it("listar_vistorias sem idImovel repassa a paginação e devolve a lista da API", async () => {
+    const fetch = mockFetch({ status: "200", data: [{ id_vistoria_vis: "1", id_imovel_vis: "183" }] });
+    const r = await (await connect(fetch)).callTool({ name: "listar_vistorias", arguments: { itensPorPagina: 5 } });
+    const url = new URL(fetch.mock.calls[0][0]);
+    expect(url.searchParams.get("itensPorPagina")).toBe("5");
+    expect(url.searchParams.get("pagina")).toBeNull();
+    expect(r.structuredContent).toEqual({ status: "200", data: [{ id_vistoria_vis: "1", id_imovel_vis: "183" }] });
+  });
+
   it("consultar_extrato_caixa exige período e pagina localmente", async () => {
     const lancamentos = Array.from({ length: 250 }, (_, i) => ({ id_mov: i + 1, vl_valor_mov: "10.00" }));
     const fetch = mockFetch(lancamentos);

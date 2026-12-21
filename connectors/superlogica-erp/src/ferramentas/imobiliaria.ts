@@ -11,6 +11,7 @@ import {
   filtrarPor,
   flag,
   id,
+  naLista,
   ocultarCampos,
   paginaImobiliaria,
   paginarLocalmente,
@@ -19,9 +20,21 @@ import {
   SAIDA_PAGINADA_LOCAL,
   type SuperlogicaToolSpec,
   saidaImobiliaria,
+  saidaImobiliariaOuPaginada,
   selecionarCampos,
   toSuperlogicaDate,
 } from "./comum.js";
+
+/** O imóvel da vistoria vem em id_imovel_vis (às vezes em id_imovel_imo). */
+function vistoriasDoImovel(data: unknown, idImovel: unknown): unknown {
+  return naLista(data, (lista) =>
+    lista.filter((v) => {
+      if (v === null || typeof v !== "object") return false;
+      const r = v as Record<string, unknown>;
+      return String(r.id_imovel_vis ?? r.id_imovel_imo) === String(idImovel);
+    }),
+  );
+}
 
 /** Rotas de cadastro de pessoas: mesmos filtros (ID, busca textual e paginação). */
 type PessoaPath = "/pessoas" | "/proprietarios" | "/locatarios" | "/fiadores" | "/corretores";
@@ -199,25 +212,28 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_vistorias",
     title: "Listar vistorias",
     description:
-      "Lista vistorias de entrada, saída ou periódicas, sem total e sem ordem garantida; pagina e itensPorPagina vão à API. A API pode ignorar idImovel: confira o imóvel em id_imovel_vis. Para o histórico de uma vistoria ou os modelos, use detalhar_vistoria; para chamados de manutenção, listar_manutencoes.",
-    outputShape: saidaImobiliaria(
+      "Lista vistorias de entrada, saída ou periódicas, sem ordem garantida. Sem idImovel, pagina e itensPorPagina vão à API, que não informa o total. Com idImovel, que a API ignora, o conector busca até 500 vistorias, filtra pelo imóvel e pagina (padrão 20, com total e totalDePaginas). Para o histórico ou os modelos, use detalhar_vistoria.",
+    outputShape: saidaImobiliariaOuPaginada(
       "Vistorias: id_vistoria_vis, id_imovel_vis, dt_vistoria_vis, fl_tipo_vis, fl_status_vis.",
     ),
     path: "/vistorias",
     inputShape: {
       id: id("ID da vistoria.").optional(),
-      idImovel: id("ID do imóvel (a API pode ignorar).").optional(),
+      idImovel: id("ID do imóvel (filtrado no conector).").optional(),
       idContrato: id("ID do contrato.").optional(),
       tipo: z.enum(["entrada", "saida", "periodica"]).optional().describe("Tipo de vistoria."),
       ...pagination,
     },
+    // A API ignora o filtro de imóvel: com idImovel, busca a primeira página com o máximo de itens,
+    // filtra e pagina no conector (como em listar_manutencoes).
     toQuery: (a) => ({
       id: a.id as number | undefined,
-      id_imovel_imo: a.idImovel as number | undefined,
       id_contrato_con: a.idContrato as number | undefined,
       fl_tipo_vis: a.tipo as string | undefined,
-      ...paginaImobiliaria(a),
+      ...(a.idImovel === undefined ? paginaImobiliaria(a) : { pagina: 1, itensPorPagina: 500 }),
     }),
+    transform: (data, a) =>
+      a.idImovel === undefined ? data : paginarLocalmente(vistoriasDoImovel(data, a.idImovel), a, 20),
   },
   {
     name: "detalhar_manutencao",
