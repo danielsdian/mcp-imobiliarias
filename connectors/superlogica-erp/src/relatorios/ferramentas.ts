@@ -141,7 +141,7 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
       name: "calcular_dre",
       title: "Calcular DRE do período",
       description:
-        "Calcula o DRE de um período de até 366 dias por plano de contas, com totais, resultado, margem e diagnóstico. O regime caixa (padrão, aceita idConta) usa os liquidados e inclui o aluguel que será repassado, então confira as contas de repasse; competencia usa cobranças emitidas e contas a pagar do período. Evolução dos saldos: calcular_fluxo_caixa.",
+        "Calcula o DRE de até 366 dias por plano de contas, com totais, resultado, margem e diagnóstico. O regime caixa (padrão) usa os liquidados e inclui o aluguel a repassar; competencia usa cobranças e contas a pagar do período. Não serve para saldo atual (consultar_saldo_caixa), evolução do caixa (calcular_fluxo_caixa) nem títulos avulsos.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),
@@ -151,9 +151,11 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
         idConta: z.number().int().positive().optional().describe("ID da conta (só regime caixa)."),
       },
       outputShape: {
-        periodo: z.object({ inicio: z.string(), fim: z.string() }),
+        periodo: z.looseObject({ inicio: z.string(), fim: z.string() }),
         regime: z.enum(["caixa", "competencia"]),
-        plano: z.object({ id: z.union([z.number(), z.string()]), nome: z.string().nullable().optional() }).optional(),
+        plano: z
+          .looseObject({ id: z.union([z.number(), z.string()]), nome: z.string().nullable().optional() })
+          .optional(),
         nivel: z.number(),
         receitas: registro.optional(),
         despesas: registro.optional(),
@@ -227,7 +229,7 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
         idConta: z.number().int().positive().optional().describe("ID da conta (padrão: todas)."),
       },
       outputShape: {
-        periodo: z.object({ inicio: z.string(), fim: z.string() }).optional(),
+        periodo: z.looseObject({ inicio: z.string(), fim: z.string() }).optional(),
         agruparPor: z.enum(["mes", "semana", "dia"]).optional(),
         saldoInicial: z.number().optional(),
         saldoFinal: z.number().optional(),

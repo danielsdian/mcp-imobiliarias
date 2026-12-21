@@ -42,7 +42,7 @@ function serializarTool(tool) {
     title: tool.title,
     description: tool.description,
     inputSchema: z.toJSONSchema(z.object(tool.inputShape)),
-    ...(tool.outputShape ? { outputSchema: z.toJSONSchema(z.object(tool.outputShape)) } : {}),
+    ...(tool.outputShape ? { outputSchema: z.toJSONSchema(z.looseObject(tool.outputShape)) } : {}),
     annotations: {
       ...(tool.annotations ?? READ_ONLY_ANNOTATIONS),
       openWorldHint: true,

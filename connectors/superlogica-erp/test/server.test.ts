@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 
-import { formatResult } from "@mcp-imobiliarias/core/server.js";
+import { AVISO_FORA_DO_FORMATO, formatResult } from "@mcp-imobiliarias/core/server.js";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 import { mockFetch } from "../../../test-utils/helpers.js";
@@ -51,7 +51,9 @@ describe("servidor MCP", () => {
     });
     // O orçamento da listagem (incluindo outputSchema): falha se alguém engordar as descrições sem perceber.
     // 36.000 -> 38.500 (21/12/2026): outputSchema da paginação local em 3 ferramentas (cerca de 2.100).
-    expect(json.length).toBeLessThan(38_500);
+    // 38.500 -> 43.000 (21/12/2026): outputSchema em mais 25 listagens (cerca de 4.000, já descontado o que
+    // enxugarEsquema passou a tirar) e descrições com paginação, ordem e quando não usar (cerca de 1.200).
+    expect(json.length).toBeLessThan(43_000);
   });
 
   it("listar_contratos traduz argumentos para os parâmetros da API e mascara a resposta", async () => {
@@ -628,10 +630,74 @@ describe("listar_manutencoes", () => {
 });
 
 describe("saída estruturada das ferramentas com paginação local", () => {
-  it("anuncia outputSchema só em listar_manutencoes, detalhar_manutencao e consultar_extrato_caixa", async () => {
+  it("anuncia outputSchema tolerante em todas as listagens, menos consultar_saldo_caixa", async () => {
     const { tools } = await (await connect(mockFetch([]))).listTools();
     const comSaida = tools.filter((t) => t.outputSchema && TOOLS.some((s) => s.name === t.name)).map((t) => t.name);
-    expect(comSaida.sort()).toEqual(["consultar_extrato_caixa", "detalhar_manutencao", "listar_manutencoes"]);
+    expect(comSaida.sort()).toEqual(
+      TOOLS.map((t) => t.name)
+        .filter((n) => n !== "consultar_saldo_caixa")
+        .sort(),
+    );
+    // O cliente MCP valida o structuredContent: additionalProperties false recusaria qualquer chave a mais.
+    for (const t of tools) expect(JSON.stringify(t.outputSchema ?? {}), t.name).not.toContain("additionalProperties");
+  });
+
+  // Argumentos obrigatórios das ferramentas que têm algum.
+  const OBRIGATORIOS: Record<string, Record<string, unknown>> = {
+    historico_contrato: { id: 1 },
+    listar_encargos_imovel: { idImovel: 1 },
+    consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
+    detalhar_manutencao: { dado: "historico" },
+    detalhar_vistoria: { dado: "historico" },
+    listar_cidades_bairros: { tipo: "bairros" },
+    listar_clientes_por_situacao: { situacao: "inadimplentes" },
+  };
+  const COM_SAIDA = TOOLS.filter((t) => t.outputShape);
+
+  it.each([
+    ["lista embrulhada da API Imobiliárias", { status: "200", session: "abc", data: [{ id: 1, nome: "x" }] }],
+    ["lista direta da API Financeiro", [{ id: 1 }, { id: 2 }]],
+    ["lista vazia", { status: "200", data: [] }],
+    ["um registro solto", { id_sacado_sac: "7", st_nome_sac: "Fulano" }],
+    ["erro no corpo da resposta", { status: "500", msg: "Erro na consulta" }],
+    ["corpo vazio", ""],
+  ])("structuredContent válido com %s em todas as ferramentas com outputSchema", async (_caso, corpo) => {
+    const client = await connect(mockFetch(corpo));
+    for (const tool of COM_SAIDA) {
+      const r = await client.callTool({ name: tool.name, arguments: OBRIGATORIOS[tool.name] ?? {} });
+      expect(r.isError, `${tool.name}: ${text(r)}`).toBeFalsy();
+      expect(r.structuredContent, tool.name).toBeTypeOf("object");
+    }
+  });
+
+  it("resposta fora do formato vira só um aviso no structuredContent, com o texto inteiro", async () => {
+    const client = await connect(mockFetch({ status: "200", data: { inesperado: true } }));
+    const r = await client.callTool({ name: "listar_imoveis", arguments: {} });
+    expect(r.isError).toBeFalsy();
+    expect(r.structuredContent).toEqual({ aviso: AVISO_FORA_DO_FORMATO });
+    expect(text(r)).toContain("inesperado");
+  });
+
+  it("listar_cidades_bairros aceita lista de nomes", async () => {
+    const r = await (await connect(mockFetch({ status: "200", data: ["Centro", "Jardim"] }))).callTool({
+      name: "listar_cidades_bairros",
+      arguments: { tipo: "bairros" },
+    });
+    expect(r.structuredContent).toEqual({ status: "200", data: ["Centro", "Jardim"] });
+  });
+
+  it("structuredContent é cortado como o texto, em registros inteiros e com aviso", async () => {
+    const pessoas = Array.from({ length: 300 }, (_, i) => ({ id_pessoa_pes: i, st_nome_pes: "n".repeat(40) }));
+    const client = await connect(mockFetch({ status: "200", data: pessoas }), {
+      ...ERP_CONFIG,
+      maxResponseChars: 2_000,
+    });
+    const r = await client.callTool({ name: "listar_pessoas", arguments: {} });
+    const sc = r.structuredContent as { data: unknown[]; aviso: string };
+    expect(sc.data.length).toBeGreaterThan(0);
+    expect(sc.data.length).toBeLessThan(300);
+    expect(sc.aviso).toContain(`${sc.data.length} de 300 registros`);
+    expect(JSON.stringify(sc.data).length).toBeLessThanOrEqual(2_000);
   });
 
   it("devolve structuredContent na lista embrulhada da API Imobiliárias, inclusive vazia", async () => {
