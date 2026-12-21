@@ -14,6 +14,6 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ["packages/*/test/**/*.test.ts", "connectors/*/test/**/*.test.ts"],
+    include: ["packages/*/test/**/*.test.ts", "connectors/*/test/**/*.test.ts", "scripts/test/**/*.test.mjs"],
   },
 });

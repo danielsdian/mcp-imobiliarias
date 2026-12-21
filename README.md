@@ -52,7 +52,7 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 | [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê, com transcrição de áudios opcional | 8 (+1 com transcrição) | **4.3 / 5** (9 tools) | ✅ Disponível (remoto ou local; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
 | [`scaza`](connectors/scaza/README.md) | Scaza: débitos e inconsistências das contas dos imóveis (água, energia, IPTU, condomínio), por imóvel ou na carteira toda | 5 | - | ✅ Disponível (testado em produção; `POST` de leitura pela [ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)) |
 
-> **Qualidade das definições MCP (TDQS 4.1–4.4/5):** todas as 92 ferramentas foram auditadas com [`mcp-tdqs`](https://github.com/glama-ai/mcp-tdqs) e documentadas em [`docs/INTERFACES.md`](docs/INTERFACES.md), garantindo descrições sem ambiguidade, esquemas Zod estritos e menor taxa de erro na escolha de ferramentas pelo Claude. Consulte também a listagem no [Glama](https://glama.ai/mcp/servers/danielsdian/mcp-imobiliarias).
+> **Qualidade das definições MCP (TDQS 4.1–4.4/5):** todas as 92 ferramentas foram auditadas com [`mcp-tdqs`](https://github.com/glama-ai/tdqs) e documentadas em [`docs/INTERFACES.md`](docs/INTERFACES.md), garantindo descrições sem ambiguidade, esquemas Zod estritos e menor taxa de erro na escolha de ferramentas pelo Claude. Consulte também a listagem no [Glama](https://glama.ai/mcp/servers/danielsdian/mcp-imobiliarias).
 
 ### 👥 Por que um conector próprio para o Google Contatos
 

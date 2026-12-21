@@ -12,5 +12,13 @@
     "MD024": { "siblings_only": true }
   },
   // Os CHANGELOGs dos conectores e do núcleo são gerados pelo release-please.
-  "ignores": ["node_modules/**", "dist/**", "connectors/*/CHANGELOG.md", "packages/*/CHANGELOG.md"]
+  "ignores": [
+    "node_modules/**",
+    "dist/**",
+    "connectors/*/CHANGELOG.md",
+    "packages/*/CHANGELOG.md",
+    // Saídas locais do scripts/exportar-tools.mjs (fora do git).
+    ".tdqs/**",
+    "relatorio-tools-*.md"
+  ]
 }
