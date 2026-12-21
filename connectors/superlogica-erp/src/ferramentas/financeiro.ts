@@ -26,6 +26,7 @@ import {
   principais,
   recortar,
   removerCampos,
+  SAIDA_PAGINADA_LOCAL,
   type SuperlogicaToolSpec,
   selecionarCampos,
   statusTexto,
@@ -98,6 +99,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
       "Lista os lançamentos do caixa entre dataInicio e dataFim, de todas as contas ou de uma; tipo separa créditos e débitos. O conector pagina o período, com total e totalDePaginas. Saldo atual: consultar_saldo_caixa; totais por mês: calcular_fluxo_caixa.",
     api: "financeiro",
     path: "/caixa",
+    outputShape: SAIDA_PAGINADA_LOCAL,
     inputShape: {
       dataInicio: date("Início."),
       dataFim: date("Fim."),

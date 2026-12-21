@@ -16,6 +16,7 @@ import {
   paginarLocalmente,
   pagination,
   principais,
+  SAIDA_PAGINADA_LOCAL,
   type SuperlogicaToolSpec,
   selecionarCampos,
   toSuperlogicaDate,
@@ -153,6 +154,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     description:
       "Lista chamados de manutenção com descrição, categoria, prioridade, situação, datas e imóvel; completo=true traz tudo. A API ignora os filtros de imóvel e contrato, então o conector filtra e pagina, com total e totalDePaginas. Eventos, prestadores ou orçamentos: detalhar_manutencao.",
     path: "/manutencoes",
+    outputShape: SAIDA_PAGINADA_LOCAL,
     inputShape: {
       id: id("ID da manutenção.").optional(),
       idImovel: id("ID do imóvel.").optional(),
@@ -206,6 +208,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     description:
       "Consulta os eventos (historico), os prestadores (fornecedores) ou os orçamentos (orcamentos) das manutenções, paginados pelo conector (padrão 50, com total e totalDePaginas). Sem idManutencao vêm os de todos os chamados. O ID e os dados gerais vêm de listar_manutencoes; vistorias: detalhar_vistoria.",
     path: "/manutencoes/historico",
+    outputShape: SAIDA_PAGINADA_LOCAL,
     inputShape: {
       dado: z.enum(["historico", "fornecedores", "orcamentos"]).describe("O que consultar."),
       idManutencao: id("ID da manutenção.").optional(),

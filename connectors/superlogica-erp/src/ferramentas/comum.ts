@@ -106,12 +106,17 @@ export const PAGINACAO_LOCAL_FIELDS = {
   pagina: z.number(),
   itensPorPagina: z.number(),
   totalDePaginas: z.number(),
-  itens: z.array(registro),
+  // Opcional: uma página vazia some da resposta (compact() tira listas vazias).
+  itens: z.array(registro).optional(),
 };
 
-/** Saída com paginação local calculada pelo conector. */
+/**
+ * Saída de paginarLocalmente(): a página no topo (API Financeiro, lista direta) ou em data (API
+ * Imobiliárias, { status, data }). Tudo opcional no topo, porque a validação do SDK transforma
+ * em erro qualquer resposta fora do esquema.
+ */
 export const SAIDA_PAGINADA_LOCAL = {
-  status: z.string().optional(),
+  status: z.union([z.string(), z.number()]).optional(),
   data: z.object(PAGINACAO_LOCAL_FIELDS).optional(),
   total: z.number().optional(),
   pagina: z.number().optional(),

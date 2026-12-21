@@ -50,7 +50,8 @@ describe("servidor MCP", () => {
       description: "ID do contrato.",
     });
     // O orçamento da listagem (incluindo outputSchema): falha se alguém engordar as descrições sem perceber.
-    expect(json.length).toBeLessThan(36_000);
+    // 36.000 -> 38.500 (21/12/2026): outputSchema da paginação local em 3 ferramentas (cerca de 2.100).
+    expect(json.length).toBeLessThan(38_500);
   });
 
   it("listar_contratos traduz argumentos para os parâmetros da API e mascara a resposta", async () => {
@@ -623,6 +624,43 @@ describe("listar_manutencoes", () => {
     expect(r.data.total).toBe(1);
     expect(r.data.itens[0].id_manutencao_man).toBe("2");
     expect(r.data.itens[0].st_cartorio_imo).toBe("Cartório Exemplo");
+  });
+});
+
+describe("saída estruturada das ferramentas com paginação local", () => {
+  it("anuncia outputSchema só em listar_manutencoes, detalhar_manutencao e consultar_extrato_caixa", async () => {
+    const { tools } = await (await connect(mockFetch([]))).listTools();
+    const comSaida = tools.filter((t) => t.outputSchema && TOOLS.some((s) => s.name === t.name)).map((t) => t.name);
+    expect(comSaida.sort()).toEqual(["consultar_extrato_caixa", "detalhar_manutencao", "listar_manutencoes"]);
+  });
+
+  it("devolve structuredContent na lista embrulhada da API Imobiliárias, inclusive vazia", async () => {
+    const cheia = await (
+      await connect(mockFetch({ status: "200", data: [{ id_manutencao_man: "7", fl_situacao_man: "1" }] }))
+    ).callTool({ name: "detalhar_manutencao", arguments: { dado: "historico", idManutencao: 7 } });
+    expect(cheia.isError).toBeFalsy();
+    expect(cheia.structuredContent).toMatchObject({ data: { total: 1, pagina: 1, itensPorPagina: 50 } });
+
+    const vazia = await (await connect(mockFetch({ status: "200", data: [] }))).callTool({
+      name: "listar_manutencoes",
+      arguments: {},
+    });
+    expect(vazia.isError).toBeFalsy();
+    expect(vazia.structuredContent).toMatchObject({ data: { total: 0, totalDePaginas: 1 } });
+  });
+
+  it("devolve structuredContent na lista direta da API Financeiro e aceita resposta fora do formato", async () => {
+    const extrato = await (await connect(mockFetch([{ id_mov: 1 }, { id_mov: 2 }]))).callTool({
+      name: "consultar_extrato_caixa",
+      arguments: { dataInicio: "01/11/2026", dataFim: "30/11/2026", itensPorPagina: 1 },
+    });
+    expect(extrato.structuredContent).toMatchObject({ total: 2, totalDePaginas: 2, itens: [{ id_mov: 1 }] });
+
+    const estranha = await (await connect(mockFetch({ status: 200, msg: "sem dados" }))).callTool({
+      name: "listar_manutencoes",
+      arguments: {},
+    });
+    expect(estranha.isError).toBeFalsy();
   });
 });
 
