@@ -286,7 +286,7 @@ export function compararResultados(anterior, atual) {
   const notas = (score) => new Map((score.tools ?? []).map((t) => [t.name, t.tdqs]));
   const antes = notas(anterior.score);
   const depois = notas(atual.score);
-  const nomes = [...new Set([...antes.keys(), ...depois.keys()])].sort();
+  const nomes = [...new Set([...antes.keys(), ...depois.keys()])].sort((x, y) => x.localeCompare(y));
   const ferramentas = nomes
     .map((nome) => ({ nome, antes: antes.get(nome) ?? null, depois: depois.get(nome) ?? null }))
     .filter((f) => f.antes !== f.depois);
