@@ -10,6 +10,7 @@ import {
   compararResultados,
   ErroUso,
   extrairUrlRelatorio,
+  gerarDetalhesMarkdown,
   gerarResumoMarkdown,
   lerArgumentos,
   montarArgumentosTdqs,
@@ -327,5 +328,44 @@ describe("codigoSaida", () => {
   it("é diferente de zero quando algum conector falhou", () => {
     expect(codigoSaida([resultado(), resultado()])).toBe(0);
     expect(codigoSaida([resultado(), resultado({ falha: { tipo: "rede", mensagem: "x" } })])).toBe(1);
+  });
+});
+
+describe("gerarDetalhesMarkdown", () => {
+  it("lista as piores com notas, justificativas abaixo de 4, lint e coerência", () => {
+    const sc = score({
+      tools: [
+        ["boa", 4.8],
+        ["fraca", 2.9, "D"],
+      ],
+    });
+    sc.serverScore.coherenceSummary = "Nomes   consistentes.";
+    sc.serverScore.shadowingRisks = [{ tool: "a", cheaperSibling: "b", justification: "fazem o mesmo" }];
+    sc.tools[1].scores = { purpose_clarity: 4, usage_guidelines: 2 };
+    sc.tools[1].flags = ["vague"];
+    sc.tools[1].justifications = {
+      purpose_clarity: { score: 4, justification: "clara" },
+      usage_guidelines: { score: 2, justification: "não diz quando usar" },
+    };
+    const lint = {
+      findings: [
+        { tool: "fraca", severity: "warning", rule: "no-output-schema" },
+        { tool: null, severity: "info", rule: "x" },
+      ],
+    };
+    const md = gerarDetalhesMarkdown([resultado({ sc, lint }), resultado({ conector: "whatsapp", sc: null })], {
+      piores: 1,
+    });
+    expect(md).toContain("### superlogica-erp (read-only)");
+    expect(md).toContain("- **Coerência:** Nomes consistentes.");
+    expect(md).toContain("`a` x `b`: fazem o mesmo");
+    expect(md).toContain("#### `fraca` D 2.9");
+    expect(md).toContain("- **Notas:** purpose 4, usage 2");
+    expect(md).toContain("- **Sinais:** vague");
+    expect(md).toContain("- **Lint:** warning no-output-schema");
+    expect(md).toContain("- **usage_guidelines (2):** não diz quando usar");
+    expect(md).not.toContain("purpose_clarity (4)");
+    expect(md).not.toContain("`boa`");
+    expect(md).not.toContain("whatsapp");
   });
 });

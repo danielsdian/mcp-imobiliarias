@@ -25,6 +25,7 @@ import {
   compararResultados,
   ErroUso,
   extrairUrlRelatorio,
+  gerarDetalhesMarkdown,
   gerarResumoMarkdown,
   lerArgumentos,
   montarArgumentosTdqs,
@@ -391,7 +392,7 @@ async function main() {
     }
   }
 
-  const resumo = gerarResumoMarkdown({ timestamp, versaoTdqs: tdqs.versao, resultados, comparacao });
+  const resumo = `${gerarResumoMarkdown({ timestamp, versaoTdqs: tdqs.versao, resultados, comparacao })}\n${gerarDetalhesMarkdown(resultados)}`;
   const arquivoResumo = join(DIR_TDQS, `resumo-${timestamp.replace(/[:.]/g, "-")}.md`);
   writeFileSync(arquivoResumo, resumo, "utf-8");
   process.stdout.write(resumo);

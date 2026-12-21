@@ -269,6 +269,53 @@ function linhasComparacao(c) {
   return linhas;
 }
 
+const texto = (v) =>
+  String(v ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Detalhes para quem vai melhorar as definições: as `piores` ferramentas de cada conector com as
+ * notas por dimensão, as justificativas das dimensões abaixo de 4 e os achados do lint, mais a
+ * coerência do servidor. É o que o workflow grava no log (o artifact nem sempre é acessível).
+ */
+export function gerarDetalhesMarkdown(resultados, { piores = 5 } = {}) {
+  const linhas = ["## Detalhes para revisão", ""];
+  for (const r of resultados) {
+    const { conector, modo } = r.metadados;
+    if (!r.score) continue;
+    const servidor = r.score.serverScore ?? {};
+    linhas.push(`### ${conector} (${modo})`, "");
+    if (servidor.coherenceSummary) linhas.push(`- **Coerência:** ${texto(servidor.coherenceSummary)}`);
+    for (const risco of servidor.shadowingRisks ?? []) {
+      linhas.push(`- **Sombreamento:** \`${risco.tool}\` x \`${risco.cheaperSibling}\`: ${texto(risco.justification)}`);
+    }
+    const achados = new Map();
+    for (const f of r.lint?.findings ?? []) {
+      if (!f.tool) continue;
+      achados.set(f.tool, [...(achados.get(f.tool) ?? []), `${f.severity} ${f.rule}`]);
+    }
+    const ordenadas = [...(r.score.tools ?? [])]
+      .sort((a, b) => a.tdqs - b.tdqs || a.name.localeCompare(b.name))
+      .slice(0, piores);
+    for (const t of ordenadas) {
+      const notas = Object.entries(t.scores ?? {})
+        .map(([d, n]) => `${d.split("_")[0]} ${n}`)
+        .join(", ");
+      linhas.push("", `#### \`${t.name}\` ${t.tier} ${Number(t.tdqs).toFixed(1)}`, "", `- **Notas:** ${notas}`);
+      const flags = [...(t.flags ?? []), ...(t.serverFlags ?? [])];
+      if (flags.length > 0) linhas.push(`- **Sinais:** ${flags.join(", ")}`);
+      if (achados.has(t.name)) linhas.push(`- **Lint:** ${achados.get(t.name).join(", ")}`);
+      for (const [dimensao, j] of Object.entries(t.justifications ?? {})) {
+        if (typeof j?.score === "number" && j.score < 4)
+          linhas.push(`- **${dimensao} (${j.score}):** ${texto(j.justification)}`);
+      }
+    }
+    linhas.push("");
+  }
+  return `${linhas.join("\n").replace(/\n{3,}/g, "\n\n")}\n`;
+}
+
 /**
  * Compara dois resultados do mesmo recorte. Recusa recortes diferentes (conector, modo ou total
  * de ferramentas), para nunca misturar, por exemplo, as 33 de leitura com as 77 do ERP.

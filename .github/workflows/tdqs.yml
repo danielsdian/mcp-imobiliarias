@@ -153,7 +153,8 @@ jobs:
           fi
           falhou=0
           for alvo in "${alvos[@]}"; do
-            node scripts/exportar-tools.mjs "$alvo" --tdqs "${extra[@]}" >/dev/null || falhou=1
+            # O resumo e os detalhes (piores ferramentas e justificativas) vão para o log da execução.
+            node scripts/exportar-tools.mjs "$alvo" --tdqs "${extra[@]}" || falhou=1
           done
           cat .tdqs/resumo-*.md >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           if [ "$falhou" -ne 0 ]; then
