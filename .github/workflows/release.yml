@@ -472,26 +472,6 @@ jobs:
           shopt -s extglob
           gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt dist-mcpb/*.intoto.jsonl dist-mcpb/*.sigstore.json --repo "$GITHUB_REPOSITORY" --clobber
 
-  # Ponte Go: o builder oficial do SLSA compila cada binário e assina wa-bridge-*.intoto.jsonl em
-  # jobs separados; o build não tem id-token. Configuração em connectors/whatsapp/bridge/.slsa-goreleaser/
-  # (CGO_ENABLED=0, -trimpath, -ldflags="-s -w"; o builder compila com `go mod vendor` e -mod=vendor).
-  ponte-whatsapp:
-    name: ponte whatsapp (${{ matrix.alvo }})
-    needs: release-please
-    if: needs.release-please.outputs.whatsapp == 'true'
-    strategy:
-      matrix:
-        alvo: [darwin-arm64, darwin-amd64, windows-amd64, linux-amd64, linux-arm64]
-    permissions:
-      actions: read # o builder lê os dados da execução
-      id-token: write # assinatura sem chave (Sigstore), só no job de proveniência do builder
-      contents: write # pedida pelo job upload-assets do builder (desligado aqui: anexar-whatsapp anexa)
-    uses: slsa-framework/slsa-github-generator/.github/workflows/builder_go_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses] (o gerador SLSA só aceita ref por tag)
-    with:
-      go-version-file: connectors/whatsapp/bridge/go.mod
-      config-file: connectors/whatsapp/bridge/.slsa-goreleaser/${{ matrix.alvo }}.yml
-      upload-assets: false
-
   # Build isolado: só leitura, sem id-token nem attestations (SLSA Build Level 3).
   mcpb-whatsapp:
     name: extensão .mcpb whatsapp
