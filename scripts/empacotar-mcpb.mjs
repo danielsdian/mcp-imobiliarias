@@ -3,7 +3,7 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 /**
  * Gera as extensões do Claude Desktop (.mcpb) em dist-mcpb/.
- * Uso: npm run mcpb [-- superlogica-erp google-contatos whatsapp]
+ * Uso: npm run mcpb [-- superlogica-erp google-contatos scaza whatsapp]
  * - Node: manifest.json, LICENSE e server/index.js (um arquivo, sem node_modules).
  * - WhatsApp: o MCP Python com pyproject.toml e uv.lock gerados de mcp/requirements.txt
  *   (só aceita hashes que já estão nele); o Desktop roda com `uv run --frozen`. Exige uv.
@@ -27,6 +27,7 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CONECTORES = {
   "superlogica-erp": { app_token: "teste", access_token: "teste" },
   "google-contatos": { client_id: "teste", client_secret: "teste", refresh_token: "teste" },
+  scaza: { usuario: "teste", senha: "teste" },
   whatsapp: { banco: join(tmpdir(), "mcpb-teste-messages.db") },
 };
 

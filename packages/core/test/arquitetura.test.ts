@@ -319,9 +319,9 @@ describe("VEX (OpenVEX)", () => {
     const wf = ler(".github/workflows/release.yml");
     expect(
       wf.match(/provenance-name: \$\{\{ needs\.release-please\.outputs\.\w+_tag \}\}\.intoto\.jsonl/g)?.length,
-    ).toBe(3);
-    expect(wf.match(/dist-mcpb\/\*\.intoto\.jsonl/g)?.length).toBe(3);
-    for (const c of ["erp", "google", "whatsapp"]) {
+    ).toBe(4);
+    expect(wf.match(/dist-mcpb\/\*\.intoto\.jsonl/g)?.length).toBe(4);
+    for (const c of ["erp", "google", "scaza", "whatsapp"]) {
       expect(wf).toMatch(
         new RegExp(`publicar-${c}:\\n(?:.*\\n)*?    needs: \\[release-please, imagens-${c}, anexar-${c}\\]`),
       );
@@ -347,7 +347,7 @@ describe("SLSA Build Level 3: quem compila não assina", () => {
   const docker = ler(".github/workflows/docker.yml");
   const gerador = /uses: slsa-framework\/slsa-github-generator\/\.github\/workflows\/(\w+)\.yml@v\d+\.\d+\.\d+ /;
 
-  it.each(["erp", "google", "whatsapp"])(
+  it.each(["erp", "google", "scaza", "whatsapp"])(
     "release: mcpb-%s só lê; proveniência e atestado ficam em jobs separados",
     (c) => {
       const build = job(release, `mcpb-${c}`);
@@ -378,7 +378,7 @@ describe("SLSA Build Level 3: quem compila não assina", () => {
   });
 
   it("release: quem chama o docker.yml concede as permissões de todos os jobs dele", () => {
-    for (const c of ["erp", "google", "whatsapp"]) {
+    for (const c of ["erp", "google", "scaza", "whatsapp"]) {
       const chamador = job(release, `imagens-${c}`);
       for (const p of [
         "packages: write",
