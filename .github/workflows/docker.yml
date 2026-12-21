@@ -25,7 +25,7 @@ on:
   workflow_call:
     inputs:
       alvo:
-        description: "Conector lançado: superlogica-erp, google-contatos ou whatsapp"
+        description: "Conector lançado: superlogica-erp, google-contatos, scaza ou whatsapp"
         type: string
         required: true
       versao:
@@ -68,7 +68,6 @@ jobs:
         run: |
           erp='{"connector":"superlogica-erp","context":".","file":"docker/node.Dockerfile"}'
           google='{"connector":"google-contatos","context":".","file":"docker/node.Dockerfile"}'
-          # Scaza: sem release ainda; só a imagem nightly da main, para teste.
           scaza='{"connector":"scaza","context":".","file":"docker/node.Dockerfile"}'
           # WhatsApp: duas imagens (ponte Go e MCP Python), cada uma com o próprio Dockerfile.
           bridge='{"connector":"whatsapp-bridge","context":"connectors/whatsapp/bridge","file":"connectors/whatsapp/bridge/Dockerfile"}'
@@ -76,6 +75,7 @@ jobs:
           case "$ALVO" in
             superlogica-erp) echo "include=[$erp]" >> "$GITHUB_OUTPUT" ;;
             google-contatos) echo "include=[$google]" >> "$GITHUB_OUTPUT" ;;
+            scaza) echo "include=[$scaza]" >> "$GITHUB_OUTPUT" ;;
             whatsapp) echo "include=[$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
             "") echo "include=[$erp,$google,$scaza,$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
             *) echo "Alvo desconhecido: $ALVO" >&2; exit 1 ;;

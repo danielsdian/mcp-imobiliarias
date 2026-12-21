@@ -50,7 +50,7 @@ Cada conector é um servidor MCP independente, com as próprias credenciais e a 
 | [`superlogica-erp`](connectors/superlogica-erp/README.md) | ERP Superlógica Imobiliárias: contratos, imóveis administrados, encargos/IPTU, manutenções, vistorias, despesas, cobranças, repasses, pessoas (proprietários, inquilinos, fiadores, corretores) e financeiro (inadimplência, cobranças, contas a pagar, caixa, plano de contas, fornecedores, clientes, notas fiscais), resumos de imóvel e de pessoa, e DRE e fluxo de caixa calculados pelo conector | 33 (+44 de escrita, desligadas por padrão) | **4.1 / 5** (77 tools) | ✅ Disponível |
 | [`google-contatos`](connectors/google-contatos/README.md) | Google Contatos (People API): busca e listagem da agenda, relatório de divergências com o cadastro do ERP e, opcionalmente, criação e correção de contatos com confirmação | 4 (+2 com escrita) | **4.4 / 5** (6 tools) | ✅ Disponível |
 | [`whatsapp`](connectors/whatsapp/README.md) | WhatsApp: conversas de um número, via ponte [whatsmeow](https://github.com/tulir/whatsmeow) (Go) que grava as mensagens e MCP em Python que as lê, com transcrição de áudios opcional | 8 (+1 com transcrição) | **4.3 / 5** (9 tools) | ✅ Disponível (remoto ou local; [aviso sobre os Termos do WhatsApp](connectors/whatsapp/README.md)) |
-| [`scaza`](connectors/scaza/README.md) | Scaza: débitos e inconsistências das contas dos imóveis (água, energia, IPTU, condomínio), por imóvel ou na carteira toda | 5 | - | 🧪 Em teste (sem release) |
+| [`scaza`](connectors/scaza/README.md) | Scaza: débitos e inconsistências das contas dos imóveis (água, energia, IPTU, condomínio), por imóvel ou na carteira toda | 5 | - | ✅ Disponível (testado em produção; `POST` de leitura pela [ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)) |
 
 > **Qualidade das definições MCP (TDQS 4.1–4.4/5):** todas as 92 ferramentas foram auditadas com [`mcp-tdqs`](https://github.com/glama-ai/mcp-tdqs) e documentadas em [`docs/INTERFACES.md`](docs/INTERFACES.md), garantindo descrições sem ambiguidade, esquemas Zod estritos e menor taxa de erro na escolha de ferramentas pelo Claude. Consulte também a listagem no [Glama](https://glama.ai/mcp/servers/danielsdian/mcp-imobiliarias).
 
@@ -88,7 +88,7 @@ Sem Node.js nem clone do repositório: baixe o `.mcpb` do conector na [página d
 
 > Antes de instalar, você pode conferir o hash e a proveniência do arquivo baixado em [Verify releases](#verify-releases).
 
-Extensões disponíveis: `superlogica-erp`, `google-contatos` e `whatsapp` (esta exige o [uv](https://docs.astral.sh/uv/) e a ponte rodando no computador; veja o [modo local](connectors/whatsapp/README.md#-modo-local-claude-desktop)).
+Extensões disponíveis: `superlogica-erp`, `google-contatos`, `scaza` e `whatsapp` (esta exige o [uv](https://docs.astral.sh/uv/) e a ponte rodando no computador; veja o [modo local](connectors/whatsapp/README.md#-modo-local-claude-desktop)).
 
 ### Configuração manual
 
