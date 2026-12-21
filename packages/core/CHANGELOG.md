@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.7.0...core-v0.7.1) (2026-12-21)
+
+
+### Corrigido
+
+* **whatsapp:** compila a ponte na release sem o builder_go_slsa3 ([#202](https://github.com/danielsdian/mcp-imobiliarias/issues/202)) ([a09dfd6](https://github.com/danielsdian/mcp-imobiliarias/commit/a09dfd67c3985c8d24d6615b703b4a0696a308d3130387f892053ff3e8100678))
+
 ## [0.7.0](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.6.0...core-v0.7.0) (2026-12-20)
 
 
