@@ -52,8 +52,7 @@ const CLIENTES_POR_SITUACAO: SuperlogicaToolSpec = {
   name: "listar_clientes_por_situacao",
   title: "Listar clientes inadimplentes ou em dia numa data",
   description:
-    "Clientes do financeiro inadimplentes (com cobranças em aberto) ou em dia numa data (padrão: hoje), " +
-    "paginados (50/página; completo=true traz tudo) e com CPF/CNPJ e RG mascarados. Para ranking de atraso, use listar_inadimplencia.",
+    "Lista os clientes do financeiro inadimplentes ou em dia numa data (padrão: hoje); inadimplentes vêm com as cobranças em aberto em recebimento. Atrasos de hoje: listar_inadimplencia; achar um cliente pelo nome: listar_clientes_financeiro.",
   api: "financeiro",
   path: "/clientes/inadimplencia",
   pathFor: (a) => (a.situacao === "adimplentes" ? "/clientes/adimplentes" : "/clientes/inadimplencia"),
@@ -79,7 +78,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_inadimplencia",
     title: "Listar inadimplência",
     description:
-      "Lista devedores com cobranças vencidas na posição atual (valor, multa, juros e link da segunda via), com paginação até 500/página; apenasColunasPrincipais=false traz todos os campos. Prefira listar_clientes_por_situacao para a posição numa data ou listar_cobrancas_financeiro para cobranças detalhadas.",
+      "Lista os devedores com cobranças vencidas na posição de hoje, com os valores em atraso, em páginas; apenasColunasPrincipais=false traz todos os campos. Clientes inadimplentes ou em dia numa data: listar_clientes_por_situacao; achar um cliente: listar_clientes_financeiro.",
     api: "financeiro",
     path: "/inadimplencia",
     inputShape: {
@@ -96,7 +95,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "consultar_extrato_caixa",
     title: "Consultar extrato do caixa",
     description:
-      "Lançamentos do caixa entre dataInicio e dataFim, de todas as contas ou de uma (idConta); tipo separa créditos e débitos. Devolve itens, total e páginas calculadas pelo conector (padrão 100/página, máx. 300). Use consultar_saldo_caixa para saldo atual e listar_contas_a_pagar para despesas específicas.",
+      "Lista os lançamentos do caixa entre dataInicio e dataFim, de todas as contas ou de uma; tipo separa créditos e débitos. O conector pagina o período, com total e totalDePaginas. Saldo atual: consultar_saldo_caixa; totais por mês: calcular_fluxo_caixa.",
     api: "financeiro",
     path: "/caixa",
     inputShape: {
@@ -119,7 +118,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "consultar_saldo_caixa",
     title: "Consultar saldo do caixa",
     description:
-      "Saldo atual, lido na hora, do caixa geral (sem idConta) ou de uma conta (idConta, de listar_contas_bancarias). Não mostra movimentos: para eles, use consultar_extrato_caixa; para análise por período, calcular_fluxo_caixa.",
+      "Consulta o saldo atual, lido na hora, do caixa geral (sem idConta) ou de uma conta (idConta, de listar_contas_bancarias). Não mostra movimentos: para eles, use consultar_extrato_caixa; para a evolução num período, calcular_fluxo_caixa.",
     api: "financeiro",
     path: "/caixa/saldo",
     inputShape: {
@@ -131,7 +130,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_contas_bancarias",
     title: "Listar contas bancárias",
     description:
-      "Lista todas as contas bancárias e de caixa do financeiro com seus IDs, de uma vez e sem parâmetros. Use os IDs em consultar_saldo_caixa, consultar_extrato_caixa e calcular_fluxo_caixa; para categorias, use listar_plano_de_contas.",
+      "Lista todas as contas bancárias e de caixa do financeiro com seus IDs, numa só resposta e sem parâmetros. Use os IDs em consultar_saldo_caixa, consultar_extrato_caixa e calcular_fluxo_caixa; para categorias contábeis, use listar_plano_de_contas.",
     api: "financeiro",
     path: "/contabancos",
     inputShape: {},
@@ -168,7 +167,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_contas_a_pagar",
     title: "Listar contas a pagar",
     description:
-      "Contas a pagar do financeiro (fornecedor, valor, categoria e forma de pagamento); status (padrão todas) e período se somam. 50/página (máx. 200); completo=true traz todos os campos sem mudar a paginação. Prefira esta ao extrato do caixa para despesas; despesas de contrato: listar_despesas_contrato.",
+      "Lista as contas a pagar da imobiliária (fornecedor, vencimento, valor, status e forma de pagamento); completo=true traz o resto. Despesas lançadas em contratos: listar_despesas_contrato; em imóveis desocupados: listar_despesas_imoveis_vagos.",
     api: "financeiro",
     path: "/despesas",
     inputShape: {
@@ -190,7 +189,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_plano_de_contas",
     title: "Listar plano de contas",
     description:
-      "Lista plano de contas (categorias de receita/despesa): sem id lista os planos; com id lista as contas do plano. Para centros de custo, use listar_centros_custo.",
+      "Lista os planos de contas do financeiro (sem id) ou as contas de receita e despesa de um plano (com id), numa só resposta, sem paginação. Para centros de custo, use listar_centros_custo; para o DRE já calculado, calcular_dre.",
     api: "financeiro",
     path: "/planocontas",
     inputShape: { id: id("ID do plano.").optional() },
@@ -213,7 +212,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_fornecedores",
     title: "Listar fornecedores",
     description:
-      "Fornecedores do financeiro com contatos e id_favorecido_fav, para cruzar com listar_contas_a_pagar; pesquisa busca nome ou fantasia e id traz um só. 50/página (máx. 200); completo=true traz tudo. Para cadastro geral de pessoas, use listar_pessoas.",
+      "Lista os fornecedores do financeiro com contatos e id_favorecido_fav, que liga às contas de listar_contas_a_pagar; completo=true traz o resto. pesquisa busca por nome ou fantasia e id devolve um só. Cadastro de pessoas do ERP: listar_pessoas.",
     api: "financeiro",
     path: "/fornecedores",
     inputShape: {
@@ -228,7 +227,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_clientes_financeiro",
     title: "Listar clientes do financeiro",
     description:
-      "Clientes do financeiro (sacados) com contatos e id_sacado_sac, para cruzar com listar_cobrancas_financeiro; pesquisa busca nome, e-mail ou telefone e id traz um só. 50/página (máx. 200); completo=true traz tudo. Adimplentes ou inadimplentes numa data: listar_clientes_por_situacao.",
+      "Lista os clientes do financeiro (sacados) com id_sacado_sac, contatos, dia de vencimento e status; completo=true traz o resto. pesquisa busca por nome, e-mail ou telefone e id devolve um só. Situação de pagamento: listar_clientes_por_situacao ou listar_inadimplencia.",
     api: "financeiro",
     path: "/clientes",
     inputShape: {

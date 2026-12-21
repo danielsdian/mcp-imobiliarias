@@ -141,7 +141,7 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
       name: "calcular_dre",
       title: "Calcular DRE do período",
       description:
-        "DRE de um período (até 366 dias) por plano de contas, com totais, resultado, margem e diagnóstico. regime caixa (liquidados; padrão; aceita idConta) ou competencia (emitidos/a pagar); nivel (padrão 2) define o agrupamento. O caixa inclui aluguel repassado: confira contas de repasse. Evolução de saldos: calcular_fluxo_caixa.",
+        "Calcula o DRE de um período de até 366 dias por plano de contas, com totais, resultado, margem e diagnóstico. O regime caixa (padrão, aceita idConta) usa os liquidados e inclui o aluguel que será repassado, então confira as contas de repasse; competencia usa cobranças emitidas e contas a pagar do período. Evolução dos saldos: calcular_fluxo_caixa.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),
@@ -219,7 +219,7 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
       name: "calcular_fluxo_caixa",
       title: "Fluxo de caixa do período",
       description:
-        "Calcula o fluxo de caixa realizado de um período (até 366 dias): entradas, saídas, transferências e saldos agrupados por mês, semana ou dia (máx. 93 dias), além do total por conta; não liquidados vêm à parte. Para visão por categoria contábil, use calcular_dre; para lançamentos individuais, consultar_extrato_caixa.",
+        "Calcula o fluxo de caixa realizado de um período de até 366 dias: entradas, saídas, transferências e saldos por mês, semana ou dia, total por conta e não liquidados à parte. Período maior, ou por dia acima de 93 dias, devolve erro. Por categoria: calcular_dre; lançamentos: consultar_extrato_caixa.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),

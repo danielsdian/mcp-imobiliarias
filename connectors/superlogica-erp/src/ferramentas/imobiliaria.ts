@@ -124,7 +124,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_cidades_bairros",
     title: "Listar cidades ou bairros",
     description:
-      "Lista completa, sem paginação, das cidades (tipo=cidades) ou dos bairros (tipo=bairros) com imóveis cadastrados. Use só para montar filtros geográficos; os imóveis em si vêm de listar_imoveis.",
+      "Lista as cidades ou os bairros que têm imóveis cadastrados, numa só resposta e sem paginação. Use só para montar filtros geográficos; os imóveis em si vêm de listar_imoveis.",
     path: "/imoveis/cidades",
     pathFor: (a) => (a.tipo === "bairros" ? "/imoveis/bairros" : "/imoveis/cidades"),
     inputShape: { tipo: z.enum(["cidades", "bairros"]).describe("O que listar.") },
@@ -183,7 +183,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_vistorias",
     title: "Listar vistorias",
     description:
-      "Lista vistorias de entrada, saída ou periódicas: idImovel, idContrato, tipo e id se somam e, sem filtro, vêm todas, paginadas (até 500/página). Para os eventos de uma vistoria ou os modelos, use detalhar_vistoria.",
+      "Lista vistorias de entrada, saída ou periódicas, por id, imóvel, contrato ou tipo; sem filtro vêm todas, em páginas. Para o histórico de eventos de uma vistoria ou os modelos, use detalhar_vistoria; para chamados de manutenção, listar_manutencoes.",
     path: "/vistorias",
     inputShape: {
       id: id("ID da vistoria.").optional(),
@@ -286,7 +286,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_cobrancas",
     title: "Listar cobranças (boletos) de aluguel",
     description:
-      "Lista boletos de aluguel do ERP com paginação, filtráveis por cliente, contrato, status e vencimento (use itensPorPagina=10 para ver a composição de cada boleto). Para ranking de atrasos, use listar_inadimplencia; para receitas e cobranças avulsas do financeiro, use listar_cobrancas_financeiro.",
+      "Lista os boletos de aluguel emitidos pelo ERP aos inquilinos, por status, vencimento, contrato ou cliente; com itensPorPagina=10 a API inclui a composição de cada boleto. Cobranças do módulo financeiro: listar_cobrancas_financeiro; itens ainda sem boleto: listar_receitas_avulsas; atrasos de hoje: listar_inadimplencia.",
     path: "/cobrancas",
     inputShape: {
       status: z.enum(["pendentes", "liquidadas", "canceladas", "todos"]).optional().describe("Padrão: pendentes."),
