@@ -65,7 +65,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_contratos",
     title: "Listar contratos de locação",
     description:
-      "Lista contratos de locação por status, imóvel, inquilinos ou proprietários. Dados de pessoas e imóveis vêm só se pedidos (dobram o tamanho); cabem uns 10 por resposta, então filtre e pagine. Para eventos passados, use historico_contrato.",
+      "Lista contratos de locação por id, status, imóveis, inquilinos ou proprietários. Cada contrato tem mais de 160 campos (pessoas e imóveis só se pedidos), e a resposta é cortada por tamanho depois de uns 10: filtre ou use itensPorPagina pequeno. Eventos passados: historico_contrato.",
     path: "/contratos",
     inputShape: {
       id: id("ID do contrato.").optional(),
@@ -97,7 +97,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "historico_contrato",
     title: "Histórico de um contrato",
     description:
-      "Eventos de um contrato em ordem cronológica (reajustes, observações e alterações), todos de uma vez. Pede o id_contrato_con, que vem de listar_contratos; não traz os dados atuais do contrato, que ficam em listar_contratos.",
+      "Lista os eventos registrados num contrato (reajustes, observações e alterações), todos numa resposta. O parâmetro id recebe o id_contrato_con de listar_contratos, onde também ficam os dados atuais do contrato.",
     path: "/contratos/historico",
     inputShape: { id: id("ID do contrato.") },
   },
@@ -105,7 +105,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_imoveis",
     title: "Listar imóveis",
     description:
-      "Lista imóveis: pesquisa casa endereço ou código (st_identificador_imo, ex.: AP0038), proprietarios filtra por id_pessoa_pes e status por ativos, inativos ou todos; filtros se somam, paginados (até 500/página). Para visão consolidada de um imóvel, prefira situacao_imovel; para encargos, use listar_encargos_imovel.",
+      "Lista imóveis da carteira com o cadastro de cada um. pesquisa procura pelo endereço ou pelo código (st_identificador_imo, ex.: AP0038) e proprietarios filtra por id_pessoa_pes. Visão consolidada de um imóvel: situacao_imovel; encargos: listar_encargos_imovel.",
     path: "/imoveis",
     inputShape: {
       id: id("ID do imóvel.").optional(),
@@ -206,7 +206,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "detalhar_manutencao",
     title: "Detalhes de manutenções",
     description:
-      "Conforme dado, devolve os eventos (historico), os prestadores (fornecedores) ou os orçamentos (orcamentos) das manutenções, 50/página por padrão; idManutencao restringe a um chamado. Use listar_manutencoes antes para localizar o ID e ver os dados gerais.",
+      "Consulta os eventos (historico), os prestadores (fornecedores) ou os orçamentos (orcamentos) das manutenções, paginados pelo conector (padrão 50, com total e totalDePaginas). Sem idManutencao vêm os de todos os chamados. O ID e os dados gerais vêm de listar_manutencoes; vistorias: detalhar_vistoria.",
     path: "/manutencoes/historico",
     inputShape: {
       dado: z.enum(["historico", "fornecedores", "orcamentos"]).describe("O que consultar."),

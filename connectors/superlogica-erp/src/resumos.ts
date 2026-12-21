@@ -423,7 +423,7 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
       name: "situacao_imovel",
       title: "Situação de um imóvel",
       description:
-        "Resumo de um imóvel numa chamada: proprietários, contrato ativo, inquilinos, cobranças e repasses pendentes, manutenções e última vistoria, com links do ERP. Informe codigo (ex.: AP0038) ou id; sem código exato, devolve até 5 parecidos. maxItens (padrão 10) limita cada lista. Vários imóveis ou histórico: listar_imoveis.",
+        "Resume um imóvel numa chamada: proprietários, contrato ativo, inquilinos, cobranças e repasses pendentes, manutenções e última vistoria, com links do ERP. Exige codigo ou id; sem código exato, devolve erro com até 5 parecidos, e uma parte que falha traz o próprio erro. Vários imóveis: listar_imoveis.",
       inputShape: {
         codigo: z
           .string()
@@ -452,7 +452,7 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
       name: "situacao_pessoa",
       title: "Situação de uma pessoa",
       description:
-        "Resumo de uma pessoa numa chamada: contatos, contratos como inquilino e proprietário, imóveis, cobranças e repasses pendentes. Busca por id, senão cpfCnpj, senão nome (várias? lista até 10). incluirEncerrados soma contratos encerrados; maxItens (padrão 10) limita cada lista. Buscas amplas: listar_pessoas.",
+        "Resume uma pessoa numa chamada: contatos, contratos como inquilino e como proprietário, imóveis, cobranças e repasses pendentes. Procura por id, senão cpfCnpj, senão nome; com vários nomes iguais devolve até 10 candidatos para repetir com o id. Buscas amplas: listar_pessoas.",
       inputShape: {
         nome: z.string().min(2).max(200).optional().describe("Nome ou parte."),
         cpfCnpj: z

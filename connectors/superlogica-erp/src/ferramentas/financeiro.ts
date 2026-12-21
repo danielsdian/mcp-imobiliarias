@@ -140,7 +140,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_cobrancas_financeiro",
     title: "Listar cobranças do financeiro",
     description:
-      "Cobranças do financeiro (taxas, aluguéis e outras receitas). status, clientes, idConta e período se somam; o período vale pelo vencimento ou, com porDataDeCredito=true, pelo crédito. 50/página (máx. 200); completo=true traz tudo. Boletos de aluguel do ERP: listar_cobrancas; itens fora de cobrança: listar_receitas_avulsas.",
+      "Lista as cobranças do módulo financeiro (taxas e outras receitas) com cliente, vencimento, valores, status e link da segunda via; completo=true traz o resto, sem dados de pagamento. O período vale pelo vencimento ou, com porDataDeCredito=true, pelo crédito. Boletos de aluguel: listar_cobrancas; itens ainda sem cobrança: listar_receitas_avulsas.",
     api: "financeiro",
     path: "/cobranca",
     inputShape: {
@@ -200,7 +200,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_centros_custo",
     title: "Listar centros de custo",
     description:
-      "Centros de custo gerenciais do financeiro, todos de uma vez: sem filtro vêm todos, pesquisa busca pelo nome e id traz um só. Para contas contábeis de receita e despesa, use listar_plano_de_contas.",
+      "Lista os centros de custo gerenciais do financeiro numa só resposta, sem paginação: sem filtro vêm todos, pesquisa busca pelo nome e id devolve um só. Para as contas contábeis de receita e despesa, use listar_plano_de_contas.",
     api: "financeiro",
     path: "/centrocustos",
     inputShape: {
@@ -244,7 +244,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_receitas_avulsas",
     title: "Listar receitas avulsas (composições)",
     description:
-      "Receitas eventuais de clientes (taxas e serviços), de todos ou dos clientes pedidos (id_sacado_sac); apenasForaDeCobranca=true deixa só as pendentes sem boleto. 50/página (máx. 200); completo=true traz tudo. Não serve para cobranças já geradas (listar_cobrancas_financeiro) nem boletos de aluguel (listar_cobrancas).",
+      "Lista as receitas avulsas (composições) de clientes do financeiro, como taxas e serviços, com produto, valor, mês, vencimento e status. apenasForaDeCobranca=true deixa só as que ainda não entraram em cobrança. Cobranças já geradas: listar_cobrancas_financeiro; boletos de aluguel: listar_cobrancas.",
     api: "financeiro",
     path: "/composicao",
     inputShape: {
