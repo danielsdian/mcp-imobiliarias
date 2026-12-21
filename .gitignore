@@ -9,6 +9,11 @@ coverage/
 .DS_Store
 *.tsbuildinfo
 
+# Saídas do scripts/exportar-tools.mjs (definições exportadas e avaliação TDQS)
+tools-*.json
+relatorio-tools-*.md
+.tdqs/
+
 # Python e configurações pessoais de agentes
 __pycache__/
 .pytest_cache/

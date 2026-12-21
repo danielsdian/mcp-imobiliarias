@@ -82,6 +82,28 @@ A cobertura é medida no job `cobertura (instruções e ramos)`: TypeScript (vit
 
 O CI ([`ci.yml`](.github/workflows/ci.yml)) roda o mesmo em todo PR (Node 22, 24 e 26), mais o build das extensões `.mcpb` e das imagens. **Interpretar:** um job vermelho bloqueia o merge; abra o job e procure a primeira linha `FAIL` (Vitest), `FAILED` (pytest) ou `--- FAIL` (Go), que mostra o teste e o valor esperado. O teste de arquitetura (`packages/core/test/arquitetura.test.ts`) falha com a lista de arquivos que quebram uma regra (SPDX, isolamento, Dockerfiles, segredos).
 
+### Avaliação TDQS das definições
+
+O [`scripts/exportar-tools.mjs`](scripts/exportar-tools.mjs) exporta as definições das ferramentas (depois de `npm run build`). Sem `--tdqs` ele é local e offline; com `--tdqs`, roda o `tdqs lint` (local) e a nota completa no [tdqs.dev](https://tdqs.dev) com o [`mcp-tdqs`](https://github.com/glama-ai/tdqs) fixado no `package.json`. A chave vem só da variável `TDQS_API_KEY`, e a conta tem 30 avaliações por dia (uma por conector).
+
+```bash
+npm run build
+export TDQS_API_KEY=...   # chave do tdqs.dev (nunca passe na linha de comando)
+node scripts/exportar-tools.mjs superlogica-erp --tdqs                   # 33 ferramentas de leitura
+node scripts/exportar-tools.mjs superlogica-erp --tdqs --com-escrita     # 77, com as de escrita
+node scripts/exportar-tools.mjs todos --tdqs --relatorio
+node scripts/exportar-tools.mjs google-contatos --tdqs --tdqs-comparar=.tdqs/google-contatos-read-only-<data>.json
+```
+
+Os resultados ficam em `.tdqs/` (fora do git): um JSON por conector, com o recorte nos metadados (conector, modo `read-only` ou `com-escrita`, total de ferramentas, data e versão do `mcp-tdqs`), mais as definições avaliadas e um resumo em Markdown. A comparação só aceita um arquivo do mesmo recorte. Se um conector falhar (rede, cota, chave ou ambiente), os outros são avaliados e o script termina com código 1.
+
+No GitHub, o workflow [`tdqs.yml`](.github/workflows/tdqs.yml) usa o secret `TDQS_API_KEY`: roda no push na `main` só para os conectores cujas definições mudaram, ou sob demanda, e publica o resumo na execução e os arquivos como artifact.
+
+```bash
+gh workflow run tdqs.yml -f conector=whatsapp -f com_escrita=true
+gh run watch
+```
+
 ## Versões e releases
 
 Cada conector tem versão própria ([SemVer](https://semver.org/lang/pt-BR/)), calculada pelo [release-please](https://github.com/googleapis/release-please) a partir dos títulos dos PRs (o merge é por squash):
