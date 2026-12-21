@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.7.1...core-v0.8.0) (2026-12-21)
+
+
+### Adicionado
+
+* **erp:** descrições e outputSchema da segunda revisão do Glama ([#208](https://github.com/danielsdian/mcp-imobiliarias/issues/208)) ([06d2b7b](https://github.com/danielsdian/mcp-imobiliarias/commit/06d2b7b2ceafb3b6e6343e1793ffa9eeb30dba776ffd8fc4b3f18e65ff3e2dee))
+
 ## [0.7.1](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.7.0...core-v0.7.1) (2026-12-21)
 
 

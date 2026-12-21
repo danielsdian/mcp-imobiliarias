@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.13.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.12.0...superlogica-erp-v0.13.0) (2026-12-21)
+
+
+### Adicionado
+
+* **erp:** descrições e outputSchema da segunda revisão do Glama ([#208](https://github.com/danielsdian/mcp-imobiliarias/issues/208)) ([06d2b7b](https://github.com/danielsdian/mcp-imobiliarias/commit/06d2b7b2ceafb3b6e6343e1793ffa9eeb30dba776ffd8fc4b3f18e65ff3e2dee))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @mcp-imobiliarias/core bumped from 0.7.1 to 0.8.0
+
 ## [0.12.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.11.2...superlogica-erp-v0.12.0) (2026-12-21)
 
 
