@@ -137,14 +137,14 @@ gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imob
 
 `--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo. O pacote Sigstore desse atestado também vai na release, como `<tag>.sigstore.json`, para conferir sem consultar a API do GitHub (`--bundle superlogica-erp-v<versão>.sigstore.json`; nas releases de até `2026-12-18`, esse pacote está em `<tag>.intoto.jsonl`).
 
-`<tag>.intoto.jsonl` é a proveniência SLSA v1 emitida pelo gerador oficial e isolado do [slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator) (`generator_generic_slsa3`), fora do job que compila. Cobre todos os arquivos do `SHA256SUMS.txt`; os binários da ponte do WhatsApp têm ainda a própria proveniência (`wa-bridge-<sistema>-<arquitetura>.intoto.jsonl`, do `builder_go_slsa3`, que compila e assina em jobs separados). Confira com o [slsa-verifier](https://github.com/slsa-framework/slsa-verifier) (a release roda no push da `main`, por isso `--source-branch`):
+`<tag>.intoto.jsonl` é a proveniência SLSA v1 emitida pelo gerador oficial e isolado do [slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator) (`generator_generic_slsa3`), fora do job que compila. Cobre todos os arquivos do `SHA256SUMS.txt`, inclusive os binários da ponte do WhatsApp (nas releases `whatsapp-v0.7.4` e anteriores, eles não têm proveniência própria `wa-bridge-*.intoto.jsonl`). Confira com o [slsa-verifier](https://github.com/slsa-framework/slsa-verifier) (a release roda no push da `main`, por isso `--source-branch`):
 
 ```bash
 slsa-verifier verify-artifact superlogica-erp-<versão>.mcpb \
   --provenance-path superlogica-erp-v<versão>.intoto.jsonl \
   --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
 slsa-verifier verify-artifact wa-bridge-linux-arm64 \
-  --provenance-path wa-bridge-linux-arm64.intoto.jsonl \
+  --provenance-path whatsapp-v<versão>.intoto.jsonl \
   --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
 ```
 

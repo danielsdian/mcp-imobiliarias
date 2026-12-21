@@ -358,17 +358,20 @@ describe("SLSA Build Level 3: quem compila não assina", () => {
     },
   );
 
-  it("release: a ponte Go sai do builder_go_slsa3, com uma configuração por sistema", () => {
-    const ponte = job(release, "ponte-whatsapp");
-    expect(ponte.match(gerador)?.[1]).toBe("builder_go_slsa3");
-    const alvos = ponte.match(/alvo: \[([^\]]+)\]/)?.[1].split(", ") ?? [];
-    expect(alvos.length).toBe(5);
-    for (const a of alvos) {
-      const cfg = ler(`connectors/whatsapp/bridge/.slsa-goreleaser/${a}.yml`);
-      expect(cfg).toContain("CGO_ENABLED=0");
-      expect(cfg).toContain("-trimpath");
-      expect(cfg).toMatch(new RegExp(`goos: ${a.split("-")[0]}\\ngoarch: ${a.split("-")[1]}\\n`));
-    }
+  it("release: a ponte Go é compilada no mcpb-whatsapp (o builder_go_slsa3 não lê repositório SHA-256)", () => {
+    expect(release).not.toMatch(/workflows\/builder_go_slsa3\.yml/);
+    const build = job(release, "mcpb-whatsapp");
+    expect(build).toContain('CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w"');
+    const alvos =
+      build
+        .match(/for alvo in ([^;]+);/)?.[1]
+        .trim()
+        .split(" ") ?? [];
+    expect(alvos).toEqual(["darwin/arm64", "darwin/amd64", "windows/amd64", "linux/amd64", "linux/arm64"]);
+    expect(build).toMatch(
+      /actions\/setup-go@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}go-version-file: [^\n]+\n {10}cache: false\n/,
+    );
+    expect(build).toContain("sha256sum *.mcpb wa-bridge-*");
   });
 
   it("docker: o job image não assina; a proveniência sai do generator_container_slsa3", () => {
