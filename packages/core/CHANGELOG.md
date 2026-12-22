@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.9.0...core-v0.9.1) (2026-12-22)
+
+
+### Dependências
+
+* bump @modelcontextprotocol/server from 2.5.0 to 2.6.0 ([#221](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/221)) ([175ba60](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/175ba60a136272f7d721c9dd642ffbf18d0dc94745c9098730cc53ecb4644370))
+
 ## [0.9.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.8.0...core-v0.9.0) (2026-12-22)
 
 
