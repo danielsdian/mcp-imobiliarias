@@ -15,7 +15,7 @@ Correções de segurança entram sempre em `main`, saem na próxima release do c
 
 ## Como reportar uma vulnerabilidade
 
-**Não** abra uma issue pública. Reporte em particular pelo canal privado do GitHub (*Private Vulnerability Reporting*): [avisos de segurança](https://github.com/danielsdian/mcp-imobiliarias/security/advisories/new). Contato: o mantenedor, [@danielsdian](https://github.com/danielsdian). Relatos em português ou inglês.
+**Não** abra uma issue pública. Reporte em particular pelo canal privado do GitHub (*Private Vulnerability Reporting*): [avisos de segurança](https://github.com/danielsdian/mcp-superlogica-imobiliarias/security/advisories/new). Contato: o mantenedor, [@danielsdian](https://github.com/danielsdian). Relatos em português ou inglês.
 
 Inclua, se possível: a versão ou commit, a ferramenta afetada, os passos para reproduzir e o impacto. **Nunca envie tokens reais nem dados pessoais**; use dados fictícios.
 

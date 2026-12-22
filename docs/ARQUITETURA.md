@@ -13,19 +13,22 @@ connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
   google-contatos/       → Google People API (agenda e comparação com o ERP)
   whatsapp/              → ponte whatsmeow (Go, bridge/) + MCP somente leitura (Python, mcp/)
+  scaza/                 → API de integração da Scaza (débitos e inconsistências das contas), somente leitura
 docker/
   node.Dockerfile        imagem de um conector Node (ARG CONNECTOR)
+  whisper.Dockerfile     servidor de transcrição opcional do WhatsApp
 test-utils/              fetch simulado compartilhado pelos testes
 ```
 
-Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `src/tools.ts` (ferramentas MCP; no ERP, junta `src/ferramentas/`), `src/config.ts` (variáveis de ambiente), `src/server.ts` (monta o servidor), `src/index.ts` (entrada stdio ou HTTP), `test/` e `README.md`. `npm run build` (`tsc -b`) compila o núcleo e depois cada conector em `connectors/<conector>/dist/`. Cada conector tem a própria imagem Docker (`ghcr.io/<dono>/mcp-imobiliarias/<conector>`), gerada pelo mesmo Dockerfile com `--build-arg CONNECTOR=<conector>`.
+Cada conector Node é um pacote próprio com `src/client.ts` (acesso à API), `src/tools.ts` (ferramentas MCP; no ERP, junta `src/ferramentas/`), `src/config.ts` (variáveis de ambiente), `src/server.ts` (monta o servidor), `src/index.ts` (entrada stdio ou HTTP), `test/` e `README.md`. `npm run build` (`tsc -b`) compila o núcleo e depois cada conector em `connectors/<conector>/dist/`. Cada conector tem a própria imagem Docker (`ghcr.io/<dono>/<repositório>/<conector>`, hoje `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/<conector>`), gerada pelo mesmo Dockerfile com `--build-arg CONNECTOR=<conector>`.
 
 | Servidor | Cliente | Autenticação | Rotas |
 | :---- | :---- | :---- | :---- |
 | `superlogica-erp` | `connectors/superlogica-erp/src/client.ts` | headers `app_token` + `access_token` (iguais nas APIs Imobiliárias e Financeiro) | listas fixas `READ_ONLY_PATHS` e `FINANCEIRO_PATHS` |
 | `google-contatos` | `connectors/google-contatos/src/client.ts` | OAuth 2.0, refresh token, escopo `contacts.readonly` | métodos fixos da People API |
+| `scaza` | `connectors/scaza/src/client.ts` | `POST /logar` com usuário e senha; token em memória no header `token-auth`, refeito uma vez em 401/403 | GET em rotas fixas e `ROTAS_POST` (`/logar`, `/consultar-debitos`, `/obter-inconsistencias`) |
 
-Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. A única outra chamada HTTP é a troca do refresh token do Google por um access token (POST numa URL fixa do OAuth, sem dados de contatos). Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
+Todos usam o mesmo `getJson()` de `packages/core/src/http.ts`, que só faz GET. As outras chamadas HTTP são a troca do refresh token do Google por um access token (POST numa URL fixa do OAuth, sem dados de contatos) e os três `POST` de leitura da Scaza, que só oferece login, débitos e inconsistências assim ([ADR 0005](adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)). Identificadores que entram no caminho da URL são validados (`[A-Za-z0-9_-]`) para que um argumento não mude a rota chamada.
 
 ### Por que conectores separados
 
@@ -65,17 +68,17 @@ Claude Desktop ──stdio──> superlogica-erp ────HTTPS GET──> A
 
 ## Fase 2 (em andamento): remoto em um servidor
 
-Cada conector Node tem entrada HTTP nativa (`packages/core/src/http-server.ts`, ligada com `MCP_TRANSPORTE=http`): Streamable HTTP **sem estado**, com `createMcpHandler` do SDK criando um servidor MCP por requisição. Clientes, prévias e auditoria da escrita são criados uma vez por processo (`fabricaErp`, `fabricaGoogle`), para o `idPrevia` valer entre chamadas. Um container por conector, atrás de um proxy com HTTPS (veja [DOCKER.md](../DOCKER.md)).
+Cada conector Node tem entrada HTTP nativa (`packages/core/src/http-server.ts`, ligada com `MCP_TRANSPORTE=http`): Streamable HTTP **sem estado**, com `createMcpHandler` do SDK criando um servidor MCP por requisição. Clientes, prévias e auditoria da escrita são criados uma vez por processo (`fabricaErp`, `fabricaGoogle`), para o `idPrevia` valer entre chamadas. Um container por conector, atrás de um proxy com HTTPS (veja [DOCKER.md](../DOCKER.md)). `GET /healthz` responde `ok` sem autenticação e é usado pelo `HEALTHCHECK` da imagem.
 
 ```text
 claude.ai / Claude Desktop / celular
-        │  HTTPS 443 (Bearer JWT)          provedor OAuth (login, consentimento, tokens)
-        ▼                                          ▲ jwks
-  Proxy reverso (TLS, domínio próprio)             │
-        │  http://<container>:8080/mcp             │
-        ▼                                          │
-  superlogica-erp │ google-contatos │ whatsapp ──────┘
-        │  HTTPS GET
+        │  HTTPS 443 (Bearer JWT)                provedor OAuth (login, consentimento, tokens)
+        ▼                                                ▲ jwks
+  Proxy reverso (TLS, domínio próprio)                   │
+        │  http://<container>:8080/mcp                   │
+        ▼                                                │
+  superlogica-erp │ google-contatos │ scaza │ whatsapp ──┘
+        │  HTTPS (GET; POST de leitura fixo na Scaza)
         ▼
   APIs
 ```
