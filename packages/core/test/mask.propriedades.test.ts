@@ -79,9 +79,10 @@ describe("máscara LGPD: propriedades", () => {
       fc.property(chave, fc.string({ minLength: 1 }), fc.integer({ min: 0, max: 3 }), (k, segredo, nivel) => {
         let dado: unknown = { [k]: segredo };
         for (let i = 0; i < nivel; i++) dado = { dados: [dado] };
-        const saida = JSON.stringify(maskSensitive(dado));
-        expect(saida).toContain(JSON.stringify(MASK));
-        expect(saida).not.toContain(JSON.stringify(segredo));
+        let saida = maskSensitive(dado) as Record<string, unknown>;
+        for (let i = 0; i < nivel; i++) saida = (saida.dados as Record<string, unknown>[])[0];
+        expect(saida[k]).toBe(MASK);
+        expect(Object.keys(saida)).toEqual([k]);
       }),
     );
   });
