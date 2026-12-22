@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.15.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.14.1...superlogica-erp-v0.15.0) (2026-12-22)
+
+
+### Adicionado
+
+* **core:** anuncia a versão do conector no handshake MCP ([#230](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/230)) ([fcc3916](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/fcc391642aa74d561635787387bc5a43b7cf9df69980385bb7701709508da590))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @mcp-imobiliarias/core bumped from 0.9.1 to 0.10.0
+
 ## [0.14.1](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.14.0...superlogica-erp-v0.14.1) (2026-12-22)
 
 

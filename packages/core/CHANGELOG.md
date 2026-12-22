@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.9.1...core-v0.10.0) (2026-12-22)
+
+
+### Adicionado
+
+* **core:** anuncia a versão do conector no handshake MCP ([#230](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/230)) ([fcc3916](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/fcc391642aa74d561635787387bc5a43b7cf9df69980385bb7701709508da590))
+
 ## [0.9.1](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.9.0...core-v0.9.1) (2026-12-22)
 
 
