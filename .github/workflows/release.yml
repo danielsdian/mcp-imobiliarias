@@ -58,6 +58,8 @@ jobs:
       scaza: ${{ steps.rp.outputs['connectors/scaza--release_created'] }}
       scaza_versao: ${{ steps.rp.outputs['connectors/scaza--version'] }}
       scaza_tag: ${{ steps.rp.outputs['connectors/scaza--tag_name'] }}
+      core: ${{ steps.rp.outputs['packages/core--release_created'] }}
+      core_tag: ${{ steps.rp.outputs['packages/core--tag_name'] }}
     steps:
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -601,6 +603,52 @@ jobs:
         run: |
           gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/wa-bridge-* dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt dist-mcpb/*.intoto.jsonl dist-mcpb/*.sigstore.json --repo "$GITHUB_REPOSITORY" --clobber
 
+
+  # Publica o núcleo no npm como @danielsdian/mcp-core (os conectores dos outros repositórios o
+  # instalam por alias, com o nome @mcp-imobiliarias/core; ADR 0006). Trusted publishing (OIDC),
+  # sem token guardado; o npm assina a proveniência (Sigstore) ligada a este workflow e a esta tag.
+  npm-core:
+    name: npm @danielsdian/mcp-core
+    needs: release-please
+    if: needs.release-please.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # trusted publishing e proveniência do npm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.core_tag }}
+          persist-credentials: false
+      - name: Conferir que a tag é o commit do evento
+        env:
+          TAG: ${{ needs.release-please.outputs.core_tag }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::A tag $TAG não aponta para $GITHUB_SHA; a proveniência descreveria outro commit." >&2
+            exit 1
+          fi
+      # Sem cache na release (evita cache envenenado).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing (OIDC) exige npm >= 11.5.1; falha cedo em vez de cair num token inexistente.
+      - name: Conferir versão do npm
+        run: |
+          v="$(npm --version)"
+          if [ "$(printf '%s\n' 11.5.1 "$v" | sort -V | head -n1)" != 11.5.1 ]; then
+            echo "::error::npm $v; trusted publishing exige 11.5.1 ou mais novo." >&2
+            exit 1
+          fi
+      - run: npm ci --ignore-scripts
+      - run: ./node_modules/.bin/tsc -b packages/core
+      # No monorepo o pacote se chama @mcp-imobiliarias/core (nome dos imports); no npm, @danielsdian/mcp-core.
+      - name: Publicar
+        working-directory: packages/core
+        run: |
+          npm pkg set name=@danielsdian/mcp-core
+          npm publish --provenance --access public
   publicar-erp:
     name: publicar release superlogica-erp
     needs: [release-please, imagens-erp, anexar-erp]
