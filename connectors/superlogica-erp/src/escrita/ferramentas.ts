@@ -138,7 +138,7 @@ const OPERACOES: OperacaoSpec[] = [
     name: "adicionar_historico_contrato",
     title: "Adicionar histórico ao contrato (escrita)",
     description:
-      "Adiciona nova anotação ao histórico de um contrato (para editar existente, use atualizar_historico_contrato; consulte antes em historico_contrato) sem incluir CPF, RG ou dados bancários. Sem confirmar gera prévia; grave só com confirmar=true e idPrevia após 'sim' do usuário.",
+      "Adiciona nova anotação ao histórico de um contrato (para editar existente, use atualizar_historico_contrato; consulte antes em listar_historico_contrato) sem incluir CPF, RG ou dados bancários. Sem confirmar gera prévia; grave só com confirmar=true e idPrevia após 'sim' do usuário.",
     annotations: ADITIVA,
     metodo: "POST",
     rota: "/contratos/historico",

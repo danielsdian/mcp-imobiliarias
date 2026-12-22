@@ -11,7 +11,7 @@ Servidor MCP **somente leitura por padrão** (com [escrita opcional e desligada]
 | Ferramenta | O que faz | Rota da API |
 | :---- | :---- | :---- |
 | `listar_contratos` | Contratos por status, imóvel, inquilino ou proprietário | `GET /contratos` |
-| `historico_contrato` | Histórico de um contrato | `GET /contratos/historico` |
+| `listar_historico_contrato` | Histórico de um contrato | `GET /contratos/historico` |
 | `listar_imoveis` | Imóveis, com busca textual e filtro de status | `GET /imoveis` |
 | `listar_cidades_bairros` | Cidades ou bairros com imóveis (`tipo`) | `GET /imoveis/cidades`, `/imoveis/bairros` |
 | `listar_encargos_imovel` | Encargos (IPTU, condomínio etc.) de um imóvel | `GET /imoveis/encargos` |
@@ -31,12 +31,12 @@ Juntam várias consultas numa resposta só, para as perguntas do dia a dia. Cada
 
 | Ferramenta | O que faz | Rotas da API |
 | :---- | :---- | :---- |
-| `situacao_imovel` | Pelo código (ex.: `AP0038`) ou ID: imóvel e proprietários, contrato ativo com inquilinos, cobranças pendentes do contrato, repasses não feitos, as 5 manutenções mais recentes e a última vistoria | `GET /imoveis`, `/contratos`, `/cobrancas`, `/imoveisdespesa`, `/manutencoes`, `/vistorias` |
-| `situacao_pessoa` | Pelo nome, CPF/CNPJ ou ID: contatos, contratos como inquilino e como proprietário, imóveis, cobranças pendentes e repasses não feitos. Se o nome achar várias pessoas, lista as candidatas | `GET /pessoas`, `/contratos`, `/imoveis`, `/cobrancas`, `/imoveisdespesa` |
+| `consultar_situacao_imovel` | Pelo código (ex.: `AP0038`) ou ID: imóvel e proprietários, contrato ativo com inquilinos, cobranças pendentes do contrato, repasses não feitos, as 5 manutenções mais recentes e a última vistoria | `GET /imoveis`, `/contratos`, `/cobrancas`, `/imoveisdespesa`, `/manutencoes`, `/vistorias` |
+| `consultar_situacao_pessoa` | Pelo nome, CPF/CNPJ ou ID: contatos, contratos como inquilino e como proprietário, imóveis, cobranças pendentes e repasses não feitos. Se o nome achar várias pessoas, lista as candidatas | `GET /pessoas`, `/contratos`, `/imoveis`, `/cobrancas`, `/imoveisdespesa` |
 
 - **Manutenções:** o significado de `fl_situacao_man` não está documentado. Na API real, `6` é o código da grande maioria e parece ser "concluída", então o resumo traz as mais recentes (sem as desativadas) e, à parte, as **provavelmente em aberto** (situação diferente de 6), com essa ressalva na resposta.
 - **Links do ERP:** imóvel, contrato e pessoa vêm com `link_erp`, a tela correspondente no Superlógica. O link só abre para quem está logado. O conector monta o link sem chamar a API.
-- **CPF/CNPJ:** o documento informado em `situacao_pessoa` só serve para a busca e nunca volta na resposta.
+- **CPF/CNPJ:** o documento informado em `consultar_situacao_pessoa` só serve para a busca e nunca volta na resposta.
 
 **Documentos (contrato para impressão, laudo, recibo):** ficaram de fora depois do teste com a API real. `GET /contratos/imprimir?ID_CONTRATO_CON=` devolve só um link que exige login e registra uma impressão no ERP, então não é uma leitura pura; o `link_erp` do contrato cumpre o mesmo papel. `/vistorias/gerarpdflaudo` devolve o catálogo de relatórios, não o laudo, e `/despesas/recibo` não gera recibo com nenhum parâmetro testado.
 

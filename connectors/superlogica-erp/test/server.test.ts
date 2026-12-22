@@ -35,7 +35,12 @@ describe("servidor MCP", () => {
     const client = await connect(mockFetch([]));
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      [...TOOLS.map((t) => t.name), "situacao_imovel", "situacao_pessoa", ...RELATORIO_TOOL_NAMES].sort(),
+      [
+        ...TOOLS.map((t) => t.name),
+        "consultar_situacao_imovel",
+        "consultar_situacao_pessoa",
+        ...RELATORIO_TOOL_NAMES,
+      ].sort(),
     );
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
@@ -130,7 +135,7 @@ describe("servidor MCP", () => {
     const fetch = mockFetch([]);
     const client = await connect(fetch);
     const required: Record<string, Record<string, unknown>> = {
-      historico_contrato: { id: 1 },
+      listar_historico_contrato: { id: 1 },
       listar_encargos_imovel: { idImovel: 1 },
       consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
       detalhar_manutencao: { dado: "historico" },
@@ -719,7 +724,7 @@ describe("saída estruturada das ferramentas com paginação local", () => {
 
   // Argumentos obrigatórios das ferramentas que têm algum.
   const OBRIGATORIOS: Record<string, Record<string, unknown>> = {
-    historico_contrato: { id: 1 },
+    listar_historico_contrato: { id: 1 },
     listar_encargos_imovel: { idImovel: 1 },
     consultar_extrato_caixa: { dataInicio: "01/11/2026", dataFim: "30/11/2026" },
     detalhar_manutencao: { dado: "historico" },

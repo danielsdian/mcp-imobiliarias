@@ -420,7 +420,7 @@ export const ROTAS_RESUMOS: readonly ReadOnlyPath[] = [
 export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDefinition[] {
   return [
     {
-      name: "situacao_imovel",
+      name: "consultar_situacao_imovel",
       title: "Situação de um imóvel",
       description:
         "Resume um imóvel numa chamada: proprietários, contrato ativo, inquilinos, cobranças e repasses pendentes, manutenções e última vistoria, com links do ERP. Exige codigo ou id; sem código exato, devolve erro com até 5 parecidos, e uma parte que falha traz o próprio erro. Vários imóveis: listar_imoveis.",
@@ -449,7 +449,7 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
       run: (args) => situacaoImovel(client, baseUrl, args),
     },
     {
-      name: "situacao_pessoa",
+      name: "consultar_situacao_pessoa",
       title: "Situação de uma pessoa",
       description:
         "Resume uma pessoa numa chamada: contatos, contratos como inquilino e como proprietário, imóveis, cobranças e repasses pendentes. Procura por id, senão cpfCnpj, senão nome; com vários nomes iguais devolve até 10 candidatos para repetir com o id. maxItens limita cada lista, mas o total de cada parte vem sempre; incluirEncerrados soma os contratos encerrados. Buscas amplas: listar_pessoas.",

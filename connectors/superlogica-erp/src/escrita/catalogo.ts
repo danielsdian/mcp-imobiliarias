@@ -348,7 +348,7 @@ export const CATALOGO: readonly OperacaoCatalogo[] = [
       name: "atualizar_historico_contrato",
       title: "Atualizar histórico do contrato",
       resumo:
-        "edita anotação existente do histórico do contrato (para criar nova, use adicionar_historico_contrato); consulte em historico_contrato",
+        "edita anotação existente do histórico do contrato (para criar nova, use adicionar_historico_contrato); consulte em listar_historico_contrato",
       metodo: "PUT",
       rota: "/contratos/historico",
     },
