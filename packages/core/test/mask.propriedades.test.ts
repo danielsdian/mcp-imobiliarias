@@ -49,8 +49,16 @@ const moldura = fc.string({ maxLength: 40 }).map((s) => s.replace(/[0-9A-Za-z]/g
 
 describe("máscara LGPD: propriedades", () => {
   it("o gerador produz CPFs e CNPJs que o validador aceita", () => {
-    fc.assert(fc.property(cpfValido, (c) => isValidCpf(c)));
-    fc.assert(fc.property(cnpjValido, (c) => isValidCnpj(c)));
+    fc.assert(
+      fc.property(cpfValido, (c) => {
+        expect(isValidCpf(c)).toBe(true);
+      }),
+    );
+    fc.assert(
+      fc.property(cnpjValido, (c) => {
+        expect(isValidCnpj(c)).toBe(true);
+      }),
+    );
   });
 
   it("nenhum CPF válido sobra inteiro num texto livre, com ou sem pontuação", () => {
