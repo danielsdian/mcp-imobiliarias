@@ -52,7 +52,7 @@ const PESSOAS: SuperlogicaToolSpec = {
   name: "listar_pessoas",
   title: "Listar pessoas do cadastro",
   description:
-    "Lista o cadastro de pessoas do ERP. papel troca a rota da API, e id, pesquisa e a página vão juntos a ela, sem total nem ordem garantida; o recorte das colunas é feito no conector. id_pessoa_pes filtra listar_contratos e listar_imoveis; id_sacado_sac liga ao financeiro. Contratos e pendências: situacao_pessoa; fornecedores: listar_fornecedores.",
+    "Lista o cadastro de pessoas do ERP. papel escolhe a rota da API (proprietários, inquilinos etc.) e id e pesquisa filtram dentro dela, sem total nem ordem garantida. Para achar alguém pelo nome, prefira-a a listar_clientes_financeiro: traz o id_pessoa_pes (contratos e imóveis) e o id_sacado_sac (financeiro). Resumo de uma pessoa: situacao_pessoa.",
   outputShape: saidaImobiliaria(
     "Pessoas: id_pessoa_pes, id_sacado_sac, st_nome_pes, telefones, st_email_pes, documento mascarado, cidade.",
   ),
@@ -325,7 +325,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_cobrancas",
     title: "Listar cobranças (boletos) de aluguel",
     description:
-      "Lista os boletos de aluguel emitidos aos inquilinos, por status (padrão: pendentes), vencimento, contrato ou cliente, sem total. Cada boleto traz a composição aninhada (aluguel e encargos), então prefira itensPorPagina pequeno. Para cobranças do módulo financeiro, use listar_cobrancas_financeiro; para atrasos de hoje, listar_inadimplencia.",
+      "Lista os boletos de aluguel emitidos aos inquilinos, cada um com a composição aninhada (aluguel e encargos), sem total. O período é o vencimento; idCliente (id_sacado_sac) traz todas as cobranças dele, de qualquer contrato. Prefira itensPorPagina pequeno. Liquidação no financeiro: listar_cobrancas_financeiro; atrasos de hoje: listar_inadimplencia.",
     outputShape: saidaImobiliaria("Boletos, cada um com a composição aninhada."),
     path: "/cobrancas",
     inputShape: {
