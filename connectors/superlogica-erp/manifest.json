@@ -4,6 +4,7 @@
   "display_name": "Superlógica Imobiliárias (ERP)",
   "version": "0.15.1",
   "description": "ERP Superlógica Imobiliárias e API Financeiro: contratos, imóveis, cobranças, repasses, pessoas, caixa, DRE. Escrita desligada por padrão.",
+  "icon": "icon.png",
   "author": {
     "name": "Colaboradores do mcp-superlogica-imobiliarias",
     "url": "https://github.com/danielsdian/mcp-superlogica-imobiliarias"
