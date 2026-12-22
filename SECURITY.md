@@ -1,6 +1,6 @@
 # Política de Segurança
 
-Estes conectores lidam com dados de imobiliárias (contratos, inquilinos, proprietários, contatos), então segurança e privacidade são tratadas como prioridade.
+Este conector lida com dados de imobiliárias (contratos, inquilinos, proprietários, contatos), então segurança e privacidade são tratadas como prioridade.
 
 ## Versões suportadas
 
@@ -29,7 +29,6 @@ Inclua, se possível: a versão ou commit, a ferramenta afetada, os passos para 
 ## O que conta como vulnerabilidade
 
 - Qualquer caminho que permita **escrever** em uma das fontes com a escrita desligada (o padrão), ou, com ela ligada, gravar fora das rotas fixas do conector (no ERP, `ROTAS_ESCRITA`), sem prévia ou sem confirmação válida.
-- No Google Contatos, qualquer forma de apagar contatos, alterar campos além de nome, telefones, e-mails, observação e marcador, apagar uma observação ou tirar um marcador.
 - Qualquer forma de reaproveitar, forjar ou estender a validade de um `idPrevia`, ou de gravar sem que a tentativa seja auditada.
 - Qualquer forma de fazer o servidor chamar **outra rota ou outro host** além dos declarados no código.
 - **Vazamento** de tokens em respostas, mensagens de erro ou logs.
@@ -46,16 +45,16 @@ O modelo de ameaças completo está no [caso de segurança](ASSURANCE_CASE.md).
 | Média (CVSS 4.0 a 6.9) | Em **60 dias** |
 | Baixa ou informativa (CVSS < 4.0) | Na próxima atualização de rotina |
 
-Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** corrigida em até **60 dias**. Vale também para alertas do Dependabot nas dependências npm, pip e Go, nas GitHub Actions e nas imagens Docker.
+Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** corrigida em até **60 dias**. Vale também para alertas do Dependabot nas dependências npm, nas GitHub Actions e nas imagens Docker.
 
 ## Análise de dependências (SCA) e código (SAST)
 
 | Ferramenta | Quando | Política |
 | :---- | :---- | :---- |
-| Dependabot (npm, pip, Go, Actions, Docker) | Semanal e por alerta | Atualizações seguem os prazos acima |
+| Dependabot (npm, Actions, Docker) | Semanal e por alerta | Atualizações seguem os prazos acima |
 | `dependency-review.yml` | Todo PR | Bloqueia dependência nova com vulnerabilidade moderada ou maior |
-| CodeQL (*code scanning*; TypeScript, Python, Go e Actions; `codeql.yml`, sem filtro de caminho) | Todo PR, push e semanal | **Bloqueia o merge** (ruleset da `main`) de PR que introduza alerta de segurança de gravidade média (CVSS ≥ 4.0) ou maior, ou qualquer alerta de nível erro; os demais seguem os prazos acima |
-| Socket Security (`socket.yml`) | Todo PR e push | Analisa dependências e licenças das cadeias npm, pip e Go |
+| CodeQL (*code scanning*; TypeScript e Actions; `codeql.yml`, sem filtro de caminho) | Todo PR, push e semanal | **Bloqueia o merge** (ruleset da `main`) de PR que introduza alerta de segurança de gravidade média (CVSS ≥ 4.0) ou maior, ou qualquer alerta de nível erro; os demais seguem os prazos acima |
+| Socket Security (`socket.yml`) | Todo PR e push | Analisa dependências e licenças da cadeia npm |
 | OpenSSF Scorecard | Push e semanal | Alertas abertos são tratados nos prazos acima |
 | Varredura das imagens (Trivy ou similar) | Antes de cada release e após alertas | Pacotes do sistema atualizados no build (`apt-get upgrade`, `apk upgrade`) |
 
@@ -79,8 +78,8 @@ As declarações ativas ficam em [`.openvex.json`](.openvex.json); inicialmente 
 
 - **Onde ficam:** só em variáveis de ambiente de quem roda o servidor (configuração do Claude Desktop, `.env` com permissão `600` no servidor, ou secrets do orquestrador). Nunca em arquivos versionados, issues, PRs ou logs. O `.gitignore` ignora `.env`.
 - **URL do conector remoto:** quando o conector roda num servidor com um segredo no caminho da URL, **a URL inteira é uma credencial**. Ela fica só nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, PRs, capturas de tela, documentos ou projetos compartilhados. Se vazar, troque o segredo (veja [DOCKER.md](DOCKER.md#operação)).
-- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos de contratos e manutenções. No Google, o escopo é `contacts.readonly` (ou `contacts`, só se for ligar a escrita).
-- **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano. No Google, revogue em <https://myaccount.google.com/permissions>.
+- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos de contratos e manutenções.
+- **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano.
 - **Credenciais do projeto:** o workflow de release usa a GitHub App dedicada (`RELEASE_PLEASE_APP_ID` e `RELEASE_PLEASE_APP_PRIVATE_KEY`) para emitir tokens de curta duração; o segredo `RELEASE_PLEASE_TOKEN` (*fine-grained*, só deste repositório, com validade de no máximo um ano) pode ser mantido apenas nos fluxos que ainda dependem dele. Publicação de imagens e atestados usa o `GITHUB_TOKEN` efêmero e OIDC (sem chaves guardadas). Só o mantenedor administra secrets.
 - **Repositório:** ative o *secret scanning* com *push protection* nas configurações do GitHub.
 
@@ -93,10 +92,10 @@ A escrita é opcional e fica desligada por padrão. Antes de ligar (`SUPERLOGICA
 - Use um token próprio para a escrita e defina `SUPERLOGICA_AUDITORIA_ARQUIVO` num volume com backup.
 - Teste cada operação com um registro de homologação.
 - Mantenha as ferramentas de escrita com "Pedir permissão" no Claude.
-- Lembre que o modelo pode ser induzido por texto de terceiros (uma observação no ERP, uma mensagem de WhatsApp). A prévia e a confirmação existem para que a decisão final seja sempre de uma pessoa.
+- Lembre que o modelo pode ser induzido por texto de terceiros (uma observação no ERP, um texto vindo de outro conector). A prévia e a confirmação existem para que a decisão final seja sempre de uma pessoa.
 
 Detalhes no [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão) e no [caso de segurança](ASSURANCE_CASE.md#escrita-no-erp).
 
 ## LGPD
 
-Os conectores não armazenam dados das fontes (a auditoria opcional da escrita guarda só IDs, códigos e hashes, sem texto livre); eles repassam as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet. O `google-contatos` lê a agenda inteira (escopo `contacts.readonly`), e o refresh token dá acesso de leitura a todos os contatos, por isso deve ser tratado como senha. A ponte do WhatsApp guarda localmente a sessão e as mensagens; se a transcrição usar um serviço externo (como OpenAI ou Groq), o áudio dos clientes sai do seu ambiente e exige base legal própria, como descrito no [caso de segurança](ASSURANCE_CASE.md#whatsapp).
+O conector não armazena dados da fonte (a auditoria opcional da escrita guarda só IDs, códigos e hashes, sem texto livre); ele repassa as respostas ao Claude depois de mascarar documentos e dados bancários. Quem implanta o servidor continua sendo o controlador dos dados e deve avaliar o uso com o encarregado (DPO) da imobiliária, especialmente antes de expor o servidor pela internet. Os conectores do WhatsApp, do Google Contatos e da Scaza têm política de segurança própria, nos repositórios de cada um.

@@ -10,7 +10,7 @@ on:
       conector:
         description: Conector a avaliar
         type: choice
-        options: [todos, superlogica-erp, google-contatos, whatsapp]
+        options: [todos, superlogica-erp]
         default: todos
       com_escrita:
         description: Incluir as ferramentas de escrita (recorte com-escrita)
@@ -20,9 +20,6 @@ on:
     branches: [main]
     paths:
       - "connectors/superlogica-erp/src/**"
-      - "connectors/google-contatos/src/**"
-      - "connectors/whatsapp/mcp/*.py"
-      - "connectors/whatsapp/mcp/requirements.txt"
       - "packages/core/src/**"
       - "scripts/exportar-tools.mjs"
       - "scripts/lib/tdqs.mjs"
@@ -58,11 +55,11 @@ jobs:
           DEPOIS: ${{ github.sha }}
         run: |
           set -euo pipefail
-          todos="superlogica-erp google-contatos whatsapp"
+          todos="superlogica-erp"
           if [ "$EVENTO" = "workflow_dispatch" ]; then
             case "$INPUT_CONECTOR" in
               todos) conectores="$todos" ;;
-              superlogica-erp|google-contatos|whatsapp) conectores="$INPUT_CONECTOR" ;;
+              superlogica-erp) conectores="$INPUT_CONECTOR" ;;
               *) echo "::error::Conector inválido"; exit 1 ;;
             esac
             com_escrita="$([ "$INPUT_COM_ESCRITA" = "true" ] && echo true || echo false)"
@@ -91,17 +88,12 @@ jobs:
               conectores="$todos"
             else
               grep -qE '^(packages/core/src/|connectors/superlogica-erp/src/)' <<<"$mudados" && conectores+=" superlogica-erp"
-              grep -qE '^(packages/core/src/|connectors/google-contatos/src/)' <<<"$mudados" && conectores+=" google-contatos"
-              grep -qE '^connectors/whatsapp/mcp/' <<<"$mudados" && conectores+=" whatsapp"
             fi
             conectores="$(echo "$conectores" | xargs)"
           fi
-          precisa_python=false
-          [[ " $conectores " == *" whatsapp "* ]] && precisa_python=true
           {
             echo "conectores=$conectores"
             echo "com_escrita=$com_escrita"
-            echo "precisa_python=$precisa_python"
           } >>"$GITHUB_OUTPUT"
           echo "Recorte: ${conectores:-nenhum} (com escrita: $com_escrita)"
 
@@ -110,19 +102,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-
-      # Só o WhatsApp precisa de Python (lista as ferramentas do MCP Python); a ponte Go não entra.
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: steps.recorte.outputs.precisa_python == 'true'
-        with:
-          python-version: "3.15"
-
-      - name: Dependências do MCP Python (lock com hashes)
-        if: steps.recorte.outputs.precisa_python == 'true'
-        working-directory: connectors/whatsapp/mcp
-        run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install --require-hashes --no-deps --only-binary :all: -r requirements.txt
 
       - if: steps.recorte.outputs.conectores != ''
         run: npm ci --ignore-scripts
@@ -146,7 +125,7 @@ jobs:
           fi
           extra=()
           [ "$COM_ESCRITA" = "true" ] && extra+=(--com-escrita)
-          if [ "$CONECTORES" = "superlogica-erp google-contatos whatsapp" ]; then
+          if [ "$CONECTORES" = "superlogica-erp" ]; then
             alvos=(todos)
           else
             read -ra alvos <<<"$CONECTORES"

@@ -1,5 +1,5 @@
 {
-  "descricao": "Casos fictícios compartilhados entre os testes do núcleo (TypeScript) e do MCP do WhatsApp (Python). Nenhum número pertence a uma pessoa real.",
+  "descricao": "Casos fictícios compartilhados entre os testes do núcleo (TypeScript) e, por cópia, os dos repositórios mcp-whatsapp (Python), mcp-google-contatos e mcp-scaza. Nenhum número pertence a uma pessoa real.",
   "documentos_em_texto": [
     { "entrada": "CPF 529.982.247-25", "esperado": "CPF ***.982.247-**" },
     { "entrada": "cpf 52998224725.", "esperado": "cpf ***.982.247-**." },

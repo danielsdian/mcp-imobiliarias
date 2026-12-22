@@ -15,4 +15,3 @@ package-lock.json linguist-generated=true
 
 # Arquivos gerados: o diff deles não conta como código escrito à mão.
 **/go.sum linguist-generated=true
-connectors/whatsapp/mcp/requirements*.txt linguist-generated=true

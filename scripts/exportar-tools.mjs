@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 
-import { execFile, execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { GoogleContactsClient } from "../connectors/google-contatos/dist/client.js";
-import { GoogleContactsWriter } from "../connectors/google-contatos/dist/escrita/contatos.js";
-import { googleContactsTools } from "../connectors/google-contatos/dist/tools.js";
 import { SuperlogicaClient } from "../connectors/superlogica-erp/dist/client.js";
 import { loadErpConfig } from "../connectors/superlogica-erp/dist/config.js";
 import { SuperlogicaEscritaClient } from "../connectors/superlogica-erp/dist/escrita/cliente.js";
@@ -84,94 +81,6 @@ function exportarErp(incluirEscrita) {
     ...relatorioTools(leitura),
     ...escrita,
   ].map(serializarTool);
-}
-
-function exportarGoogle(incluirEscrita) {
-  const client = new GoogleContactsClient({
-    clientId: "exportacao-tdqs",
-    clientSecret: "exportacao-tdqs",
-    refreshToken: "exportacao-tdqs",
-    timeoutMs: 10_000,
-  });
-  const escrita = incluirEscrita ? new GoogleContactsWriter(client, 10_000) : undefined;
-
-  return googleContactsTools(client, escrita).map(serializarTool);
-}
-
-function resolverExecutavelWhatsapp() {
-  const nomeUv = process.platform === "win32" ? "uv.exe" : "uv";
-  const dirsPath = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
-
-  const candidatosUv = [
-    ...dirsPath.map((dir) => join(dir, nomeUv)),
-    ...(process.platform === "win32"
-      ? [
-          process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "Microsoft", "WinGet", "Links", "uv.exe") : "",
-          process.env.USERPROFILE ? join(process.env.USERPROFILE, ".local", "bin", "uv.exe") : "",
-          process.env.USERPROFILE ? join(process.env.USERPROFILE, "scoop", "shims", "uv.exe") : "",
-          process.env.USERPROFILE ? join(process.env.USERPROFILE, ".cargo", "bin", "uv.exe") : "",
-          String.raw`C:\Program Files\uv\uv.exe`,
-        ]
-      : ["/usr/local/bin/uv", "/usr/bin/uv", process.env.HOME ? join(process.env.HOME, ".local", "bin", "uv") : ""]),
-  ];
-
-  for (const caminho of candidatosUv) {
-    if (caminho && existsSync(caminho)) {
-      return { comando: resolve(caminho), tipo: "uv" };
-    }
-  }
-
-  const pythonVenv =
-    process.platform === "win32"
-      ? resolve("connectors", "whatsapp", "mcp", ".venv", "Scripts", "python.exe")
-      : resolve("connectors", "whatsapp", "mcp", ".venv", "bin", "python");
-
-  if (existsSync(pythonVenv)) {
-    return { comando: pythonVenv, tipo: "python" };
-  }
-
-  throw new Error(
-    "Não foi possível localizar o 'uv' no PATH nem uma '.venv' em connectors/whatsapp/mcp. Instale o uv ou crie a venv do conector.",
-  );
-}
-
-function construirAmbienteWhatsapp(incluirEscrita) {
-  const pathEstatico =
-    process.platform === "win32" ? String.raw`C:\Windows\System32;C:\Windows` : "/usr/local/bin:/usr/bin:/bin";
-
-  return {
-    PATH: pathEstatico,
-    ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-    ...(process.env.USERPROFILE ? { USERPROFILE: process.env.USERPROFILE } : {}),
-    ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
-    ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
-    WA_MCP_TOKEN: "exportacao-tdqs-".repeat(3),
-    ...(incluirEscrita ? { WA_TRANSCRICAO_URL: "http://localhost:8080/v1/audio/transcriptions" } : {}),
-  };
-}
-
-function exportarWhatsapp(incluirEscrita) {
-  const py = [
-    "import asyncio, json",
-    "from server import mcp",
-    "tools = asyncio.run(mcp.list_tools())",
-    "print(json.dumps([t.model_dump(by_alias=True, exclude_none=True) for t in tools], ensure_ascii=False))",
-  ].join("; ");
-
-  const { comando, tipo } = resolverExecutavelWhatsapp();
-  const stdout =
-    tipo === "uv"
-      ? execFileSync(comando, ["run", "--directory", "connectors/whatsapp/mcp", "python", "-c", py], {
-          encoding: "utf-8",
-          env: construirAmbienteWhatsapp(incluirEscrita),
-        })
-      : execFileSync(comando, ["-c", py], {
-          cwd: resolve("connectors", "whatsapp", "mcp"),
-          encoding: "utf-8",
-          env: construirAmbienteWhatsapp(incluirEscrita),
-        });
-
-  return JSON.parse(stdout).map((tool) => enxugarFerramenta(tool));
 }
 
 function gerarRelatorioMarkdown(conector, tools, incluirEscrita) {
@@ -318,8 +227,6 @@ function gravarArquivosExportacao(conector, tools, opcoes, alvos) {
 
 const EXPORTADORES = {
   "superlogica-erp": exportarErp,
-  "google-contatos": exportarGoogle,
-  whatsapp: exportarWhatsapp,
 };
 
 async function main() {

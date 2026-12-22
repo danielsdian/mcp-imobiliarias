@@ -7,7 +7,7 @@
 
 /** Site hospedado do TDQS: fixo no código, nunca vindo de argumento ou ambiente. */
 export const TDQS_SITE = "https://tdqs.dev";
-export const CONECTORES = Object.freeze(["superlogica-erp", "google-contatos", "whatsapp"]);
+export const CONECTORES = Object.freeze(["superlogica-erp"]);
 /** Teto de cada chamada ao `tdqs` (o CLI espera até 10 min pelo relatório hospedado). */
 export const TDQS_TIMEOUT_MS = 12 * 60 * 1000;
 const LIMITE_MENSAGEM = 300;

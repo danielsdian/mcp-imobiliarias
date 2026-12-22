@@ -3,7 +3,6 @@ dist-mcpb/**
 **/node_modules/**
 **/package-lock.json
 **/go.sum
-connectors/whatsapp/mcp/requirements*.txt
 .venv/
 venv/
 *.jsonl

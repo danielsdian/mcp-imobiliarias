@@ -13,8 +13,6 @@ Descreva a mudança e cite a issue relacionada (ex.: `Closes #12`).
 ## Servidor afetado
 
 - [ ] `superlogica-erp` (`connectors/superlogica-erp/src/`)
-- [ ] `google-contatos` (`connectors/google-contatos/src/`)
-- [ ] `whatsapp` (`connectors/whatsapp/`)
 - [ ] Núcleo compartilhado (`packages/core/src/`)
 - [ ] Outra
 
@@ -25,5 +23,5 @@ Descreva a mudança e cite a issue relacionada (ex.: `Closes #12`).
 - [ ] Leitura só por GET e escrita só com rotas fixas, prévia, confirmação e auditoria; nenhuma URL ou rota vinda do modelo.
 - [ ] Campos sensíveis novos são mascarados e têm teste.
 - [ ] Nenhum token, dado pessoal real ou dado de um ambiente específico (domínio, caminho, nome) foi incluído.
-- [ ] O título do PR segue Conventional Commits (`feat(erp): ...`, `fix(whatsapp): ...`): ele gera a versão e o CHANGELOG.
+- [ ] O título do PR segue Conventional Commits (`feat(erp): ...`, `fix(core): ...`): ele gera a versão e o CHANGELOG.
 - [ ] README, `.env.example` e `DOCKER.md` foram atualizados, quando aplicável.

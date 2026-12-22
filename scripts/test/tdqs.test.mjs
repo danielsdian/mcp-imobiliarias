@@ -91,14 +91,14 @@ describe("validarRecorte", () => {
       conectores: [...CONECTORES],
       modo: "read-only",
     });
-    expect(validarRecorte({ conector: "whatsapp", comEscrita: true })).toEqual({
-      conectores: ["whatsapp"],
+    expect(validarRecorte({ conector: "superlogica-erp", comEscrita: true })).toEqual({
+      conectores: ["superlogica-erp"],
       modo: "com-escrita",
     });
   });
 
   it("recusa conector desconhecido e comparação em todos", () => {
-    expect(() => validarRecorte({ conector: "scaza", comEscrita: false })).toThrow(/Conector inválido/);
+    expect(() => validarRecorte({ conector: "whatsapp", comEscrita: false })).toThrow(/Conector inválido/);
     expect(() => validarRecorte({ conector: "todos", comEscrita: false, comparar: "a.json" })).toThrow(ErroUso);
   });
 });

@@ -32,23 +32,6 @@
       "component": "superlogica-erp",
       "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
       "package-name": "@mcp-imobiliarias/superlogica-erp"
-    },
-    "connectors/google-contatos": {
-      "release-type": "node",
-      "component": "google-contatos",
-      "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
-      "package-name": "@mcp-imobiliarias/google-contatos"
-    },
-    "connectors/scaza": {
-      "release-type": "node",
-      "component": "scaza",
-      "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }],
-      "package-name": "@mcp-imobiliarias/scaza"
-    },
-    "connectors/whatsapp": {
-      "release-type": "simple",
-      "component": "whatsapp",
-      "extra-files": [{ "type": "json", "path": "manifest.json", "jsonpath": "$.version" }]
     }
   },
   "plugins": [{ "type": "node-workspace" }]

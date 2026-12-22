@@ -7,8 +7,6 @@
  */
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
-import { createGoogleServer } from "../../../connectors/google-contatos/src/server.js";
-import { createScazaServer } from "../../../connectors/scaza/src/server.js";
 import { loadErpConfig } from "../../../connectors/superlogica-erp/src/config.js";
 import { createErpServer } from "../../../connectors/superlogica-erp/src/server.js";
 
@@ -36,39 +34,12 @@ const ERP_ENV = {
   SUPERLOGICA_ESCRITA_FINANCEIRA: "1",
   SUPERLOGICA_ESCRITA_ACCESS_TOKEN: "access-escrita",
 };
-const GOOGLE_CFG = {
-  clientId: "i",
-  clientSecret: "s",
-  refreshToken: "r",
-  timeoutMs: 1000,
-  maxResponseChars: 60_000,
-  maskSensitive: true,
-};
-
 const conectores = {
   "superlogica-erp (com toda a escrita ligada)": async () =>
     listar(createErpServer(loadErpConfig(ERP_ENV), nada as never)),
   "superlogica-erp (somente leitura)": async () =>
     listar(
       createErpServer(loadErpConfig({ SUPERLOGICA_APP_TOKEN: "a", SUPERLOGICA_ACCESS_TOKEN: "b" }), nada as never),
-    ),
-  "google-contatos (com escrita)": async () =>
-    listar(createGoogleServer({ ...GOOGLE_CFG, escrita: true }, nada as never)),
-  "google-contatos (somente leitura)": async () =>
-    listar(createGoogleServer({ ...GOOGLE_CFG, escrita: false }, nada as never)),
-  scaza: async () =>
-    listar(
-      createScazaServer(
-        {
-          baseUrl: "https://scaza.exemplo.com.br",
-          usuario: "u",
-          senha: "s",
-          timeoutMs: 1000,
-          maxResponseChars: 60_000,
-          maskSensitive: true,
-        },
-        nada as never,
-      ),
     ),
 };
 
@@ -126,10 +97,7 @@ describe.each(Object.entries(conectores))("contrato MCP: %s", (_nome, carregar) 
 });
 
 describe("somente leitura quando a escrita está desligada", () => {
-  it.each(["superlogica-erp (somente leitura)", "google-contatos (somente leitura)", "scaza"] as const)(
-    "%s",
-    async (nome) => {
-      for (const t of await conectores[nome]()) expect(t.annotations?.readOnlyHint, t.name).toBe(true);
-    },
-  );
+  it.each(["superlogica-erp (somente leitura)"] as const)("%s", async (nome) => {
+    for (const t of await conectores[nome]()) expect(t.annotations?.readOnlyHint, t.name).toBe(true);
+  });
 });

@@ -1,9 +1,9 @@
 version = 1
-SPDX-PackageName = "mcp-imobiliarias"
+SPDX-PackageName = "mcp-superlogica-imobiliarias"
 SPDX-PackageSupplier = "Daniel Sterzeck Dian"
-SPDX-PackageDownloadLocation = "https://github.com/danielsdian/mcp-imobiliarias"
+SPDX-PackageDownloadLocation = "https://github.com/danielsdian/mcp-superlogica-imobiliarias"
 
-# Código-fonte (.ts, .py, .go, .sh) traz o cabeçalho SPDX em cada arquivo.
+# Código-fonte (.ts, .mjs, .sh) traz o cabeçalho SPDX em cada arquivo.
 # Este bloco cobre o que não tem cabeçalho: documentação, configuração, lockfiles e fixtures.
 
 [[annotations]]
@@ -25,9 +25,7 @@ path = [
   "**/.gitignore",
   "**/.dockerignore",
   "**/.geminiignore",
-  "**/go.sum",
   "**/package-lock.json",
-  "**/requirements*.txt",
   "**/CLAUDE.md",
   ".well-known/security.txt",
   ".env.example",

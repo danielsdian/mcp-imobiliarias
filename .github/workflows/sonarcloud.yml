@@ -36,36 +36,16 @@ jobs:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.15"
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: connectors/whatsapp/bridge/go.mod
-          cache-dependency-path: connectors/whatsapp/bridge/go.sum
-
       - name: Cobertura TypeScript (Vitest LCOV)
         run: |
           mkdir -p "$GITHUB_WORKSPACE/coverage"
           npm ci --ignore-scripts
           npx vitest run --coverage --coverage.provider=v8 --coverage.include='packages/*/src/**' --coverage.include='connectors/*/src/**' --coverage.reporter=lcov --coverage.reporter=text-summary
 
-      - name: Cobertura Python (coverage.py XML)
-        working-directory: connectors/whatsapp/mcp
-        run: |
-          pip install --require-hashes --no-deps --only-binary :all: -r requirements-dev.txt
-          python -m coverage run --branch --source=. --omit='tests/*' -m pytest -q
-          python -m coverage xml -o "$GITHUB_WORKSPACE/coverage/python.xml"
-
-      - name: Cobertura Go (coverprofile)
-        working-directory: connectors/whatsapp/bridge
-        run: go test -coverprofile="$GITHUB_WORKSPACE/coverage/go.out" ./...
-
       - name: Conferir relatórios gerados
         run: |
-          ls -lh "$GITHUB_WORKSPACE/coverage/lcov.info" "$GITHUB_WORKSPACE/coverage/python.xml" "$GITHUB_WORKSPACE/coverage/go.out"
-          test -s "$GITHUB_WORKSPACE/coverage/lcov.info" && test -s "$GITHUB_WORKSPACE/coverage/python.xml" && test -s "$GITHUB_WORKSPACE/coverage/go.out"
+          ls -lh "$GITHUB_WORKSPACE/coverage/lcov.info"
+          test -s "$GITHUB_WORKSPACE/coverage/lcov.info"
 
       - name: Cache SonarQube packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
