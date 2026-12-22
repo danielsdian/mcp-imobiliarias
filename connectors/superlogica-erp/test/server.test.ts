@@ -61,7 +61,9 @@ describe("servidor MCP", () => {
     // 36.000 -> 38.500 (21/12/2026): outputSchema da paginação local em 3 ferramentas (cerca de 2.100).
     // 38.500 -> 43.000 (21/12/2026): outputSchema em mais 25 listagens (cerca de 4.000, já descontado o que
     // enxugarEsquema passou a tirar) e descrições com paginação, ordem e quando não usar (cerca de 1.200).
-    expect(json.length).toBeLessThan(43_000);
+    // 43.000 -> 44.500 (22/12/2026): descrições de até 450 caracteres com a sintaxe e a interação dos
+    // parâmetros pedidas pelo TDQS, em 10 ferramentas (cerca de 900).
+    expect(json.length).toBeLessThan(44_500);
   });
 
   it("listar_contratos traduz argumentos para os parâmetros da API e mascara a resposta", async () => {

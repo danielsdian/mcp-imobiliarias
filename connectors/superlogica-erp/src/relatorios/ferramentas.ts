@@ -141,7 +141,7 @@ export function relatorioTools(client: SuperlogicaClient): ToolDefinition[] {
       name: "calcular_dre",
       title: "Calcular DRE do período",
       description:
-        "Calcula o DRE de até 366 dias por plano de contas, com totais, resultado, margem e diagnóstico. O regime caixa (padrão) usa os liquidados e inclui o aluguel a repassar; competencia usa cobranças e contas a pagar do período. Não serve para saldo atual (consultar_saldo_caixa), evolução do caixa (calcular_fluxo_caixa) nem títulos avulsos.",
+        "Calcula o DRE de até 366 dias por plano de contas, com totais, resultado, margem e diagnóstico. regime=caixa (padrão) usa os liquidados, inclui o aluguel a repassar e aceita idConta; competencia usa cobranças e contas a pagar do período. nivel agrupa pelo nível do plano (2 junta em 2.1, 2.2); sem idPlano, vale o plano que mais casa. Não serve para saldo atual (consultar_saldo_caixa), evolução do caixa (calcular_fluxo_caixa) nem títulos avulsos.",
       inputShape: {
         dataInicio: data("Início."),
         dataFim: data("Fim."),
