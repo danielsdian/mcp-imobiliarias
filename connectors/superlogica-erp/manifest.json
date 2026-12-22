@@ -5,14 +5,14 @@
   "version": "0.14.0",
   "description": "ERP Superlógica Imobiliárias e API Financeiro: contratos, imóveis, cobranças, repasses, pessoas, caixa, DRE. Escrita desligada por padrão.",
   "author": {
-    "name": "Colaboradores do mcp-imobiliarias",
-    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+    "name": "Colaboradores do mcp-superlogica-imobiliarias",
+    "url": "https://github.com/danielsdian/mcp-superlogica-imobiliarias"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+    "url": "https://github.com/danielsdian/mcp-superlogica-imobiliarias"
   },
-  "homepage": "https://github.com/danielsdian/mcp-imobiliarias/tree/main/connectors/superlogica-erp",
+  "homepage": "https://github.com/danielsdian/mcp-superlogica-imobiliarias/tree/main/connectors/superlogica-erp",
   "license": "AGPL-3.0-only",
   "server": {
     "type": "node",
