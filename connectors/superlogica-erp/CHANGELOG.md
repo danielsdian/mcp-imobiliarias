@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.13.0...superlogica-erp-v0.14.0) (2026-12-22)
+
+
+### Adicionado
+
+* **erp:** terceira revisão TDQS das descrições, com a coleção Postman da API Financeiro ([#212](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/212)) ([1956e47](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/1956e47c8c589f8849c83b31e8f6fd0a1a3de300020c3206fb064b14b5c8eb65))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @mcp-imobiliarias/core bumped from 0.8.0 to 0.9.0
+
 ## [0.13.0](https://github.com/danielsdian/mcp-imobiliarias/compare/superlogica-erp-v0.12.0...superlogica-erp-v0.13.0) (2026-12-21)
 
 

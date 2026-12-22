@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.8.0...core-v0.9.0) (2026-12-22)
+
+
+### Adicionado
+
+* **whatsapp:** healthcheck nas imagens da ponte, do MCP e do whisper ([#213](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/213)) ([186288e](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/186288ee2e0bc69de096673f103779f7078890a2ea76e6051c020ffd4fea2641))
+
 ## [0.8.0](https://github.com/danielsdian/mcp-imobiliarias/compare/core-v0.7.1...core-v0.8.0) (2026-12-21)
 
 
