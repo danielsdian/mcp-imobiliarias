@@ -64,7 +64,7 @@ const CLIENTES_POR_SITUACAO: SuperlogicaToolSpec = {
   name: "listar_clientes_por_situacao",
   title: "Listar clientes inadimplentes ou em dia numa data",
   description:
-    "Lista os clientes do financeiro inadimplentes ou em dia numa data escolhida (padrão: hoje). Inadimplentes trazem as cobranças em aberto em recebimento; em dia, só o cadastro. clientes restringe aos id_sacado_sac de listar_clientes_financeiro. Sem total. Só os atrasos de hoje, de todos os clientes: prefira listar_inadimplencia.",
+    "Lista os clientes do financeiro inadimplentes ou em dia na data posicaoEm (DD/MM/AAAA ou AAAA-MM-DD; padrão: hoje). situacao troca a rota da API: inadimplentes trazem as cobranças em aberto em recebimento; adimplentes, só o cadastro. Nas duas, clientes restringe aos id_sacado_sac de listar_clientes_financeiro. Sem total. Só os atrasos de hoje, de todos os clientes: prefira listar_inadimplencia.",
   outputShape: saidaFinanceiro(
     "Clientes: id_sacado_sac, st_nome_sac e contatos; inadimplentes com as cobranças em recebimento.",
   ),
@@ -111,7 +111,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "consultar_extrato_caixa",
     title: "Consultar extrato do caixa",
     description:
-      "Lista os lançamentos do caixa entre dataInicio e dataFim, de todas as contas ou de uma; tipo separa créditos e débitos. A API devolve o período inteiro e o conector pagina, com total e totalDePaginas: prefira períodos curtos. Saldo atual: consultar_saldo_caixa; totais por mês: calcular_fluxo_caixa; por categoria: calcular_dre.",
+      "Lista os lançamentos do caixa entre dataInicio e dataFim (DD/MM/AAAA ou AAAA-MM-DD), de todas as contas ou só da idConta de listar_contas_bancarias; tipo separa créditos e débitos. A API devolve o período inteiro e o conector pagina (itensPorPagina, com total e totalDePaginas): prefira períodos curtos. Saldo atual: consultar_saldo_caixa; totais por mês: calcular_fluxo_caixa; por categoria: calcular_dre.",
     api: "financeiro",
     path: "/caixa",
     outputShape: SAIDA_PAGINADA_LOCAL,
@@ -164,7 +164,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_cobrancas_financeiro",
     title: "Listar cobranças do financeiro",
     description:
-      "Lista cobranças do módulo financeiro com liquidação, crédito e segunda via; completo=true traz o resto, sem tokens, cartão e Pix. O período é o vencimento, ou o crédito com porDataDeCredito=true; sem ele, a API usa o mês atual. status, clientes (id_sacado_sac) e idConta filtram na API. Sem total. Boletos de aluguel com composição: listar_cobrancas.",
+      "Lista as cobranças do financeiro com as colunas principais (liquidação, crédito, segunda via); completo=true traz o resto, sem tokens, cartão e Pix. dataInicio e dataFim (DD/MM/AAAA ou AAAA-MM-DD) filtram o vencimento, ou o crédito com porDataDeCredito=true; sem datas, a API usa o mês atual. status, clientes (id_sacado_sac) e idConta vão juntos à API. Sem total. Aluguel: listar_cobrancas; avulsas: listar_receitas_avulsas.",
     outputShape: saidaFinanceiro(
       "Cobranças: id_recebimento_recb, id_sacado_sac, dt_vencimento_recb, vl_total_recb, fl_status_recb, link_2via.",
     ),
@@ -195,7 +195,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_contas_a_pagar",
     title: "Listar contas a pagar",
     description:
-      "Lista as contas a pagar da própria imobiliária a fornecedores, com as colunas principais; completo=true traz o resto, sem tokens, cartão e Pix. A API não diz qual data o período filtra: confira dt_vencimento_mov. Sem total nem ordem. Despesas lançadas em contratos: listar_despesas_contrato; em imóveis vagos: listar_despesas_imoveis_vagos.",
+      "Lista as contas a pagar da própria imobiliária a fornecedores, com as colunas principais; completo=true traz o resto, sem tokens, cartão e Pix. status vira o flstatus que a rota de fato lê (todas é o padrão); a API não diz qual data dataInicio e dataFim filtram: confira dt_vencimento_mov. Sem total nem ordem. Despesas lançadas em contratos: listar_despesas_contrato; em imóveis vagos: listar_despesas_imoveis_vagos.",
     outputShape: saidaFinanceiro(
       "Contas: id_favorecido_fav, fornecedor_formatado, dt_vencimento_mov, vl_valor_mov, fl_status_mov, st_forma_pag.",
     ),
