@@ -42,7 +42,7 @@ Juntam várias consultas numa resposta só, para as perguntas do dia a dia. Cada
 
 ### Pessoas
 
-Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens, reunidas numa ferramenta só. Aceita `papel`, `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. Cada cadastro completo tem cerca de 7 KB, então por padrão vêm só as colunas principais (ID, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade e estado); peça `completo: true` para ver tudo de poucos cadastros. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
+Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens, reunidas numa ferramenta só. Aceita `papel`, `id` (o `id_pessoa_pes` que aparece nos contratos), `pesquisa` (texto livre) e paginação. Cada cadastro completo tem cerca de 7 KB, então por padrão vêm só as colunas principais (ID, `id_sacado_sac` do financeiro, nome, telefones, e-mail, CPF/CNPJ mascarado, cidade e estado); peça `completo: true` para ver tudo de poucos cadastros. CPF/CNPJ (inclusive do cônjuge), RG e dados bancários vêm mascarados; nome, telefone, celular, e-mail e endereço ficam visíveis para o Claude poder contatar e cruzar com o WhatsApp.
 
 | Ferramenta | O que faz | Rota da API |
 | :---- | :---- | :---- |
@@ -89,6 +89,8 @@ Como as contas são feitas:
 As rotas `/despesas`, `/planocontas` e `/formasdepagamento` não estão na documentação pública, mas respondem com os mesmos tokens. Cobranças, contas a pagar, fornecedores, clientes, composições e notas fiscais trazem as colunas principais por padrão (uma cobrança completa tem 182 campos e cerca de 6,5 KB); `completo: true` traz o resto. Tokens, cartão e Pix das cobranças e o XML das notas fiscais são removidos sempre. Telefone e e-mail dos clientes e fornecedores ficam visíveis de propósito, como nas pessoas do ERP: é por eles que o Claude cruza o ERP com o WhatsApp e os contatos. O "nosso número" do boleto é mascarado como dado de pagamento.
 
 Conferido com a API real: sem `pagina`, a API Financeiro ignora `itensPorPagina` e devolve a lista inteira, então o conector envia sempre a página (padrão: 1, com 50 itens). Em `listar_contas_a_pagar`, o filtro de status vai como `flstatus` (a API ignora `status`), e em `listar_cobrancas_financeiro` os status aceitos são pendentes, liquidadas e canceladas. Datas com o mês antes do dia (ex.: 11/30/2026) são recusadas antes de chegar à API, que responderia com erro.
+
+Pela coleção Postman da Superlógica (API Assinaturas), ainda sem conferência com a API real: em `/clientes`, `pesquisa` busca pelo CPF/CNPJ (para achar um cliente pelo nome, `listar_pessoas` traz o `id_sacado_sac`); em `/fornecedores`, `pesquisa` usa o formato `campo:valor` (ex.: `nome:Silva`); `/cobranca` sem período usa os vencimentos do mês atual; e `/notafiscal` filtra o status por número, então `listar_notas_fiscais` troca `emitidas` por `0` e `canceladas` por `-1` (outro texto vai como veio).
 
 Rotas da [especificação oficial no SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) (v1.0.0) e da API Financeiro, conferidas com a API real (as de pessoas, os detalhes de manutenções e vistorias e a listagem detalhada ainda precisam dessa conferência: a spec não documenta os filtros delas). Datas podem ser informadas em DD/MM/AAAA ou AAAA-MM-DD; o conector converte para MM/DD/AAAA, o único formato que a API aceita.
 

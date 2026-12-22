@@ -5,6 +5,7 @@
 /** Campos de pessoa devolvidos por padrão: cada cadastro completo tem cerca de 7 KB. */
 export const CAMPOS_PRINCIPAIS_PESSOA = [
   "id_pessoa_pes",
+  "id_sacado_sac",
   "st_nome_pes",
   "st_fantasia_pes",
   "st_telefone_pes",
