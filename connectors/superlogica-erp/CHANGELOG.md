@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.17.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.16.1...superlogica-erp-v0.17.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **erp:** historico_contrato agora é listar_historico_contrato, situacao_imovel agora é consultar_situacao_imovel e situacao_pessoa agora é consultar_situacao_pessoa. Prompts e automações que chamam os nomes antigos precisam ser atualizados.
+
+### Adicionado
+
+* **erp:** mapa do financeiro e nomes com verbo (rodada 4 do Glama) ([#241](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/241)) ([f51ec8b](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/f51ec8b412415e2562022375b369ccb7aad7477257c848dc7c56711cc6845f10))
+
 ## [0.16.1](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.16.0...superlogica-erp-v0.16.1) (2026-12-22)
 
 
