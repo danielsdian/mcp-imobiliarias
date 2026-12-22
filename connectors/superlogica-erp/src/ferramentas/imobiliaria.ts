@@ -116,7 +116,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "historico_contrato",
     title: "Histórico de um contrato",
     description:
-      "Lista os eventos registrados num contrato (reajustes, observações e alterações), todos numa resposta, sem paginação e sem ordem garantida. id é o id_contrato_con de listar_contratos. Não traz os dados atuais do contrato: para eles, use listar_contratos ou situacao_imovel.",
+      "Lista os eventos registrados num contrato (reajustes, observações e alterações), todos numa resposta, sem paginação e sem ordem garantida. id é o id_contrato_con de listar_contratos. Os dados atuais do contrato vêm de listar_contratos com esse id ou de situacao_imovel.",
     outputShape: saidaImobiliaria("Eventos do contrato."),
     path: "/contratos/historico",
     inputShape: { id: id("ID do contrato.") },
