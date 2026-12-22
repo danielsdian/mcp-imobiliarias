@@ -31,27 +31,25 @@ Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, at
 - **Documentos do ERP** (no conector `superlogica-erp`): contrato para impressão, PDF do laudo de vistoria e recibo de despesa. Testadas com a API real, as rotas não servem para isso: a de impressão só devolve um link que exige login (e registra a impressão no ERP), a do laudo devolve o catálogo de relatórios e a do recibo não gera nada. Volta à pauta se a Superlógica documentar os parâmetros. O código de barras de despesa fica de fora de propósito: é dado de pagamento.
 - **Validação do DRE e do fluxo de caixa com dados reais** (no `superlogica-erp`): `calcular_dre` e `calcular_fluxo_caixa` já estão implementados, porque o relatório 111A volta vazio pela API. Falta conferir com um caso real o formato da categoria nas apropriações (`st_conta_cont`); o diagnóstico de lançamentos sem categoria ajuda nisso.
 - **Escrita no ERP:** todas as rotas `POST` e `PUT` da especificação já têm ferramenta, cada uma desligada por padrão. Falta conferir com a API real os corpos que a especificação não documenta (29 rotas), e a importação de encargos e despesas por arquivo CSV, que precisa de envio de arquivo (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-3-em-andamento-acesso-de-escrita)).
-- **Servidor remoto em produção:** escolher o provedor OAuth (Auth0, Keycloak ou similar), publicar em um domínio com TLS e ligar `MCP_OAUTH_*` nos conectores (os três em Node e, no WhatsApp, `MCP_OAUTH_EMISSOR` do MCP em Python).
-- **Compatibilidade com outras IAs (ex.: Gemini):** validar e documentar o uso dos conectores via stdio e Streamable HTTP/OAuth 2.1 em clientes MCP além do Claude (como Gemini CLI), preservando máscara LGPD e confirmação humana na escrita.
+- **Servidor remoto em produção:** escolher o provedor OAuth (Auth0, Keycloak ou similar), publicar em um domínio com TLS e ligar `MCP_OAUTH_*` no conector.
+- **Compatibilidade com outras IAs (ex.: Gemini):** validar e documentar o uso do conector via stdio e Streamable HTTP/OAuth 2.1 em clientes MCP além do Claude (como Gemini CLI), preservando máscara LGPD e confirmação humana na escrita.
 
 ## Já entregue
 
-- Conectores `superlogica-erp` (33 ferramentas de leitura), `google-contatos`, `whatsapp` e `scaza` (5 ferramentas, somente leitura, com os `POST` de leitura da [ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)), com extensões `.mcpb` para o Claude Desktop.
-- Escrita com prévia, confirmação e auditoria no ERP (44 operações) e no Google Contatos; no WhatsApp, só rascunhos (`preparar_resposta`).
-- Transcrição de áudios do WhatsApp com a imagem do `whisper.cpp` compilada no GitHub Actions (modelo `small`) em segundo plano na ponte e sob demanda no MCP.
+- Conector `superlogica-erp` (33 ferramentas de leitura), com extensão `.mcpb` para o Claude Desktop. Os conectores `google-contatos`, `whatsapp` e `scaza` foram entregues aqui e, em dezembro de 2026, ganharam repositórios próprios ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)).
+- Escrita com prévia, confirmação e auditoria no ERP (44 operações).
 - DRE e fluxo de caixa calculados, resumos de imóvel e de pessoa, e API Financeiro.
 - Servidor HTTP nativo sem estado, OAuth 2.1 e limite de chamadas por usuário.
-- Releases automáticas por conector, imagens Docker versionadas e cadeia de suprimentos endurecida.
-- Descrições das ferramentas revisadas pela avaliação TDQS, `outputSchema` nas listagens do ERP e nas ferramentas do WhatsApp e avaliação TDQS no CI (`tdqs.yml`).
-- `HEALTHCHECK` em todas as imagens (`/healthz` nos conectores Node e no MCP do WhatsApp; marca de conexão na ponte; `/health` no whisper).
+- Releases automáticas, imagens Docker versionadas, núcleo publicado no npm com proveniência e cadeia de suprimentos endurecida.
+- Descrições das ferramentas revisadas pela avaliação TDQS, `outputSchema` nas listagens do ERP e avaliação TDQS no CI (`tdqs.yml`).
+- `HEALTHCHECK` na imagem (`/healthz`).
 
 ## Possível no futuro
 
-- **Envio automático no WhatsApp:** avaliado e deixado de lado pelo risco de banimento do número; só com nova decisão do mantenedor.
 - **CRM Superlógica (Arbo Imóveis):** um conector somente leitura para imóveis (descrição completa e fotos), condomínios e leads chegou a ser escrito e foi retirado na versão 0.4.0. Exige que o plano do CRM inclua as integrações "API Imóveis" e "API Leads". O código continua no histórico do Git (pasta `connectors/superlogica-crm`) e pode voltar quando fizer sentido.
 
 ## Fora do escopo
 
 - Armazenar, sincronizar ou fazer cache dos dados das fontes.
 - Rotas genéricas ("chame qualquer endpoint") ou ferramentas que recebam URL do modelo.
-- Conectores que não sigam as regras de [`AGENTS.md`](AGENTS.md#2-regras-invioláveis). Outros sistemas usados por imobiliárias são bem-vindos como conectores novos (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).
+- Conectores que não sigam as regras de [`AGENTS.md`](AGENTS.md#2-regras-invioláveis). Outros sistemas usados por imobiliárias são bem-vindos como conectores novos, em repositório próprio (veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conector)).

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
-/** Os mesmos casos de `test-utils/fixtures-seguranca.json` são validados pelo MCP do WhatsApp (Python). */
+/** Cópias de `test-utils/fixtures-seguranca.json` são validadas também no mcp-whatsapp (Python), no mcp-google-contatos e no mcp-scaza. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { classifyField, MASK, maskDocumentsInText, maskSensitive } from "../src/mask.js";

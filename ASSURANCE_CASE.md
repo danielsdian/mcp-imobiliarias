@@ -1,6 +1,6 @@
 # Caso de Segurança
 
-Este documento explica por que os conectores Node (`superlogica-erp` e `google-contatos`) são seguros para o uso a que se destinam: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. O WhatsApp tem a seção [WhatsApp](#whatsapp). A escrita tem argumentos próprios nas seções [Escrita no ERP](#escrita-no-erp) e [Google Contatos: escrita opcional](#google-contatos-escrita-opcional).
+Este documento explica por que o conector `superlogica-erp` e o núcleo `packages/core` são seguros para o uso a que se destinam: dar ao Claude acesso de **leitura** aos dados de uma imobiliária, e de **escrita** só com a confirmação de uma pessoa, sem expor credenciais nem dados pessoais além do necessário. A escrita tem argumentos próprios na seção [Escrita no ERP](#escrita-no-erp). Os conectores do WhatsApp, do Google Contatos e da Scaza saíram deste repositório ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)) e têm caso de segurança próprio, nos repositórios de cada um.
 
 ## Arquitetura, atores e fluxos de dados
 
@@ -8,18 +8,17 @@ Este documento explica por que os conectores Node (`superlogica-erp` e `google-c
 | :---- | :---- | :---- |
 | Usuário da imobiliária | Pergunta ao Claude e aprova cada escrita | Confiável (decide) |
 | Claude (cliente MCP) | Chama as ferramentas | Não confiável: pode ser induzido por texto de terceiros |
-| Servidor MCP (`superlogica-erp`, `google-contatos`, `whatsapp`, `scaza`) | Valida, chama a API em rotas fixas, mascara | Confiável |
+| Servidor MCP (`superlogica-erp`) | Valida, chama a API em rotas fixas, mascara | Confiável |
 | Provedor OAuth (remoto) | Emite o JWT do usuário | Confiável quanto à assinatura |
-| APIs Superlógica, Google e Scaza, ponte do WhatsApp | Fonte dos dados | Autenticação confiável; conteúdo não |
+| APIs Superlógica (Imobiliárias e Financeiro) | Fonte dos dados | Autenticação confiável; conteúdo não |
 | Mantenedor | Revisa e publica código e imagens | Confiável |
 
 | Fluxo | Caminho | Proteção |
 | :---- | :---- | :---- |
-| Leitura | Claude → MCP (stdio ou HTTPS + OAuth) → GET em rota fixa (na Scaza, também os três `POST` de leitura da [ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)) → máscara → Claude | zod, rotas fixas, máscara LGPD, corte da resposta |
+| Leitura | Claude → MCP (stdio ou HTTPS + OAuth) → GET em rota fixa → máscara → Claude | zod, rotas fixas, máscara LGPD, corte da resposta |
 | Escrita | Claude → prévia (só leitura) → usuário aprova → `confirmar` + `idPrevia` → POST/PUT/PATCH fixo → auditoria | HMAC de uso único, anotações MCP, auditoria |
-| WhatsApp | Ponte grava mensagens no volume local → MCP lê o SQLite só para leitura | Banco montado `ro`, sem envio |
 | Credenciais | Variáveis de ambiente ou cofre do SO (`.mcpb`) → processo do conector | Nunca no repositório, logs ou respostas |
-| Publicação | PR → CI → merge → release → imagens e `.mcpb` com SBOM, `SHA256SUMS.txt` e atestado Sigstore | Revisão, Actions fixadas por SHA |
+| Publicação | PR → CI → merge → release → imagens e `.mcpb` com SBOM, `SHA256SUMS.txt` e atestado Sigstore; núcleo no npm com proveniência (trusted publishing) | Revisão, Actions fixadas por SHA |
 
 Detalhes dos componentes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md); interfaces em [docs/INTERFACES.md](docs/INTERFACES.md).
 
@@ -40,15 +39,11 @@ Detalhes dos componentes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md); interfac
 flowchart LR
   C["Cliente/LLM Claude"]
   O["Provedor OAuth/JWKS"]
-  M["Conectores MCP"]
-  E["APIs ERP, Google e Scaza"]
-  W["Ponte WhatsApp"]
-  DB[("SQLite local")]
+  M["Conector MCP"]
+  E["APIs Superlógica"]
   C -->|"1 argumentos Zod; stdio ou HTTPS"| M
   C -. "2 autenticação Bearer/OIDC" .-> O
-  M -->|"GET em rotas fixas (POST de leitura fixo só na Scaza; POST/PUT/PATCH de escrita só com confirmação)"| E
-  W -->|"Grava mensagens"| DB
-  M <-->|"Somente leitura; volume :ro"| DB
+  M -->|"GET em rotas fixas (POST/PUT/PATCH de escrita só com confirmação)"| E
   M -->|"Mascaramento LGPD"| C
 ```
 
@@ -76,14 +71,14 @@ sequenceDiagram
 
 ## Argumentos de segurança
 
-1. **Não há como escrever com a configuração padrão.** O cliente de leitura não tem método diferente de GET (`getJson()` em `packages/core/src/http.ts`). As ferramentas de escrita só são registradas com `SUPERLOGICA_ESCRITA`; sem ela, mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` verifica que toda chamada é GET; `escrita.test.ts` verifica que, sem a variável, todas as ferramentas são somente leitura. No Google, o único POST de leitura é a troca do refresh token numa URL fixa do OAuth; `google.test.ts` e `comparacao.test.ts` verificam que as chamadas de dados são GET. Na Scaza ([ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)), login, débitos e inconsistências só existem por POST: o cliente aceita só essas três rotas fixas, sem redirecionamento, e não tem PUT, PATCH nem DELETE; `arquitetura.test.ts` e `scaza.test.ts` verificam isso, e os logins dos portais (`login1` a `login4`) são mascarados.
+1. **Não há como escrever com a configuração padrão.** O cliente de leitura não tem método diferente de GET (`getJson()` em `packages/core/src/http.ts`). As ferramentas de escrita só são registradas com `SUPERLOGICA_ESCRITA`; sem ela, mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` verifica que toda chamada é GET; `escrita.test.ts` verifica que, sem a variável, todas as ferramentas são somente leitura.
 2. **Não há como escolher a rota.** As rotas do ERP vêm de listas fixas (`READ_ONLY_PATHS` e `FINANCEIRO_PATHS`). Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
 3. **Dados sensíveis são mascarados antes de sair.** `maskSensitive()` age por nome de campo (CPF, CNPJ, RG, agência, conta, PIX, linha digitável, senha, token) e por conteúdo (CPF/CNPJ em texto livre, com dígito verificador para não esconder telefones). Teste: `mask.test.ts`.
 4. **Tokens não vazam.** Mensagens de erro incluem só o status e um trecho do corpo da resposta, nunca os headers enviados. Teste: `client.test.ts` confere que o token não aparece no erro.
-5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. A única gravação em disco possível é o arquivo opcional de auditoria da escrita, com IDs, códigos e hashes, sem texto livre. O único estado em memória são os tokens temporários do Google (access token) e da Scaza (token do login, refeito uma vez em 401/403); a comparação com o ERP lê a agenda a cada chamada e descarta tudo ao responder.
+5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. A única gravação em disco possível é o arquivo opcional de auditoria da escrita, com IDs, códigos e hashes, sem texto livre. O único estado em memória são as prévias de escrita pendentes, que expiram.
 6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `perPage` máximo, formatos de data), e respostas grandes são truncadas (o texto e, nas ferramentas com `outputSchema`, o `structuredContent`, cortado nos mesmos registros).
-7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP, o escopo `contacts.readonly` no Google e um usuário dedicado à integração na Scaza.
-8. **Isolamento entre sistemas.** Cada servidor roda em processo (ou container) próprio e recebe só as credenciais do seu sistema. Um problema num deles não expõe os tokens dos outros.
+7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP, e outro usuário só para a escrita, se ligada.
+8. **Isolamento entre sistemas.** O conector roda em processo (ou container) próprio e recebe só as credenciais do ERP. Os conectores irmãos, em outros repositórios, também; um problema num deles não expõe os tokens dos outros.
 9. **Cadeia de suprimentos.** Poucas dependências de produção (`@modelcontextprotocol/server`, `zod` e `jose`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
 
 ## Fraquezas tratadas (CWE)
@@ -104,10 +99,10 @@ sequenceDiagram
 | :---- | :---- |
 | A01 Controle de acesso / API1, API5 autorização | OAuth com lista de usuários; escrita desligada por padrão e por operação; ids validados |
 | A02 Falhas criptográficas | HTTPS obrigatório para as APIs; JWT assimétrico; HMAC-SHA256 nas prévias; segredos fora do código |
-| A03 Injeção | Rotas fixas, query codificada, zod; SQL parametrizado no WhatsApp |
+| A03 Injeção | Rotas fixas, query codificada, zod |
 | A04 Design inseguro | Leitura e escrita separadas, prévia + confirmação humana, modelo de ameaças acima |
 | A05 Configuração | Padrões seguros (escrita off, máscara on), containers sem root, imagens por digest |
-| A06 Componentes vulneráveis | Dependabot, dependency review, lockfiles com hash, `apt-get`/`apk upgrade` no build |
+| A06 Componentes vulneráveis | Dependabot, dependency review, lockfiles com hash, `apk upgrade` no build |
 | A07 Autenticação / API2 | JWT com emissor, audiência e validade conferidos; limite por minuto (API4) |
 | A08 Integridade | Actions por SHA, SBOM e atestado Sigstore nas releases, DCO |
 | A09 Registro e monitoramento | Auditoria da escrita; logs sem conteúdo nem segredos |
@@ -119,8 +114,9 @@ Os workflows [release.yml](.github/workflows/release.yml) e [docker.yml](.github
 
 | Artefato | Gerador | Proveniência |
 | :---- | :---- | :---- |
-| `.mcpb`, SBOMs, `openvex.json`, `SHA256SUMS.txt` e binários da ponte | `generator_generic_slsa3` | `<tag>.intoto.jsonl` na release |
+| `.mcpb`, SBOMs, `openvex.json`, `SHA256SUMS.txt` | `generator_generic_slsa3` | `<tag>.intoto.jsonl` na release |
 | Imagens Docker | `generator_container_slsa3` | No registro, ligada ao digest |
+| Núcleo no npm (`@danielsdian/mcp-core`) | Trusted publishing do npm (OIDC, Sigstore) | No registro do npm, ligada ao `release.yml` e à tag |
 
 Antes de anexar à release, o job `anexar-*` confere que os arquivos são exatamente os que o gerador assinou (`sha256sum -c` dos sujeitos) e só então emite, também fora do build, o atestado do GitHub (`actions/attest-build-provenance`, pacote em `<tag>.sigstore.json`). O build confere que a tag da release aponta para o commit do evento, que é o que a proveniência descreve. Os geradores são referenciados por tag (`@vX.Y.Z`), não por SHA, porque eles conferem a própria ref para emitir a identidade do builder; é a exceção que o OpenSSF Scorecard (Pinned-Dependencies) aceita. As demais Actions continuam fixadas por SHA completo.
 
@@ -142,14 +138,14 @@ As propriedades do nível 3 (build isolado e proveniência não adulterável pel
 | Princípio | Mecânismo no código | Evidência de teste |
 | :---- | :---- | :---- |
 | Minimização | Projetos e campos principais; lista de contatos limitada; resposta mascarada e cortada | Testes de ferramentas, comparação e limites de resposta |
-| Finalidade limitada | Rotas fixas; operações separadas de leitura e escrita; WhatsApp sem envio | Testes de cliente, arquitetura e ausência de chamadas de envio |
-| Mascaramento antes do modelo | `packages/core/src/mask.ts`; `connectors/whatsapp/mcp/mascara.py` | `packages/core/test/mask.test.ts`; testes Python de máscara |
+| Finalidade limitada | Rotas fixas; operações separadas de leitura e escrita | Testes de cliente e de arquitetura |
+| Mascaramento antes do modelo | `packages/core/src/mask.ts` | `packages/core/test/mask.test.ts` e `test-utils/fixtures-seguranca.json` |
 | Retenção zero | Sem cache/banco/log de respostas; escrita audita só IDs, códigos e hashes | Testes de arquitetura e auditoria |
 | Limitação de acesso | OAuth 2.1/PKCE, lista de usuários, credenciais por ambiente ou cofre | Testes OAuth e configuração |
 
 ## Cadeia de suprimentos
 
-O núcleo Node mantém como dependências de produção somente `@modelcontextprotocol/server`, `zod` e `jose`, declarados em [packages/core/package.json](packages/core/package.json). Lockfiles são versionados e conferidos pelo CI; GitHub Actions são fixadas por SHA; o Dependabot atualiza npm, Actions, Docker, Go e Python. A política [socket.yml](socket.yml) ignora apenas `dist`, `dist-mcpb`, `.venv` e `coverage`, concentrando a análise no código de dependência real.
+O núcleo Node mantém como dependências de produção somente `@modelcontextprotocol/server`, `zod` e `jose`, declarados em [packages/core/package.json](packages/core/package.json). Lockfiles são versionados e conferidos pelo CI; GitHub Actions são fixadas por SHA; o Dependabot atualiza npm, Actions e Docker. O núcleo é publicado no npm como `@danielsdian/mcp-core` pelo job `npm-core` do `release.yml`, com trusted publishing (OIDC, sem token guardado) e proveniência; os conectores irmãos o instalam por versão exata. A política [socket.yml](socket.yml) ignora apenas `dist`, `dist-mcpb`, `.venv` e `coverage`, concentrando a análise no código de dependência real.
 
 A avaliação TDQS ([`tdqs.yml`](.github/workflows/tdqs.yml) e `scripts/exportar-tools.mjs --tdqs`) é a única chamada externa com segredo fora dos conectores. O `mcp-tdqs` é `devDependency` em versão exata (não entra nas imagens nem nas `.mcpb`) e roda como `node node_modules/mcp-tdqs/bin/tdqs.js` por `execFile`, sem shell. O processo filho recebe um ambiente mínimo, e o site (`https://tdqs.dev`) é fixo no código. A chave `TDQS_API_KEY` chega só pelo ambiente do step, e o workflow não roda em `pull_request`. Erros são redigidos antes de ir para logs e relatórios. Só as definições públicas das ferramentas saem do repositório; nenhum dado de cliente.
 
@@ -157,7 +153,7 @@ A avaliação TDQS ([`tdqs.yml`](.github/workflows/tdqs.yml) e `scripts/exportar
 
 - **Nomes, endereços, telefones, e-mails e valores continuam visíveis**, porque são necessários para o trabalho. Quem implanta decide se isso é adequado ao seu caso.
 - **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, descrições de leads). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
-- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Nos conectores Node, o OAuth 2.1 (`MCP_OAUTH_EMISSOR`) exige JWT de chave assimétrica do provedor, com emissor, audiência e validade conferidos, e usuário na lista `MCP_OAUTH_USUARIOS`; `packages/core/test/http-server.test.ts` cobre token ausente, vencido, de outro emissor, para outra URL, adulterado, HS256 e usuário fora da lista. Cada usuário tem um limite de chamadas por minuto (`MCP_LIMITE_POR_MINUTO`). O WhatsApp aceita o mesmo OAuth. Sem OAuth, o segredo no caminho da URL é uma proteção mínima (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
+- **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Nos conectores Node, o OAuth 2.1 (`MCP_OAUTH_EMISSOR`) exige JWT de chave assimétrica do provedor, com emissor, audiência e validade conferidos, e usuário na lista `MCP_OAUTH_USUARIOS`; `packages/core/test/http-server.test.ts` cobre token ausente, vencido, de outro emissor, para outra URL, adulterado, HS256 e usuário fora da lista. Cada usuário tem um limite de chamadas por minuto (`MCP_LIMITE_POR_MINUTO`). Sem OAuth, o segredo no caminho da URL é uma proteção mínima (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 
 ## Escrita no ERP
 
@@ -187,41 +183,6 @@ Com `SUPERLOGICA_ESCRITA` ligada, o servidor do ERP ganha as ferramentas de escr
 - **Atualizações sem leitura prévia.** Em `PUT` de encargos e despesas, a API substitui o registro com o que for enviado; o conector não lê o registro antes, e a descrição pede todos os campos.
 - **Teto por campo, não por operação.** O teto de valor vale para cada campo, não para a soma das parcelas.
 
-## Google Contatos: escrita opcional
-
-Por decisão do mantenedor, o `google-contatos` pode criar e corrigir contatos. O argumento 1 (não há como escrever) deixa de valer para esse conector **só** quando `GOOGLE_CONTATOS_ESCRITA=true` e o refresh token tem o escopo `contacts`. Nos demais casos, as ferramentas de escrita nem são registradas.
-
-| Argumento | Como vale | Teste |
-| :---- | :---- | :---- |
-| Desligada por padrão | Sem a variável, as ferramentas de escrita não existem no servidor | `escrita.test.ts` ("sem GOOGLE_CONTATOS_ESCRITA...") e `config.test.ts` |
-| Só duas rotas fixas, sem exclusão | `people:createContact` (POST) e `people/{id}:updateContact` (PATCH), id validado; só nome, telefones e e-mails, mais observação e marcador apenas acrescentados (o texto e as associações atuais vão inteiros no corpo); o marcador é lido por GET e precisa existir | `escrita.test.ts` |
-| Nada é gravado sem confirmação | A prévia só lê; a gravação exige `confirmar: true` e o `idPrevia`, um HMAC do id, do etag e do corpo com segredo aleatório por processo, validade de 15 minutos e uso único | `escrita.test.ts` ("recusa código errado...", "expira") |
-| O cliente pede aprovação | Ferramentas com `readOnlyHint: false` (atualizar também `destructiveHint: true`) | `escrita.test.ts` |
-| Auditoria sem dados pessoais | Prévia, tentativa, sucesso, falha e recusa no stderr e, opcionalmente, em arquivo só de acréscimo: data, ferramenta, id, nomes dos campos e hash do corpo; sem o registro, nada é enviado | `escrita.test.ts` |
-
-**Risco próprio:** o Claude pode ser induzido, por conteúdo de terceiros, a pedir uma alteração. A prévia, a aprovação do usuário no cliente e o `idPrevia` reduzem esse risco, mas a decisão final é de quem aprova: leia a prévia antes de confirmar.
-
-## WhatsApp
-
-O conector do WhatsApp (`connectors/whatsapp/`) é escrito em Go (ponte) e Python (MCP) e não usa o núcleo Node, então reimplementa as garantias acima. Ele difere dos outros em um ponto essencial: **guarda dados**.
-
-| Argumento | Como vale no WhatsApp | Teste |
-| :---- | :---- | :---- |
-| Não há como escrever no sistema | A ponte não tem chamada de envio, leitura confirmada nem presença; o build da imagem falha se aparecer uma | `TestSemChamadasDeEnvio` (Go) e `grep` no `bridge/Dockerfile` |
-| O MCP não altera dados | SQLite aberto com `mode=ro`, volume montado `:ro`, nenhuma ferramenta de envio (o servidor apenas prepara um link com o texto para envio manual pelo usuário) | `test_banco_aberto_somente_leitura`, `test_sem_ferramenta_de_envio` |
-| Dados sensíveis mascarados | CPF e CNPJ no texto das mensagens, com dígito verificador para não esconder telefones (`mcp/mascara.py`, mesmas regras de `mask.ts`) | `test_mascara.py`, `test_ferramentas_mascaram_documentos` |
-| Entradas limitadas | Limites de linhas por ferramenta, no máximo 50 telefones por busca, datas e telefones validados; SQL sempre parametrizado | `test_data_invalida`, `test_busca_por_telefone_limites`, `test_telefone.py` |
-| Conteúdo de terceiros não é instrução | As instruções do servidor dizem ao Claude para tratar as mensagens como dado | Revisão |
-| Áudios só saem para o serviço escolhido | A ponte baixa as mensagens de voz só com `-audios N` e apaga os arquivos mais velhos que N dias; só com `-transcricao URL` ela os envia ao serviço e grava o texto na tabela `transcricoes`, que segue a retenção das mensagens. O MCP envia um áudio ao `WA_TRANSCRICAO_URL` só quando o Claude pede e ainda não há texto, sem guardá-lo. Toda transcrição passa pela máscara | `audios_test.go`, `transcricao_test.go`, `test_audios.py` |
-
-**Riscos próprios:**
-
-- **Armazenamento local.** A ponte guarda a sessão do aparelho vinculado (que dá acesso à conta) e as mensagens (até 24 meses com o `backup.sh`). O volume deve ter permissão restrita, backup cifrado ou em local confiável, e o MCP o monta só para leitura, com a pasta da sessão escondida.
-- **Termos de Serviço.** O uso de um aparelho conectado não oficial viola os Termos do WhatsApp e pode levar ao banimento do número.
-- **Transcrição.** O áudio vai para o serviço configurado em `-transcricao` (ponte) ou `WA_TRANSCRICAO_URL` (MCP), e o texto feito pela ponte fica guardado como as mensagens. Prefira um serviço na mesma máquina (whisper.cpp); com um serviço de terceiros (OpenAI, Groq), a voz dos clientes sai do seu ambiente, o que precisa de base legal na LGPD.
-- **Modo local.** Em stdio, o MCP roda no computador e lê uma cópia local do banco; proteja essa pasta como o volume da VPS.
-- **Exposição.** Prefira OAuth (`MCP_OAUTH_EMISSOR`, `mcp/oauth.py`, testado em `test_oauth.py`): JWT de chave assimétrica do provedor, emissor, audiência e validade conferidos, e só usuários da lista. Sem ele, o segredo do caminho chega ao contêiner; o log do servidor fica em `WARNING` para não gravá-lo, e o log de acesso do proxy deve ser desligado para essa rota. Restrinja a origem aos IPs da Anthropic. O `GET /healthz` (HEALTHCHECK) fica fora do segredo e do OAuth, mas só responde `ok`, sem ler o banco (`test_saude.py`).
-
 ## Revisões
 
 Registro da revisão humana de segurança: cada linha abaixo é revisada e aprovada pelo mantenedor ([@danielsdian](https://github.com/danielsdian)) no PR que a acrescenta; o PR aprovado é o registro.
@@ -230,10 +191,10 @@ Registro da revisão humana de segurança: cada linha abaixo é revisada e aprov
 | :---- | :---- | :---- |
 | 2026-12-13 | Versão 0.3.0 (três servidores: ERP, CRM, Google Contatos) | Argumentos acima verificados pelos testes automatizados; nenhuma pendência aberta |
 | 2026-12-13 | Versão 0.4.0 (monorepo `mcp-imobiliarias`, uma imagem por conector) | Só mudou a organização do código; os conectores `superlogica-crm` e `google-contatos` foram retirados (o Google tem MCP oficial; o CRM fica para o futuro). O conector do WhatsApp terá revisão própria ao ser importado |
-| 2026-12-13 | Volta do conector `google-contatos` (o MCP oficial só busca) com a comparação ERP x Google e escrita opcional | Mesmos argumentos dos conectores Node na leitura; a escrita é tratada na seção [Google Contatos: escrita opcional](#google-contatos-escrita-opcional) |
-| 2026-12-13 | Importação do conector `whatsapp` (ponte Go + MCP Python) | Seção [WhatsApp](#whatsapp): argumentos cobertos por testes em Go e Python; riscos de armazenamento local e Termos de Serviço documentados |
+| 2026-12-13 | Volta do conector `google-contatos` (o MCP oficial só busca) com a comparação ERP x Google e escrita opcional | Mesmos argumentos dos conectores Node na leitura; a escrita é tratada na seção Google Contatos: escrita opcional (hoje no [caso de segurança do mcp-google-contatos](https://github.com/danielsdian/mcp-google-contatos/blob/main/ASSURANCE_CASE.md)) |
+| 2026-12-13 | Importação do conector `whatsapp` (ponte Go + MCP Python) | Seção WhatsApp (hoje no [caso de segurança do mcp-whatsapp](https://github.com/danielsdian/mcp-whatsapp/blob/main/ASSURANCE_CASE.md)): argumentos cobertos por testes em Go e Python; riscos de armazenamento local e Termos de Serviço documentados |
 | 2026-12-13 | Escrita opcional no ERP (histórico de contrato e chamados de manutenção) | Seção [Escrita no ERP](#escrita-no-erp): desligada por padrão, rotas fixas, prévia assinada, auditoria; riscos próprios documentados |
-| 2026-12-14 | WhatsApp: modo local (stdio) e transcrição de áudios | Seção [WhatsApp](#whatsapp): download de áudios opcional com prazo, transcrição sob demanda sem armazenamento; riscos de transcrição externa e de cópia local documentados |
+| 2026-12-14 | WhatsApp: modo local (stdio) e transcrição de áudios | Seção WhatsApp (hoje no [caso de segurança do mcp-whatsapp](https://github.com/danielsdian/mcp-whatsapp/blob/main/ASSURANCE_CASE.md)): download de áudios opcional com prazo, transcrição sob demanda sem armazenamento; riscos de transcrição externa e de cópia local documentados |
 | 2026-12-14 | Escrita no ERP ampliada a todas as rotas `POST` e `PUT` da especificação (44 operações) | Seção [Escrita no ERP](#escrita-no-erp): cada operação desligada por padrão; financeiras com liberação própria e teto de valor |
 | 2026-12-14 | Servidor HTTP nativo sem estado com OAuth 2.1 e extensões `.mcpb` | [Riscos conhecidos](#riscos-conhecidos): JWT de chave assimétrica com emissor, audiência e lista de usuários; sem emissor, sobe sem autenticação e avisa no log. A `.mcpb` guarda os tokens no cofre do sistema |
 | 2026-12-14 | Alerta CodeQL #19 (emissor OAuth no log), escrita do Google (nome vazio, resposta não JSON, atualização parcial), telefones 0800 e varredura das imagens | Log sem dados de configuração; validações com testes; npm removido da imagem Node, `setuptools` 84 e `apt-get upgrade` no WhatsApp; releases com SBOM, `SHA256SUMS.txt` e atestado Sigstore |
@@ -245,3 +206,4 @@ Registro da revisão humana de segurança: cada linha abaixo é revisada e aprov
 | 2026-12-21 | Avaliação TDQS no `exportar-tools.mjs` (`--tdqs`) e workflow `tdqs.yml` com o secret `TDQS_API_KEY` | Seção [Cadeia de suprimentos](#cadeia-de-suprimentos): CLI fixado e executado sem shell, chave só pelo ambiente, sem `pull_request`, erros redigidos; só definições públicas saem do repositório |
 | 2026-12-22 | `HEALTHCHECK` nas imagens do WhatsApp e do whisper | `GET /healthz` do MCP sem autenticação, só com `ok` e sem ler o banco; a ponte grava em `<data>/saude` só a hora da última conexão e não abre porta; o whisper usa o `/health` do próprio servidor. Testes em `test_saude.py`, `saude_test.go` e no e2e do `whisper.yml` |
 | 2026-12-22 | Repositório renomeado de `mcp-imobiliarias` para `mcp-superlogica-imobiliarias` | O `docker.yml` publica em `ghcr.io/${{ github.repository }}/<conector>`, então `nightly` e as releases novas saem em `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/<conector>`; o caminho antigo fica nas tags até `superlogica-erp` 0.13.0, `google-contatos` 2.3.2, `whatsapp` 0.7.5 e `scaza` 1.0.2 e não recebe mais correções, por isso [DOCKER.md](DOCKER.md) pede a troca do `image:`. Atestados e proveniência guardam o nome da época do build: os antigos se conferem com `danielsdian/mcp-imobiliarias` em `--repo`, `--signer-workflow` e `--source-uri` ([README](README.md#verify-releases)) |
+| 2026-12-22 | Cisão do monorepo ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)): WhatsApp, Google Contatos e Scaza em repositórios próprios; núcleo publicado no npm | Este caso passa a cobrir só o `superlogica-erp` e o núcleo; os argumentos do WhatsApp, do Google Contatos e da Scaza foram para o `ASSURANCE_CASE.md` de cada repositório novo. Releases, proveniências e atestados antigos desses conectores continuam aqui, intactos. O núcleo ganha proveniência do npm (trusted publishing) |

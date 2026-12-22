@@ -1,4 +1,0 @@
-*.db*
-*.env
-session/
-backups/

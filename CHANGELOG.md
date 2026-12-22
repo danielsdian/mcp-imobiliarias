@@ -4,7 +4,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-> **A partir das releases por conector, cada conector tem o próprio changelog, gerado automaticamente:** [`superlogica-erp`](connectors/superlogica-erp/CHANGELOG.md), [`whatsapp`](connectors/whatsapp/CHANGELOG.md), [`google-contatos`](connectors/google-contatos/CHANGELOG.md), [`scaza`](connectors/scaza/CHANGELOG.md) e o núcleo [`core`](packages/core/CHANGELOG.md). Este arquivo guarda o histórico anterior e não recebe mais entradas.
+> **A partir das releases por conector, cada conector tem o próprio changelog, gerado automaticamente:** [`superlogica-erp`](connectors/superlogica-erp/CHANGELOG.md) e o núcleo [`core`](packages/core/CHANGELOG.md) aqui; o [`whatsapp`](https://github.com/danielsdian/mcp-whatsapp/blob/main/CHANGELOG.md), o [`google-contatos`](https://github.com/danielsdian/mcp-google-contatos/blob/main/CHANGELOG.md) e a [`scaza`](https://github.com/danielsdian/mcp-scaza/blob/main/CHANGELOG.md) nos repositórios próprios desde a [ADR 0006](docs/adr/0006-cisao-do-monorepo.md). Este arquivo guarda o histórico anterior e não recebe mais entradas.
 
 ## [0.5.0] - 2026-12-15
 

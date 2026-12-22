@@ -1,10 +1,10 @@
 name: Imagens Docker
 
-# Publica uma imagem por conector no GitHub Container Registry (ghcr.io)
-# (ghcr.io/<dono>/mcp-imobiliarias/<conector>) para que o servidor só precise
+# Publica a imagem do conector no GitHub Container Registry (ghcr.io)
+# (ghcr.io/<dono>/mcp-superlogica-imobiliarias/<conector>) para que o servidor só precise
 # de `docker compose pull`, sem build local.
 #   - push na main          → :nightly e :sha-<commit>
-#   - release (release.yml) → :X.Y.Z, :X.Y, :X e :latest (só as imagens do conector lançado)
+#   - release (release.yml) → :X.Y.Z, :X.Y, :X e :latest
 #   - pull request          → só build de verificação (amd64), sem publicar
 
 on:
@@ -25,7 +25,7 @@ on:
   workflow_call:
     inputs:
       alvo:
-        description: "Conector lançado: superlogica-erp, google-contatos, scaza ou whatsapp"
+        description: "Conector lançado: superlogica-erp"
         type: string
         required: true
       versao:
@@ -67,17 +67,9 @@ jobs:
           ALVO: ${{ inputs.alvo }}
         run: |
           erp='{"connector":"superlogica-erp","context":".","file":"docker/node.Dockerfile"}'
-          google='{"connector":"google-contatos","context":".","file":"docker/node.Dockerfile"}'
-          scaza='{"connector":"scaza","context":".","file":"docker/node.Dockerfile"}'
-          # WhatsApp: duas imagens (ponte Go e MCP Python), cada uma com o próprio Dockerfile.
-          bridge='{"connector":"whatsapp-bridge","context":"connectors/whatsapp/bridge","file":"connectors/whatsapp/bridge/Dockerfile"}'
-          mcp='{"connector":"whatsapp-mcp","context":"connectors/whatsapp/mcp","file":"connectors/whatsapp/mcp/Dockerfile"}'
           case "$ALVO" in
             superlogica-erp) echo "include=[$erp]" >> "$GITHUB_OUTPUT" ;;
-            google-contatos) echo "include=[$google]" >> "$GITHUB_OUTPUT" ;;
-            scaza) echo "include=[$scaza]" >> "$GITHUB_OUTPUT" ;;
-            whatsapp) echo "include=[$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
-            "") echo "include=[$erp,$google,$scaza,$bridge,$mcp]" >> "$GITHUB_OUTPUT" ;;
+            "") echo "include=[$erp]" >> "$GITHUB_OUTPUT" ;;
             *) echo "Alvo desconhecido: $ALVO" >&2; exit 1 ;;
           esac
 
@@ -131,8 +123,8 @@ jobs:
             type=semver,pattern={{major}},value=${{ inputs.versao }},enable=${{ inputs.versao != '' }}
             type=raw,value=latest,enable=${{ inputs.versao != '' }}
           labels: |
-            org.opencontainers.image.title=mcp-imobiliarias/${{ matrix.connector }}
-            org.opencontainers.image.description=Conector MCP ${{ matrix.connector }} (mcp-imobiliarias)
+            org.opencontainers.image.title=mcp-superlogica-imobiliarias/${{ matrix.connector }}
+            org.opencontainers.image.description=Conector MCP ${{ matrix.connector }} (mcp-superlogica-imobiliarias)
 
       - name: Build (e push fora de PR)
         id: build

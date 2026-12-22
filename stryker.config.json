@@ -8,8 +8,7 @@
   "ignorePatterns": [
     "node_modules",
     "dist",
-    "coverage",
-    "connectors/whatsapp/mcp/.venv"
+    "coverage"
   ],
   "mutate": [
     "packages/core/src/mask.ts",

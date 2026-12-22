@@ -3,7 +3,7 @@
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 # Compila os pacotes .mcpb duas vezes do zero (dois clones do mesmo commit, em pastas diferentes,
 # cada um com `npm ci` próprio) e compara os SHA-256. Falha se algum pacote diferir.
-# Uso: scripts/conferir-build-repetivel.sh [conector...]   (padrão: todos; exige uv para o WhatsApp)
+# Uso: scripts/conferir-build-repetivel.sh [conector...]   (padrão: todos)
 set -euo pipefail
 
 raiz=$(git rev-parse --show-toplevel)

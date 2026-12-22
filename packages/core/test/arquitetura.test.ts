@@ -67,12 +67,6 @@ describe("isolamento de imports", () => {
     expect(ruins).toEqual([]);
   });
 
-  it("google-contatos/src não importa superlogica-erp (e vice-versa)", () => {
-    const googleRuim = importsDe("connectors/google-contatos/src/").filter((i) => /superlogica-erp/.test(i.alvo));
-    const erpRuim = importsDe("connectors/superlogica-erp/src/").filter((i) => /google-contatos/.test(i.alvo));
-    expect([...googleRuim, ...erpRuim]).toEqual([]);
-  });
-
   it("nenhum conector importa o código de outro conector por caminho relativo", () => {
     const ruins = importsDe("connectors/").filter((i) => {
       if (!i.alvo.startsWith(".")) return false;
@@ -87,35 +81,9 @@ describe("isolamento de imports", () => {
 describe("escrita HTTP só em escrita/", () => {
   const fontes = arquivos.filter((f) => /^(connectors\/[^/]+|packages\/core)\/src\/.*\.ts$/.test(f) && !eTeste(f));
   const VERBO = /\bmethod\s*:\s*["'`](POST|PUT|PATCH|DELETE)["'`]/i;
-  /** Únicas chamadas fora de escrita/: troca de token OAuth do Google, em URL fixa. */
-  const OAUTH = ["connectors/google-contatos/src/client.ts", "connectors/google-contatos/src/auth.ts"];
-
-  it("nenhum método de escrita fora de escrita/, exceto a troca de token OAuth", () => {
-    const ruins = fontes.filter(
-      (f) => !f.includes("/escrita/") && !OAUTH.includes(f) && f !== SCAZA && VERBO.test(ler(f)),
-    );
+  it("nenhum método de escrita fora de escrita/", () => {
+    const ruins = fontes.filter((f) => !f.includes("/escrita/") && VERBO.test(ler(f)));
     expect(ruins).toEqual([]);
-  });
-
-  /** ADR 0005: a Scaza só oferece login, débitos e inconsistências por POST, em rotas fixas. */
-  const SCAZA = "connectors/scaza/src/client.ts";
-
-  it("a exceção da Scaza só faz POST nas três rotas fixas", () => {
-    const texto = ler(SCAZA);
-    expect(texto).toContain('ROTAS_POST = ["/logar", "/consultar-debitos", "/obter-inconsistencias"] as const');
-    expect(texto.match(/\bmethod\s*:\s*["'`]POST["'`]/g)?.length).toBe(1);
-    expect(texto).not.toMatch(/\bmethod\s*:\s*["'`](PUT|PATCH|DELETE)["'`]/i);
-    expect(texto).toContain("if (!ROTAS_POST.includes(rota))");
-    expect(texto).toContain('redirect: "error"');
-  });
-
-  it("as exceções de OAuth só falam com a URL fixa do Google", () => {
-    for (const f of OAUTH) {
-      const texto = ler(f);
-      expect(texto).toContain("https://oauth2.googleapis.com/token");
-      const urls = [...texto.matchAll(/fetch(?:Impl)?\(\s*([^,)]+)/g)].map((m) => m[1].trim());
-      for (const u of urls) expect(u).toMatch(/TOKEN_URL|"https:\/\/oauth2\.googleapis\.com\/token"/);
-    }
   });
 
   it("o núcleo não exporta outro caminho de requisição além de getJson", () => {
@@ -127,12 +95,7 @@ describe("escrita HTTP só em escrita/", () => {
 });
 
 describe("hardening dos Dockerfiles", () => {
-  const DOCKERFILES = [
-    "docker/node.Dockerfile",
-    "docker/whisper.Dockerfile",
-    "connectors/whatsapp/bridge/Dockerfile",
-    "connectors/whatsapp/mcp/Dockerfile",
-  ];
+  const DOCKERFILES = ["docker/node.Dockerfile"];
   const instrucoes = (f: string) =>
     ler(f)
       .replace(/\\\n/g, " ")
@@ -175,21 +138,6 @@ describe("hardening dos Dockerfiles", () => {
     expect(checks[0]).toMatch(/--interval=\S+/);
     expect(checks[0]).toMatch(/--timeout=\S+/);
     expect(checks[0]).not.toMatch(/\bcurl\b/);
-  });
-
-  it("a imagem final do Python aplica as correções do Debian e limpa o cache do APT", () => {
-    const run = instrucoes("connectors/whatsapp/mcp/Dockerfile").join("\n");
-    expect(run).toContain("apt-get upgrade -y --no-install-recommends");
-    expect(run).toContain("rm -rf /var/lib/apt/lists/*");
-  });
-
-  it("a imagem final do Python não leva pip, setuptools, wheel nem ensurepip, e o build confere", () => {
-    const run = instrucoes("connectors/whatsapp/mcp/Dockerfile").join("\n");
-    expect(run).toContain("pip uninstall -y pip setuptools wheel");
-    expect(run).toMatch(/rm -rf [^\n]*ensurepip/);
-    expect(run).toMatch(/'pip', 'setuptools'[^\n]*find_spec[^\n]*assert not/);
-    const pins = ler("connectors/whatsapp/mcp/requirements.txt");
-    expect(pins).not.toMatch(/^setuptools==/m);
   });
 
   it("a imagem final do Node aplica as correções do Alpine e não leva o npm", () => {
@@ -327,9 +275,9 @@ describe("VEX (OpenVEX)", () => {
     const wf = ler(".github/workflows/release.yml");
     expect(
       wf.match(/provenance-name: \$\{\{ needs\.release-please\.outputs\.\w+_tag \}\}\.intoto\.jsonl/g)?.length,
-    ).toBe(4);
-    expect(wf.match(/dist-mcpb\/\*\.intoto\.jsonl/g)?.length).toBe(4);
-    for (const c of ["erp", "google", "scaza", "whatsapp"]) {
+    ).toBe(1);
+    expect(wf.match(/dist-mcpb\/\*\.intoto\.jsonl/g)?.length).toBe(1);
+    for (const c of ["erp"]) {
       expect(wf).toMatch(
         new RegExp(`publicar-${c}:\\n(?:.*\\n)*?    needs: \\[release-please, imagens-${c}, anexar-${c}\\]`),
       );
@@ -355,31 +303,12 @@ describe("SLSA Build Level 3: quem compila não assina", () => {
   const docker = ler(".github/workflows/docker.yml");
   const gerador = /uses: slsa-framework\/slsa-github-generator\/\.github\/workflows\/(\w+)\.yml@v\d+\.\d+\.\d+ /;
 
-  it.each(["erp", "google", "scaza", "whatsapp"])(
-    "release: mcpb-%s só lê; proveniência e atestado ficam em jobs separados",
-    (c) => {
-      const build = job(release, `mcpb-${c}`);
-      expect(build).toMatch(/permissions:\n {6}contents: read\n {4}outputs:/);
-      expect(build).not.toMatch(/id-token|attestations|attest-build-provenance/);
-      expect(job(release, `proveniencia-${c}`).match(gerador)?.[1]).toBe("generator_generic_slsa3");
-      expect(job(release, `anexar-${c}`)).toMatch(/base64 -d \| sha256sum -c --strict/);
-    },
-  );
-
-  it("release: a ponte Go é compilada no mcpb-whatsapp (o builder_go_slsa3 não lê repositório SHA-256)", () => {
-    expect(release).not.toMatch(/workflows\/builder_go_slsa3\.yml/);
-    const build = job(release, "mcpb-whatsapp");
-    expect(build).toContain('CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w"');
-    const alvos =
-      build
-        .match(/for alvo in ([^;]+);/)?.[1]
-        .trim()
-        .split(" ") ?? [];
-    expect(alvos).toEqual(["darwin/arm64", "darwin/amd64", "windows/amd64", "linux/amd64", "linux/arm64"]);
-    expect(build).toMatch(
-      /actions\/setup-go@[0-9a-f]{40} # v[\d.]+\n {8}with:\n {10}go-version-file: [^\n]+\n {10}cache: false\n/,
-    );
-    expect(build).toContain("sha256sum *.mcpb wa-bridge-*");
+  it.each(["erp"])("release: mcpb-%s só lê; proveniência e atestado ficam em jobs separados", (c) => {
+    const build = job(release, `mcpb-${c}`);
+    expect(build).toMatch(/permissions:\n {6}contents: read\n {4}outputs:/);
+    expect(build).not.toMatch(/id-token|attestations|attest-build-provenance/);
+    expect(job(release, `proveniencia-${c}`).match(gerador)?.[1]).toBe("generator_generic_slsa3");
+    expect(job(release, `anexar-${c}`)).toMatch(/base64 -d \| sha256sum -c --strict/);
   });
 
   it("docker: o job image não assina; a proveniência sai do generator_container_slsa3", () => {
@@ -389,7 +318,7 @@ describe("SLSA Build Level 3: quem compila não assina", () => {
   });
 
   it("release: quem chama o docker.yml concede as permissões de todos os jobs dele", () => {
-    for (const c of ["erp", "google", "scaza", "whatsapp"]) {
+    for (const c of ["erp"]) {
       const chamador = job(release, `imagens-${c}`);
       for (const p of [
         "packages: write",

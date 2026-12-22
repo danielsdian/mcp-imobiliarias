@@ -1,15 +1,13 @@
 {
-  "name": "mcp-imobiliarias",
+  "name": "mcp-superlogica-imobiliarias",
   "version": "0.5.0",
-  "description": "Conectores MCP para imobiliárias: ERP Superlógica, Google Contatos e WhatsApp, com leitura e escrita controlada",
+  "description": "Conector MCP para imobiliárias no ERP Superlógica, com leitura e escrita controlada",
   "type": "module",
   "private": true,
   "license": "AGPL-3.0-only",
   "workspaces": [
     "packages/core",
-    "connectors/superlogica-erp",
-    "connectors/google-contatos",
-    "connectors/scaza"
+    "connectors/superlogica-erp"
   ],
   "engines": {
     "node": ">=22"
@@ -20,17 +18,14 @@
     "typecheck": "tsc -b && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "lint": "biome check .",
-    "format": "biome check --write . && ruff format connectors && gofmt -w connectors/whatsapp/bridge",
+    "format": "biome check --write .",
     "coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=packages/*/src/** --coverage.include=connectors/*/src/** --coverage.reporter=json-summary --coverage.reporter=text-summary",
     "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
     "mcpb": "node scripts/empacotar-mcpb.mjs",
-    "google:auth": "node connectors/google-contatos/dist/auth.js",
     "check": "npm run typecheck && npm run lint && npm test && npm run lint:md && node scripts/gerar-interfaces.mjs --conferir",
     "test:mutation": "stryker run",
     "test:core": "vitest run packages/core",
     "test:erp": "vitest run connectors/superlogica-erp",
-    "test:google": "vitest run connectors/google-contatos",
-    "test:scaza": "vitest run connectors/scaza",
     "interfaces": "node scripts/gerar-interfaces.mjs"
   },
   "devDependencies": {
