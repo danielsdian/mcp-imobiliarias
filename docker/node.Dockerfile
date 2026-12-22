@@ -41,7 +41,7 @@ COPY --from=build /app/packages/core/dist packages/core/dist
 COPY --from=build /app/connectors/${CONNECTOR}/package.json connectors/${CONNECTOR}/
 COPY --from=build /app/connectors/${CONNECTOR}/dist connectors/${CONNECTOR}/dist
 ENV MCP_ENTRY=connectors/${CONNECTOR}/dist/index.js
-LABEL org.opencontainers.image.source="https://github.com/danielsdian/mcp-imobiliarias" \
+LABEL org.opencontainers.image.source="https://github.com/danielsdian/mcp-superlogica-imobiliarias" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 USER node
 EXPOSE 8080
