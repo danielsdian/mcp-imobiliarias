@@ -16,7 +16,7 @@ Este documento explica por que o conector `superlogica-erp` e o núcleo `package
 | Fluxo | Caminho | Proteção |
 | :---- | :---- | :---- |
 | Leitura | Claude → MCP (stdio ou HTTPS + OAuth) → GET em rota fixa → máscara → Claude | zod, rotas fixas, máscara LGPD, corte da resposta |
-| Escrita | Claude → prévia (só leitura) → usuário aprova → `confirmar` + `idPrevia` → POST/PUT/PATCH fixo → auditoria | HMAC de uso único, anotações MCP, auditoria |
+| Escrita | Claude → prévia (só leitura) → usuário aprova → `confirmar` + `idPrevia` → POST/PUT fixo → auditoria | HMAC de uso único, anotações MCP, auditoria |
 | Credenciais | Variáveis de ambiente ou cofre do SO (`.mcpb`) → processo do conector | Nunca no repositório, logs ou respostas |
 | Publicação | PR → CI → merge → release → imagens e `.mcpb` com SBOM, `SHA256SUMS.txt` e atestado Sigstore; núcleo no npm com proveniência (trusted publishing) | Revisão, Actions fixadas por SHA |
 
@@ -43,7 +43,7 @@ flowchart LR
   E["APIs Superlógica"]
   C -->|"1 argumentos Zod; stdio ou HTTPS"| M
   C -. "2 autenticação Bearer/OIDC" .-> O
-  M -->|"GET em rotas fixas (POST/PUT/PATCH de escrita só com confirmação)"| E
+  M -->|"GET em rotas fixas (POST/PUT de escrita só com confirmação)"| E
   M -->|"Mascaramento LGPD"| C
 ```
 
@@ -76,7 +76,7 @@ sequenceDiagram
 3. **Dados sensíveis são mascarados antes de sair.** `maskSensitive()` age por nome de campo (CPF, CNPJ, RG, agência, conta, PIX, linha digitável, senha, token) e por conteúdo (CPF/CNPJ em texto livre, com dígito verificador para não esconder telefones). Teste: `mask.test.ts`.
 4. **Tokens não vazam.** Mensagens de erro incluem só o status e um trecho do corpo da resposta, nunca os headers enviados. Teste: `client.test.ts` confere que o token não aparece no erro.
 5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. A única gravação em disco possível é o arquivo opcional de auditoria da escrita, com IDs, códigos e hashes, sem texto livre. O único estado em memória são as prévias de escrita pendentes, que expiram.
-6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `perPage` máximo, formatos de data), e respostas grandes são truncadas (o texto e, nas ferramentas com `outputSchema`, o `structuredContent`, cortado nos mesmos registros).
+6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `itensPorPagina` máximo, formatos de data), e respostas grandes são truncadas (o texto e, nas ferramentas com `outputSchema`, o `structuredContent`, cortado nos mesmos registros).
 7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP, e outro usuário só para a escrita, se ligada.
 8. **Isolamento entre sistemas.** O conector roda em processo (ou container) próprio e recebe só as credenciais do ERP. Os conectores irmãos, em outros repositórios, também; um problema num deles não expõe os tokens dos outros.
 9. **Cadeia de suprimentos.** Poucas dependências de produção (`@modelcontextprotocol/server`, `zod` e `jose`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
@@ -135,9 +135,9 @@ As propriedades do nível 3 (build isolado e proveniência não adulterável pel
 
 ## Matriz Privacy by Design (LGPD)
 
-| Princípio | Mecânismo no código | Evidência de teste |
+| Princípio | Mecanismo no código | Evidência de teste |
 | :---- | :---- | :---- |
-| Minimização | Projetos e campos principais; lista de contatos limitada; resposta mascarada e cortada | Testes de ferramentas, comparação e limites de resposta |
+| Minimização | Colunas principais e paginação por padrão; resposta mascarada e cortada | Testes de ferramentas e de limites de resposta |
 | Finalidade limitada | Rotas fixas; operações separadas de leitura e escrita | Testes de cliente e de arquitetura |
 | Mascaramento antes do modelo | `packages/core/src/mask.ts` | `packages/core/test/mask.test.ts` e `test-utils/fixtures-seguranca.json` |
 | Retenção zero | Sem cache/banco/log de respostas; escrita audita só IDs, códigos e hashes | Testes de arquitetura e auditoria |
@@ -152,7 +152,7 @@ A avaliação TDQS ([`tdqs.yml`](.github/workflows/tdqs.yml) e `scripts/exportar
 ## Riscos conhecidos
 
 - **Nomes, endereços, telefones, e-mails e valores continuam visíveis**, porque são necessários para o trabalho. Quem implanta decide se isso é adequado ao seu caso.
-- **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, descrições de leads). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
+- **O modelo vê o que as ferramentas devolvem.** Respostas podem conter texto escrito por terceiros (observações, históricos e descrições de chamados). O servidor não executa nada com base nisso, mas o cliente (Claude) deve continuar pedindo confirmação ao usuário para ações em outras ferramentas.
 - **No servidor remoto**, a segurança depende da camada na frente (TLS, autenticação). Nos conectores Node, o OAuth 2.1 (`MCP_OAUTH_EMISSOR`) exige JWT de chave assimétrica do provedor, com emissor, audiência e validade conferidos, e usuário na lista `MCP_OAUTH_USUARIOS`; `packages/core/test/http-server.test.ts` cobre token ausente, vencido, de outro emissor, para outra URL, adulterado, HS256 e usuário fora da lista. Cada usuário tem um limite de chamadas por minuto (`MCP_LIMITE_POR_MINUTO`). Sem OAuth, o segredo no caminho da URL é uma proteção mínima (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md#fase-2-em-andamento-remoto-em-um-servidor)).
 
 ## Escrita no ERP
