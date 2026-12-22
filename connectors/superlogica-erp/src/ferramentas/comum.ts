@@ -37,7 +37,7 @@ export function toSuperlogicaDate(value: unknown): string | undefined {
 
 /** Paginação: padrão das APIs Superlógica, mas não descrita na spec v1.0.0. */
 export const pagination = {
-  pagina: z.number().int().positive().optional().describe("Página (desde 1)."),
+  pagina: z.number().int().min(1).optional().describe("Página (desde 1)."),
   itensPorPagina: z.number().int().min(1).max(500).optional().describe("Itens por página."),
 };
 
@@ -226,7 +226,7 @@ export const completo = {
 
 /** Paginação que a API Financeiro respeita (conferida com a API real). */
 export const paginacaoFinanceiro = {
-  pagina: z.number().int().positive().optional().describe("Página (desde 1)."),
+  pagina: z.number().int().min(1).optional().describe("Página (desde 1)."),
   itensPorPagina: z.number().int().min(1).max(200).optional().describe("Itens por página (padrão: 50)."),
 };
 /** Campos e paginação das listagens do Financeiro. */
