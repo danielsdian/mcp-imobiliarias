@@ -117,13 +117,31 @@ export const PAGINACAO_LOCAL_FIELDS = {
  */
 export const SAIDA_PAGINADA_LOCAL = {
   status: z.union([z.string(), z.number()]).optional(),
-  data: z.object(PAGINACAO_LOCAL_FIELDS).optional(),
+  data: z.looseObject(PAGINACAO_LOCAL_FIELDS).optional(),
   total: z.number().optional(),
   pagina: z.number().optional(),
   itensPorPagina: z.number().optional(),
   totalDePaginas: z.number().optional(),
   itens: z.array(registro).optional(),
 };
+
+/**
+ * Saída das listagens da API Imobiliárias: { status, data } repassado como veio, sem total de registros.
+ * data some quando a página vem vazia (compact() tira listas vazias). O texto diz que campos costumam vir,
+ * sem fixá-los no esquema: a Superlógica não documenta todos e o SDK recusa resposta fora do esquema.
+ */
+export const saidaImobiliaria = (campos: string) => ({ data: z.array(registro).optional().describe(campos) });
+
+/** Lista da API ({ data: [...] }) ou página feita no conector ({ data: { total, ..., itens } }). */
+export const saidaImobiliariaOuPaginada = (campos: string) => ({
+  data: z
+    .union([z.array(registro), z.looseObject(PAGINACAO_LOCAL_FIELDS)])
+    .optional()
+    .describe(campos),
+});
+
+/** Saída das listagens da API Financeiro: a lista direta vira { itens } (núcleo), sem total de registros. */
+export const saidaFinanceiro = (campos: string) => ({ itens: z.array(registro).optional().describe(campos) });
 
 /** Ferramenta da Superlógica: mapeia 1:1 para uma rota GET. */
 export type SuperlogicaToolSpec = {

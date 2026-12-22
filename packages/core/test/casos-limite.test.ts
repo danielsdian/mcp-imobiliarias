@@ -16,7 +16,14 @@ import { AuditoriaEscrita } from "../src/escrita.js";
 import { criarHandlerHttp, escutar, metadadosRecurso } from "../src/http-server.js";
 import { isValidCnpj, MASK, maskSensitive } from "../src/mask.js";
 import type { OAuthConfig } from "../src/oauth.js";
-import { enxugarFerramenta, formatResult, makeHandler } from "../src/server.js";
+import {
+  AVISO_FORA_DO_FORMATO,
+  enxugarEsquema,
+  enxugarFerramenta,
+  formatResult,
+  limitarResultado,
+  makeHandler,
+} from "../src/server.js";
 import { normalizarTelefone } from "../src/telefone.js";
 import type { ToolDefinition } from "../src/tool.js";
 
@@ -92,6 +99,45 @@ describe("formatResult e makeHandler", () => {
     expect((await makeHandler(comSaida([1, 2]), cfg)({})).structuredContent).toEqual({ itens: [1, 2] });
     expect((await makeHandler(comSaida(42), cfg)({})).structuredContent).toEqual({ resultado: 42 });
     expect((await makeHandler(comSaida({ a: 1 }), cfg)({})).structuredContent).toEqual({ a: 1 });
+  });
+
+  it("structuredContent é cortado em registros inteiros, como o texto, e leva o aviso", async () => {
+    const lista = Array.from({ length: 20 }, (_, i) => ({ id: i, nome: "x".repeat(10) }));
+    const r = await makeHandler(comSaida(lista), { ...CONFIG, maxResponseChars: 120 })({});
+    const sc = r.structuredContent as { itens: unknown[]; aviso: string };
+    expect(sc.itens.length).toBeGreaterThan(0);
+    expect(sc.itens.length).toBeLessThan(20);
+    expect(sc.aviso).toBe(
+      `[Resposta truncada em 120 caracteres: ${sc.itens.length} de 20 registros. Refine os filtros ou pagine.]`,
+    );
+    expect((r.content as Array<{ text: string }>)[0].text).toBe(`${JSON.stringify(sc.itens)}\n${sc.aviso}`);
+  });
+
+  it("sem lista para cortar, o texto é cortado e o structuredContent segue inteiro, sem aviso", async () => {
+    const valor = { texto: "z".repeat(200) };
+    const r = await makeHandler(comSaida(valor), { ...CONFIG, maxResponseChars: 50 })({});
+    expect(r.structuredContent).toEqual(valor);
+    expect(limitarResultado(valor, 50)).toEqual({ valor, aviso: expect.stringContaining("truncada em 50") });
+  });
+
+  it("structuredContent fora do outputSchema vira só o aviso; sem um aviso aceito, segue como veio", async () => {
+    const cfg = { ...CONFIG, maxResponseChars: 1000 };
+    expect((await makeHandler(comSaida({ itens: "não é lista" }), cfg)({})).structuredContent).toEqual({
+      aviso: AVISO_FORA_DO_FORMATO,
+    });
+    const exigente: ToolDefinition = { ...comSaida({ a: 1 }), outputShape: { b: z.string() } };
+    expect((await makeHandler(exigente, cfg)({})).structuredContent).toEqual({ a: 1 });
+  });
+
+  it("enxugarEsquema tira additionalProperties vazio e propertyNames string, mas não false", () => {
+    expect(
+      enxugarEsquema({
+        type: "object",
+        propertyNames: { type: "string" },
+        additionalProperties: {},
+        properties: { a: { type: "object", additionalProperties: false } },
+      }),
+    ).toEqual({ type: "object", properties: { a: { type: "object", additionalProperties: false } } });
   });
 
   it("erro que não é Error vira texto; sem máscara, a mensagem passa intacta", async () => {
