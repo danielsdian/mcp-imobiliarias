@@ -42,7 +42,7 @@ Para fechar os critérios acima, a meta é ter pelo menos uma pessoa de fora, at
 - DRE e fluxo de caixa calculados, resumos de imóvel e de pessoa, e API Financeiro.
 - Servidor HTTP nativo sem estado, OAuth 2.1 e limite de chamadas por usuário.
 - Releases automáticas por conector, imagens Docker versionadas e cadeia de suprimentos endurecida.
-- Descrições das ferramentas revisadas pela avaliação TDQS, `outputSchema` nas listagens do ERP e avaliação TDQS no CI (`tdqs.yml`).
+- Descrições das ferramentas revisadas pela avaliação TDQS, `outputSchema` nas listagens do ERP e nas ferramentas do WhatsApp e avaliação TDQS no CI (`tdqs.yml`).
 - `HEALTHCHECK` em todas as imagens (`/healthz` nos conectores Node e no MCP do WhatsApp; marca de conexão na ponte; `/health` no whisper).
 
 ## Possível no futuro
