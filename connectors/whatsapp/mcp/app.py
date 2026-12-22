@@ -14,6 +14,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp_types import CallToolResult, TextContent, ToolAnnotations
 from oauth import parametros_servidor
 from pydantic import BaseModel
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
 
 mcp = MCPServer(
     f"WhatsApp {CONTA} (somente leitura)",
@@ -28,6 +30,16 @@ mcp = MCPServer(
     log_level="WARNING",  # o log de acesso mostraria o segredo que fica na URL
     **parametros_servidor(OAUTH),
 )
+
+
+@mcp.custom_route("/healthz", methods=["GET"], include_in_schema=False)
+async def saude(_: Request) -> PlainTextResponse:
+    """Verificação de saúde (HEALTHCHECK do contêiner), como o /healthz dos conectores Node.
+
+    Fica fora do caminho com segredo e do OAuth, não lê o banco e responde só "ok".
+    """
+    return PlainTextResponse("ok")
+
 
 # Todas as ferramentas só leem: o cliente pode chamá-las sem pedir confirmação.
 SO_LEITURA = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)

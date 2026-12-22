@@ -50,11 +50,21 @@ function recortarInadimplentes(data: unknown, a: Record<string, unknown>): unkno
   );
 }
 
+/**
+ * /notafiscal filtra o status por número (0 emitidas, -1 canceladas), segundo a coleção Postman da
+ * Superlógica. Os nomes viram o número; outro texto vai como veio, para não quebrar chamadas antigas.
+ */
+export function statusDaNota(status: unknown): string | number | undefined {
+  if (status === "emitidas") return 0;
+  if (status === "canceladas") return -1;
+  return status as string | undefined;
+}
+
 const CLIENTES_POR_SITUACAO: SuperlogicaToolSpec = {
   name: "listar_clientes_por_situacao",
   title: "Listar clientes inadimplentes ou em dia numa data",
   description:
-    "Lista os clientes do financeiro inadimplentes ou em dia numa data (padrão: hoje). Inadimplentes trazem as cobranças em aberto em recebimento; em dia trazem só o cadastro. clientes restringe aos id_sacado_sac de listar_clientes_financeiro. Vem só a página pedida (padrão 1, com 50), sem total. Para os atrasos de hoje, use listar_inadimplencia.",
+    "Lista os clientes do financeiro inadimplentes ou em dia numa data (padrão: hoje); para os atrasos de hoje, prefira listar_inadimplencia. Inadimplentes trazem as cobranças em aberto em recebimento; em dia, só o cadastro. clientes restringe aos id_sacado_sac de listar_clientes_financeiro. Vem só a página pedida (padrão 1, com 50), sem total.",
   outputShape: saidaFinanceiro(
     "Clientes: id_sacado_sac, st_nome_sac e contatos; inadimplentes com as cobranças em recebimento.",
   ),
@@ -83,8 +93,8 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_inadimplencia",
     title: "Listar inadimplência",
     description:
-      "Lista os devedores com cobranças vencidas na posição de hoje e os valores em atraso, só com as colunas principais (apenasColunasPrincipais=false traz todas). Vem só a página pedida (padrão 1, com 50), sem total. Para outra data ou clientes em dia, use listar_clientes_por_situacao; para achar um cliente, listar_clientes_financeiro.",
-    outputShape: saidaFinanceiro("Devedores com os valores em atraso."),
+      "Lista os devedores com cobranças vencidas na data de hoje do ERP, cada um com as cobranças em atraso em recebimento, só nas colunas principais (apenasColunasPrincipais=false traz todas). Vem só a página pedida (padrão 1, com 50), sem total. Outra data ou clientes em dia: listar_clientes_por_situacao; achar um cliente: listar_clientes_financeiro.",
+    outputShape: saidaFinanceiro("Devedores, com as cobranças em atraso em recebimento."),
     api: "financeiro",
     path: "/inadimplencia",
     inputShape: {
@@ -101,7 +111,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "consultar_extrato_caixa",
     title: "Consultar extrato do caixa",
     description:
-      "Lista os lançamentos do caixa entre dataInicio e dataFim, de todas as contas ou de uma; tipo separa créditos e débitos. O conector pagina o período, com total e totalDePaginas. Saldo atual: consultar_saldo_caixa; totais por mês: calcular_fluxo_caixa.",
+      "Lista os lançamentos do caixa entre dataInicio e dataFim, de todas as contas ou de uma; tipo separa créditos e débitos. A API devolve o período inteiro e o conector pagina, com total e totalDePaginas: prefira períodos curtos. Saldo atual: consultar_saldo_caixa; totais por mês: calcular_fluxo_caixa; por categoria: calcular_dre.",
     api: "financeiro",
     path: "/caixa",
     outputShape: SAIDA_PAGINADA_LOCAL,
@@ -110,8 +120,14 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
       dataFim: date("Fim."),
       idConta: id("ID da conta (listar_contas_bancarias).").optional(),
       tipo: z.enum(["todos", "creditos", "debitos"]).optional().describe("Padrão: todos."),
-      pagina: z.number().int().positive().optional().describe("Página (desde 1)."),
-      itensPorPagina: z.number().int().min(1).max(300).optional().describe("Itens por página (padrão: 100)."),
+      pagina: z.number().int().min(1).optional().describe("Página (desde 1)."),
+      itensPorPagina: z
+        .number()
+        .int()
+        .min(1)
+        .max(300)
+        .optional()
+        .describe("Itens por página no conector (padrão: 100)."),
     },
     toQuery: (a) => ({
       dtInicio: toSuperlogicaDate(a.dataInicio),
@@ -128,6 +144,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
       "Consulta o saldo atual, lido na hora, do caixa geral (sem idConta) ou de uma conta (idConta, de listar_contas_bancarias). Não mostra movimentos: para eles, use consultar_extrato_caixa; para a evolução num período, calcular_fluxo_caixa.",
     api: "financeiro",
     path: "/caixa/saldo",
+    outputShape: saidaFinanceiro("Saldo: saldo, id_conta_cb e dt_ordenacao (data da posição)."),
     inputShape: {
       idConta: id("ID da conta (padrão: geral).").optional(),
     },
@@ -147,7 +164,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_cobrancas_financeiro",
     title: "Listar cobranças do financeiro",
     description:
-      "Lista as cobranças do módulo financeiro com as colunas principais, inclusive o link da segunda via; completo=true traz os demais campos, nunca os de pagamento. O período vale pelo vencimento ou, com porDataDeCredito=true, pelo crédito. Vem só a página pedida (padrão 1, com 50), sem total. Para boletos de aluguel, use listar_cobrancas.",
+      "Lista cobranças do financeiro com as colunas principais (liquidação, crédito, segunda via); completo=true traz o resto, sem tokens, cartão e Pix. O período é o vencimento, ou o crédito com porDataDeCredito=true; sem ele, a API usa o mês atual. Página pedida (padrão 1, com 50), sem total. Aluguel: listar_cobrancas; avulsas: listar_receitas_avulsas.",
     outputShape: saidaFinanceiro(
       "Cobranças: id_recebimento_recb, id_sacado_sac, dt_vencimento_recb, vl_total_recb, fl_status_recb, link_2via.",
     ),
@@ -178,7 +195,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_contas_a_pagar",
     title: "Listar contas a pagar",
     description:
-      "Lista as contas a pagar da imobiliária com as colunas principais; completo=true acrescenta os demais campos, nunca os de pagamento. Vem só a página pedida (padrão 1, com 50), sem total e sem ordem garantida. Para despesas de contratos ou de imóveis vagos, use listar_despesas_contrato ou listar_despesas_imoveis_vagos.",
+      "Lista as contas a pagar da imobiliária com as colunas principais; completo=true traz o resto, sem tokens, cartão e Pix. A API não diz qual data o período filtra: confira dt_vencimento_mov. Página pedida (padrão 1, com 50), sem total nem ordem. Despesas de contratos: listar_despesas_contrato; de imóveis vagos: listar_despesas_imoveis_vagos.",
     outputShape: saidaFinanceiro(
       "Contas: id_favorecido_fav, fornecedor_formatado, dt_vencimento_mov, vl_valor_mov, fl_status_mov, st_forma_pag.",
     ),
@@ -209,7 +226,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     ),
     api: "financeiro",
     path: "/planocontas",
-    inputShape: { id: id("ID do plano.").optional() },
+    inputShape: { id: id("id_planoconta_plc; sem ele, vêm os planos.").optional() },
     toQuery: (a) => ({ id: a.id as number | undefined }),
   },
   {
@@ -222,7 +239,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     path: "/centrocustos",
     inputShape: {
       id: id("ID de um centro de custo.").optional(),
-      pesquisa: z.string().min(1).max(200).optional().describe("Busca."),
+      pesquisa: z.string().min(1).max(200).optional().describe("Nome do centro de custo."),
     },
     toQuery: (a) => ({ id: a.id as number | undefined, pesquisa: a.pesquisa as string | undefined }),
   },
@@ -230,7 +247,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_fornecedores",
     title: "Listar fornecedores",
     description:
-      "Lista os fornecedores do financeiro com as colunas principais; completo=true traz os demais campos. id_favorecido_fav é o mesmo ID das contas de listar_contas_a_pagar. pesquisa busca por nome ou fantasia, e id filtra um fornecedor. Vem só a página pedida (padrão 1, com 50), sem total. Para o cadastro de pessoas do ERP, use listar_pessoas.",
+      "Lista os fornecedores do financeiro com as colunas principais; completo=true traz o resto. id e pesquisa filtram na API, antes da página; a doc da API usa pesquisa como campo:valor (nome, fantasia, razao, email). id_favorecido_fav é o ID de listar_contas_a_pagar. Página pedida (padrão 1, com 50), sem total. Pessoas do ERP: listar_pessoas.",
     outputShape: saidaFinanceiro(
       "Fornecedores: id_favorecido_fav, st_nome_fav, st_fantasia_fav, st_telefone_fav, st_email_fav, id_forma_pag.",
     ),
@@ -238,7 +255,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     path: "/fornecedores",
     inputShape: {
       id: id("ID do fornecedor (id_favorecido_fav).").optional(),
-      pesquisa: z.string().min(1).max(200).optional().describe("Nome ou fantasia."),
+      pesquisa: z.string().min(1).max(200).optional().describe("Busca, ex.: nome:Silva."),
       ...listagemFinanceiro,
     },
     toQuery: idPesquisaQuery,
@@ -248,7 +265,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_clientes_financeiro",
     title: "Listar clientes do financeiro",
     description:
-      "Lista os clientes do financeiro (sacados) com as colunas principais; completo=true traz os demais campos. pesquisa busca por nome, e-mail ou telefone, e id filtra um cliente. Vem só a página pedida (padrão 1, com 50), sem total. Para a situação de pagamento, use listar_clientes_por_situacao ou listar_inadimplencia.",
+      "Lista os clientes do financeiro (sacados) com as colunas principais; completo=true traz o resto. id_sacado_sac é o ID dos filtros clientes do financeiro. A API documenta pesquisa como busca por CPF/CNPJ; pelo nome, listar_pessoas traz o id_sacado_sac. Página pedida (padrão 1, com 50), sem total. Situação de pagamento: listar_clientes_por_situacao.",
     outputShape: saidaFinanceiro(
       "Clientes: id_sacado_sac, st_nome_sac, st_telefone_sac, st_email_sac, st_diavencimento_sac, st_nomestatus_sac.",
     ),
@@ -256,7 +273,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     path: "/clientes",
     inputShape: {
       id: id("ID do cliente (id_sacado_sac).").optional(),
-      pesquisa: z.string().min(1).max(200).optional().describe("Nome, e-mail ou telefone."),
+      pesquisa: z.string().min(1).max(200).optional().describe("CPF/CNPJ só com números."),
       ...listagemFinanceiro,
     },
     toQuery: idPesquisaQuery,
@@ -267,7 +284,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_receitas_avulsas",
     title: "Listar receitas avulsas (composições)",
     description:
-      "Lista as receitas avulsas (composições) de clientes do financeiro, como taxas e serviços, com produto, valor, mês, vencimento e status. apenasForaDeCobranca=true deixa só as que ainda não entraram em cobrança. Cobranças já geradas: listar_cobrancas_financeiro; boletos de aluguel: listar_cobrancas.",
+      "Lista as receitas avulsas (composições) dos clientes do financeiro, como taxas e serviços: produto, valor, mês, vencimento e status. apenasForaDeCobranca=true deixa só as que não entraram em cobrança. Página pedida (padrão 1, com 50), sem total. Cobranças: listar_cobrancas_financeiro; aluguel: listar_cobrancas; cadastro: listar_clientes_financeiro.",
     outputShape: saidaFinanceiro(
       "Composições: id_composicao_comp, id_sacado_sac, st_descricao_prd, st_valor_comp, st_mesano_comp, fl_status_comp.",
     ),
@@ -290,7 +307,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_notas_fiscais",
     title: "Listar notas fiscais",
     description:
-      "Lista as NFS-e emitidas no período, de todos ou dos clientes pedidos, com as colunas principais; completo=true traz os demais campos da nota, sempre sem o XML. Vem só a página pedida (padrão 1, com 50), sem total. Para a cobrança de uma nota, use listar_cobrancas_financeiro.",
+      "Lista as NFS-e pela data de emissão, de todos ou dos clientes pedidos, com as colunas principais; completo=true traz o resto, sempre sem o XML. Só consulta: não emite nota. Vem só a página pedida (padrão 1, com 50), sem total. Cobrança da nota: listar_cobrancas_financeiro; cadastro do cliente: listar_clientes_financeiro.",
     outputShape: saidaFinanceiro(
       "Notas: id_nota_not, st_numero_not, dt_emissao_not, vl_valor_not, fl_status_not, st_urlnfse_not, id_recebimento_recb.",
     ),
@@ -299,14 +316,14 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     inputShape: {
       dataInicio: date("Emissão de.").optional(),
       dataFim: date("Emissão até.").optional(),
-      status: statusTexto("Status das notas."),
+      status: statusTexto("emitidas ou canceladas."),
       clientes: clientesSacados,
       ...listagemFinanceiro,
     },
     toQuery: (a) => ({
       dtInicio: toSuperlogicaDate(a.dataInicio),
       dtFim: toSuperlogicaDate(a.dataFim),
-      status: a.status as string | undefined,
+      status: statusDaNota(a.status),
       CLIENTES: (a.clientes as number[] | undefined)?.join(","),
       ...paginaQuery(a),
     }),

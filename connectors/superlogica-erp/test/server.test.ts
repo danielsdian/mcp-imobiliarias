@@ -542,6 +542,30 @@ describe("financeiro ampliado", () => {
     expect(completo).not.toContain("enorme");
   });
 
+  it("listar_notas_fiscais troca emitidas e canceladas pelo número que a API espera", async () => {
+    const fetch = mockFetch([]);
+    const client = await connect(fetch);
+    for (const [status, enviado] of [
+      ["emitidas", "0"],
+      ["canceladas", "-1"],
+      ["pendentes", "pendentes"],
+    ]) {
+      await client.callTool({ name: "listar_notas_fiscais", arguments: { status } });
+      expect(new URL(fetch.mock.calls.at(-1)![0]).searchParams.get("status")).toBe(enviado);
+    }
+    const sem = await client.callTool({ name: "listar_notas_fiscais", arguments: {} });
+    expect(sem.isError).toBeFalsy();
+    expect(new URL(fetch.mock.calls.at(-1)![0]).searchParams.has("status")).toBe(false);
+  });
+
+  it("consultar_saldo_caixa devolve a linha de saldo em itens", async () => {
+    const fetch = mockFetch([{ id_conta_cb: "0", saldo: "1531.8", dt_ordenacao: "07/01/2019" }]);
+    const client = await connect(fetch);
+    const r = await client.callTool({ name: "consultar_saldo_caixa", arguments: { idConta: 2 } });
+    expect(new URL(fetch.mock.calls[0][0]).searchParams.get("idConta")).toBe("2");
+    expect(r.structuredContent).toEqual({ itens: [{ id_conta_cb: "0", saldo: "1531.8", dt_ordenacao: "07/01/2019" }] });
+  });
+
   it("listar_formas_pagamento consulta a tabela auxiliar", async () => {
     const fetch = mockFetch([{ id_forma_pag: 1, st_forma_pag: "Boleto" }]);
     const client = await connect(fetch);
@@ -675,14 +699,10 @@ describe("listar_manutencoes", () => {
 });
 
 describe("saída estruturada das ferramentas com paginação local", () => {
-  it("anuncia outputSchema tolerante em todas as listagens, menos consultar_saldo_caixa", async () => {
+  it("anuncia outputSchema tolerante em todas as listagens", async () => {
     const { tools } = await (await connect(mockFetch([]))).listTools();
     const comSaida = tools.filter((t) => t.outputSchema && TOOLS.some((s) => s.name === t.name)).map((t) => t.name);
-    expect(comSaida.sort()).toEqual(
-      TOOLS.map((t) => t.name)
-        .filter((n) => n !== "consultar_saldo_caixa")
-        .sort(),
-    );
+    expect(comSaida.sort()).toEqual(TOOLS.map((t) => t.name).sort());
     // O cliente MCP valida o structuredContent: additionalProperties false recusaria qualquer chave a mais.
     for (const t of tools) expect(JSON.stringify(t.outputSchema ?? {}), t.name).not.toContain("additionalProperties");
   });
