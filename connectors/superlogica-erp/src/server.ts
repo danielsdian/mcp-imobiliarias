@@ -13,6 +13,7 @@ import { Previas } from "./escrita/previa.js";
 import { relatorioTools } from "./relatorios.js";
 import { resumoTools } from "./resumos.js";
 import { superlogicaTools } from "./tools.js";
+import { VERSAO } from "./versao.js";
 
 export const ERP_SERVER_NAME = "superlogica-erp";
 
@@ -55,6 +56,7 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike, option
   return createMcpServer(
     {
       name: ERP_SERVER_NAME,
+      version: VERSAO,
       instructions: escrita.length > 0 ? INSTRUCOES_LEITURA + INSTRUCOES_ESCRITA : INSTRUCOES_LEITURA,
       tools: [
         ...superlogicaTools(leitura),

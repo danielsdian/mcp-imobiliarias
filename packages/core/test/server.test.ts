@@ -110,6 +110,20 @@ describe("createMcpServer", () => {
     });
   });
 
+  it("anuncia no handshake a versão do conector e, sem ela, a do núcleo", async () => {
+    const versaoAnunciada = async (spec: { version?: string }) => {
+      const server = createMcpServer({ name: "teste", instructions: "x", tools: [eco], ...spec }, CONFIG);
+      const client = new Client({ name: "cliente", version: "0" });
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      await Promise.all([server.connect(a), client.connect(b)]);
+      const versao = client.getServerVersion()?.version;
+      await client.close();
+      return versao;
+    };
+    expect(await versaoAnunciada({ version: "1.2.3" })).toBe("1.2.3");
+    expect(await versaoAnunciada({})).toBe(VERSION);
+  });
+
   it("VERSION é a do package.json do núcleo", () => {
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
     expect(VERSION).toBe(pkg.version);

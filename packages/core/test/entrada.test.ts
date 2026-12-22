@@ -75,6 +75,17 @@ describe("iniciar", () => {
     expect(exit).toHaveBeenCalledWith(0);
   });
 
+  it("repassa a versão do conector ao stdio e ao log do http", async () => {
+    const comVersao = () => ({ ...preparar(), versao: "1.2.3" });
+    iniciar("conector-teste", comVersao, {});
+    expect(runStdio.mock.calls[0][1]()).toMatchObject({ versao: "1.2.3" });
+
+    escutar.mockResolvedValue(servidorFalso());
+    iniciar("conector-teste", comVersao, { MCP_TRANSPORTE: "http" });
+    await esperar();
+    expect(err).toHaveBeenCalledWith(expect.stringMatching(/^conector-teste v1\.2\.3 pronto \(http/));
+  });
+
   it("http com OAuth anuncia que o OAuth está ligado", async () => {
     escutar.mockResolvedValue(servidorFalso(8080));
     iniciar("conector-teste", preparar, {
