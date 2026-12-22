@@ -93,7 +93,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_inadimplencia",
     title: "Listar inadimplência",
     description:
-      "Lista os devedores na data de hoje do ERP, cada um com as cobranças em atraso em recebimento, só nas colunas principais (apenasColunasPrincipais=false traz todas). Não aceita data nem filtro de cliente e não informa total. Outra data, clientes em dia ou só alguns clientes: listar_clientes_por_situacao; achar um cliente: listar_clientes_financeiro.",
+      "Lista os devedores na data de hoje do ERP, cada um com as cobranças em atraso em recebimento, só nas colunas principais; apenasColunasPrincipais=false traz todas. Não aceita data nem filtro de cliente e não informa total: avance pagina até vir vazia. Para outra data, clientes em dia ou só alguns clientes, use listar_clientes_por_situacao; para achar um cliente, listar_clientes_financeiro.",
     outputShape: saidaFinanceiro("Devedores, com as cobranças em atraso em recebimento."),
     api: "financeiro",
     path: "/inadimplencia",
@@ -164,7 +164,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_cobrancas_financeiro",
     title: "Listar cobranças do financeiro",
     description:
-      "Lista as cobranças do financeiro com as colunas principais (liquidação, crédito, segunda via); completo=true traz o resto, sem tokens, cartão e Pix. dataInicio e dataFim (DD/MM/AAAA ou AAAA-MM-DD) filtram o vencimento, ou o crédito com porDataDeCredito=true; sem datas, a API usa o mês atual. status, clientes (id_sacado_sac) e idConta vão juntos à API. Sem total. Aluguel: listar_cobrancas; avulsas: listar_receitas_avulsas.",
+      "Lista as cobranças do financeiro com liquidação, crédito e link de segunda via; completo=true traz o resto, nunca tokens, cartão ou Pix. dataInicio e dataFim (DD/MM/AAAA ou AAAA-MM-DD) filtram o vencimento, ou o crédito com porDataDeCredito=true; sem datas, vale o mês atual. status, clientes (id_sacado_sac) e idConta vão juntos à API, e não há total. Para boletos de aluguel, use listar_cobrancas; para receitas avulsas, listar_receitas_avulsas.",
     outputShape: saidaFinanceiro(
       "Cobranças: id_recebimento_recb, id_sacado_sac, dt_vencimento_recb, vl_total_recb, fl_status_recb, link_2via.",
     ),
@@ -195,7 +195,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_contas_a_pagar",
     title: "Listar contas a pagar",
     description:
-      "Lista as contas a pagar da própria imobiliária a fornecedores, com as colunas principais; completo=true traz o resto, sem tokens, cartão e Pix. status vira o flstatus que a rota de fato lê (todas é o padrão); a API não diz qual data dataInicio e dataFim filtram: confira dt_vencimento_mov. Sem total nem ordem. Despesas lançadas em contratos: listar_despesas_contrato; em imóveis vagos: listar_despesas_imoveis_vagos.",
+      "Lista as contas a pagar da própria imobiliária a fornecedores, com as colunas principais; completo=true traz as demais, nunca tokens, cartão ou Pix. status vira o flstatus que a rota de fato lê (todas é o padrão). A API não diz qual data dataInicio e dataFim filtram: confira dt_vencimento_mov. Não há total nem ordem. Para despesas lançadas em contratos, use listar_despesas_contrato; em imóveis vagos, listar_despesas_imoveis_vagos.",
     outputShape: saidaFinanceiro(
       "Contas: id_favorecido_fav, fornecedor_formatado, dt_vencimento_mov, vl_valor_mov, fl_status_mov, st_forma_pag.",
     ),
@@ -247,7 +247,7 @@ export const FERRAMENTAS_FINANCEIRO: SuperlogicaToolSpec[] = [
     name: "listar_fornecedores",
     title: "Listar fornecedores",
     description:
-      "Lista os fornecedores do financeiro com as colunas principais; completo=true traz o resto. id e pesquisa filtram na API, antes da página; a doc da API usa pesquisa como campo:valor (nome, fantasia, razao, email). id_favorecido_fav é o favorecido de listar_contas_a_pagar. Sem total nem ordem garantida. Inquilinos e proprietários: listar_pessoas.",
+      "Lista os fornecedores do financeiro com as colunas principais; completo=true traz todas. id e pesquisa filtram na API antes da paginação; pesquisa usa campo:valor, com nome, fantasia, razao ou email (ex.: nome:Silva). O id_favorecido_fav é o mesmo de listar_contas_a_pagar. Não há total nem ordem garantida. Para inquilinos e proprietários, use listar_pessoas; para o que a imobiliária deve a eles, listar_contas_a_pagar.",
     outputShape: saidaFinanceiro(
       "Fornecedores: id_favorecido_fav, st_nome_fav, st_fantasia_fav, st_telefone_fav, st_email_fav, id_forma_pag.",
     ),
