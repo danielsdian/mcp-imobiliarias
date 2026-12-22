@@ -1,8 +1,8 @@
 # 🏢 MCP Imobiliárias
 
-[![CI](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-imobiliarias) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18159/badge)](https://www.bestpractices.dev/projects/18159) [![CodeQL](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/codeql.yml/badge.svg)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/codeql.yml) [![SonarQube Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=danielsdian_mcp-imobiliarias&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias) [![Release](https://img.shields.io/github/v/release/danielsdian/mcp-imobiliarias?label=release&color=blue)](https://github.com/danielsdian/mcp-imobiliarias/releases) [![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-superlogica-imobiliarias/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-superlogica-imobiliarias) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18159/badge)](https://www.bestpractices.dev/projects/18159) [![CodeQL](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/codeql.yml/badge.svg)](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/codeql.yml) [![SonarQube Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=danielsdian_mcp-imobiliarias&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias) [![Release](https://img.shields.io/github/v/release/danielsdian/mcp-superlogica-imobiliarias?label=release&color=blue)](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) [![Licença AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
 
-Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso de **leitura e, com salvaguardas, de escrita** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro), agenda do Google Contatos e WhatsApp.
+Conectores [MCP (Model Context Protocol)](https://modelcontextprotocol.io) que dão ao **Claude** acesso de **leitura e, com salvaguardas, de escrita** aos sistemas do dia a dia de uma imobiliária: ERP de locação (com o financeiro), agenda do Google Contatos, WhatsApp e as contas dos imóveis monitoradas pela Scaza (somente leitura).
 
 Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o reajuste em janeiro?"*, *"quais imóveis estão vagos e quanto gastamos com eles?"* ou *"qual o telefone do inquilino desse contrato?"*, sem exportar planilhas.
 
@@ -10,21 +10,21 @@ Com eles, dá para perguntar ao Claude coisas como *"quais contratos vencem o re
 
 - **Privacidade LGPD antes do modelo:** CPF/CNPJ, RG, dados bancários, chaves PIX, linhas digitáveis e tokens são mascarados em memória (`packages/core/src/mask.ts`) antes de qualquer resposta chegar ao Claude.
 - **Escrita bloqueada por padrão com supervisão humana:** nenhuma operação de alteração é exposta sem habilitação explícita; quando ativa, exige prévia (`idPrevia`), confirmação do usuário e registro de auditoria.
-- **Cadeia de suprimentos verificável ([SLSA Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3)):** releases e imagens Docker assinadas com proveniência Sigstore, SBOM CycloneDX, builds reproduzíveis SHA-256, OpenVEX, análise contínua via CodeQL, [SonarCloud](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias), [Socket Security](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/socket.yml), fuzzing (ClusterFuzzLite) e testes de mutação (StrykerJS).
+- **Cadeia de suprimentos verificável ([SLSA Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3)):** releases e imagens Docker assinadas com proveniência Sigstore, SBOM CycloneDX, builds reproduzíveis SHA-256, OpenVEX, análise contínua via CodeQL, [SonarCloud](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias), [Socket Security](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/socket.yml), fuzzing (ClusterFuzzLite) e testes de mutação (StrykerJS).
 - **Superfície mínima de ataque:** o núcleo `@mcp-imobiliarias/core` mantém apenas 3 dependências de produção (`@modelcontextprotocol/server`, `zod` e `jose`).
 
 ## 🌎 Overview (English)
 
-**mcp-imobiliarias** is a security-first set of [Model Context Protocol](https://modelcontextprotocol.io) servers that give Claude read access (and opt-in, human-approved write access) to the systems a Brazilian real-estate agency uses: the Superlógica ERP, Google Contacts and WhatsApp. Tracked via [OpenSSF Best Practices](https://www.bestpractices.dev/projects/18159), [SLSA Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) provenance, [SonarCloud](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias), and audited tool definitions ([TDQS 4.1–4.4/5 across 92 tools](docs/INTERFACES.md)), every response is masked for LGPD (CPF/CNPJ, bank data, secrets) before reaching the model, and writes remain off by default with mandatory preview, explicit user confirmation and audit logging.
+**mcp-imobiliarias** is a security-first set of [Model Context Protocol](https://modelcontextprotocol.io) servers that give Claude read access (and opt-in, human-approved write access) to the systems a Brazilian real-estate agency uses: the Superlógica ERP, Google Contacts, WhatsApp and Scaza (utility-bill monitoring, read-only). Tracked via [OpenSSF Best Practices](https://www.bestpractices.dev/projects/18159), [SLSA Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) provenance, [SonarCloud](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias), and audited tool definitions ([TDQS 4.1–4.4/5 across 92 tools](docs/INTERFACES.md)), every response is masked for LGPD (CPF/CNPJ, bank data, secrets) before reaching the model, and writes remain off by default with mandatory preview, explicit user confirmation and audit logging.
 
-**Quick start:** download a `.mcpb` from [Releases](https://github.com/danielsdian/mcp-imobiliarias/releases) and open it in Claude Desktop, or build from source (Node.js 22+):
+**Quick start:** download a `.mcpb` from [Releases](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) and open it in Claude Desktop, or build from source (Node.js 22+):
 
 ```bash
-git clone [https://github.com/danielsdian/mcp-imobiliarias.git](https://github.com/danielsdian/mcp-imobiliarias.git) && cd mcp-imobiliarias
+git clone https://github.com/danielsdian/mcp-superlogica-imobiliarias.git && cd mcp-superlogica-imobiliarias
 npm ci && npm run build && npm test
 ```
 
-**Get help and contribute:** report bugs or ideas in [Issues](https://github.com/danielsdian/mcp-imobiliarias/issues), send changes via pull request ([CONTRIBUTING.md](CONTRIBUTING.md)), and report vulnerabilities privately ([SECURITY.md](SECURITY.md)). Issues and pull requests are welcome in **Portuguese or English**. Full interface reference (MCP tools, HTTP routes, environment variables): [docs/INTERFACES.md](docs/INTERFACES.md).
+**Get help and contribute:** report bugs or ideas in [Issues](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues), send changes via pull request ([CONTRIBUTING.md](CONTRIBUTING.md)), and report vulnerabilities privately ([SECURITY.md](SECURITY.md)). Issues and pull requests are welcome in **Portuguese or English**. Full interface reference (MCP tools, HTTP routes, environment variables): [docs/INTERFACES.md](docs/INTERFACES.md).
 
 **Links rápidos:** [Início rápido](#-início-rápido) · [Conectores](#-conectores) · [Google Contatos](#-por-que-um-conector-próprio-para-o-google-contatos) · [Instalação](#-instalação) · [Claude Desktop](#-configuração-no-claude-desktop) · [Servidor remoto](#-servidor-remoto-docker) · [Segurança](#-segurança-e-lgpd) · [Caso de segurança](ASSURANCE_CASE.md) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
 
@@ -32,10 +32,10 @@ npm ci && npm run build && npm test
 
 ## 🚀 Início rápido
 
-1. **Obter:** baixe o `.mcpb` do conector nas [releases](https://github.com/danielsdian/mcp-imobiliarias/releases) e abra no Claude Desktop ([detalhes](#extensão-mcpb-recomendado)), ou clone e compile ([Instalação](#-instalação)).
+1. **Obter:** baixe o `.mcpb` do conector nas [releases](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) e abra no Claude Desktop ([detalhes](#extensão-mcpb-recomendado)), ou clone e compile ([Instalação](#-instalação)).
 2. **Configurar:** preencha as credenciais pedidas (cada README de conector explica como obtê-las). A escrita fica desligada.
 3. **Usar:** pergunte ao Claude, por exemplo, *"quais contratos vencem o reajuste em janeiro?"*.
-4. **Reportar bugs e sugerir melhorias:** [issues](https://github.com/danielsdian/mcp-imobiliarias/issues/new/choose); **contribuir:** [CONTRIBUTING.md](CONTRIBUTING.md); **vulnerabilidades:** em particular, pela [política de segurança](SECURITY.md).
+4. **Reportar bugs e sugerir melhorias:** [issues](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/new/choose); **contribuir:** [CONTRIBUTING.md](CONTRIBUTING.md); **vulnerabilidades:** em particular, pela [política de segurança](SECURITY.md).
 
 Referência completa das interfaces externas (ferramentas MCP com parâmetros e modo leitura/escrita, saída mascarada, rotas HTTP e variáveis de ambiente): [docs/INTERFACES.md](docs/INTERFACES.md).
 
@@ -69,8 +69,8 @@ O Google tem um [servidor MCP oficial da People API](https://developers.google.c
 Requisitos: **Node.js 22 ou superior** ([nodejs.org](https://nodejs.org)) e o **Claude Desktop** ([claude.ai/download](https://claude.ai/download)).
 
 ```bash
-git clone [https://github.com/danielsdian/mcp-imobiliarias.git](https://github.com/danielsdian/mcp-imobiliarias.git)
-cd mcp-imobiliarias
+git clone https://github.com/danielsdian/mcp-superlogica-imobiliarias.git
+cd mcp-superlogica-imobiliarias
 npm ci
 npm run build   # compila o núcleo e todos os conectores
 npm test        # opcional: testes com dados simulados, sem acessar nenhuma API
@@ -84,7 +84,7 @@ Como obter as credenciais de cada sistema está no README de cada conector.
 
 ### Extensão `.mcpb` (recomendado)
 
-Sem Node.js nem clone do repositório: baixe o `.mcpb` do conector na [página de releases](https://github.com/danielsdian/mcp-imobiliarias/releases) (ex.: `superlogica-erp-<versão>.mcpb`) e dê dois cliques nele, ou arraste para a janela do Claude Desktop. O Desktop pede as credenciais num formulário e guarda os tokens no cofre do sistema operacional (Keychain no macOS, Credential Manager no Windows). Escrita continua desligada até você preencher o campo **Escrita**. Para gerar o pacote do código atual: `npm run mcpb` (sai em `dist-mcpb/`).
+Sem Node.js nem clone do repositório: baixe o `.mcpb` do conector na [página de releases](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) (ex.: `superlogica-erp-<versão>.mcpb`) e dê dois cliques nele, ou arraste para a janela do Claude Desktop. O Desktop pede as credenciais num formulário e guarda os tokens no cofre do sistema operacional (Keychain no macOS, Credential Manager no Windows). Escrita continua desligada até você preencher o campo **Escrita**. Para gerar o pacote do código atual: `npm run mcpb` (sai em `dist-mcpb/`).
 
 > Antes de instalar, você pode conferir o hash e a proveniência do arquivo baixado em [Verify releases](#verify-releases).
 
@@ -102,7 +102,7 @@ Extensões disponíveis: `superlogica-erp`, `google-contatos`, `scaza` e `whatsa
      "mcpServers": {
        "superlogica-erp": {
          "command": "node",
-         "args": ["C:\\Users\\voce\\mcp-imobiliarias\\connectors\\superlogica-erp\\dist\\index.js"],
+         "args": ["C:\\Users\\voce\\mcp-superlogica-imobiliarias\\connectors\\superlogica-erp\\dist\\index.js"],
          "env": {
            "SUPERLOGICA_APP_TOKEN": "...",
            "SUPERLOGICA_ACCESS_TOKEN": "..."
@@ -121,18 +121,20 @@ Extensões disponíveis: `superlogica-erp`, `google-contatos`, `scaza` e `whatsa
 
 ## 🌐 Servidor remoto (Docker)
 
-**Tags das imagens:** `nightly` é gerada a cada merge na `main` (para testar o que ainda não saiu); `latest` e `X.Y.Z` só mudam quando sai uma release. Para produção, prefira uma versão fixa. Veja [DOCKER.md](DOCKER.md#acesso-às-imagens) e o workflow [Imagens Docker](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/docker.yml).
+**Tags das imagens:** `nightly` é gerada a cada merge na `main` (para testar o que ainda não saiu); `latest` e `X.Y.Z` só mudam quando sai uma release. Para produção, prefira uma versão fixa. Veja [DOCKER.md](DOCKER.md#acesso-às-imagens) e o workflow [Imagens Docker](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/docker.yml).
 
-Para usar os conectores no claude.ai e no celular, sem instalar nada em cada computador, rode-os em um servidor com Docker, atrás de um proxy com HTTPS. Cada conector tem uma imagem pronta (`ghcr.io/danielsdian/mcp-imobiliarias/<conector>`, amd64 e arm64), publicada a cada merge na `main`, então o servidor só precisa de `docker compose pull`, sem build. Os conectores Node falam Streamable HTTP nativo, sem estado, com login por [OAuth 2.1](DOCKER.md#oauth-21-recomendado) e lista de usuários permitidos. Passo a passo e exemplo de `compose.yaml` em [DOCKER.md](DOCKER.md).
+Para usar os conectores no claude.ai e no celular, sem instalar nada em cada computador, rode-os em um servidor com Docker, atrás de um proxy com HTTPS. Cada conector tem uma imagem pronta (`ghcr.io/danielsdian/mcp-superlogica-imobiliarias/<conector>`, amd64 e arm64), publicada a cada merge na `main`, então o servidor só precisa de `docker compose pull`, sem build. Os conectores Node falam Streamable HTTP nativo, sem estado, com login por [OAuth 2.1](DOCKER.md#oauth-21-recomendado) e lista de usuários permitidos. Passo a passo e exemplo de `compose.yaml` em [DOCKER.md](DOCKER.md).
 
 ### Verify releases
 
 Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`*-sbom.cdx.json`; no WhatsApp, `whatsapp-sbom.cdx.json` do Python e `whatsapp-bridge-sbom.cdx.json` da ponte Go, gerado com `cyclonedx-gomod`), proveniência [SLSA Build Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) e atestado Sigstore do GitHub; as imagens Docker têm SBOM e proveniência do BuildKit.
 
+> **Nome antigo do repositório:** até dezembro de 2026 o repositório se chamava `danielsdian/mcp-imobiliarias` (o endereço antigo redireciona). Os atestados e a proveniência guardam o nome da época do build: nas releases até `superlogica-erp-v0.13.0`, `google-contatos-v2.3.2`, `whatsapp-v0.7.5` e `scaza-v1.0.2`, use `danielsdian/mcp-imobiliarias` em `--repo`, `--signer-workflow` e `--source-uri`, e as imagens dessas versões em `ghcr.io/danielsdian/mcp-imobiliarias/<conector>` ([DOCKER.md](DOCKER.md)).
+
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
-gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imobiliarias \
-  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
+gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-superlogica-imobiliarias \
+  --signer-workflow danielsdian/mcp-superlogica-imobiliarias/.github/workflows/release.yml
 ```
 
 `--signer-workflow` garante que o arquivo foi gerado pelo workflow de release deste repositório, e não por outro workflow qualquer do mesmo repo. O pacote Sigstore desse atestado também vai na release, como `<tag>.sigstore.json`, para conferir sem consultar a API do GitHub (`--bundle superlogica-erp-v<versão>.sigstore.json`; nas releases de até `2026-12-18`, esse pacote está em `<tag>.intoto.jsonl`).
@@ -142,29 +144,29 @@ gh attestation verify superlogica-erp-<versão>.mcpb --repo danielsdian/mcp-imob
 ```bash
 slsa-verifier verify-artifact superlogica-erp-<versão>.mcpb \
   --provenance-path superlogica-erp-v<versão>.intoto.jsonl \
-  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
+  --source-uri github.com/danielsdian/mcp-superlogica-imobiliarias --source-branch main
 slsa-verifier verify-artifact wa-bridge-linux-arm64 \
   --provenance-path whatsapp-v<versão>.intoto.jsonl \
-  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
+  --source-uri github.com/danielsdian/mcp-superlogica-imobiliarias --source-branch main
 ```
 
-As releases nascem como rascunho e só são publicadas depois que as imagens e todos os arquivos foram anexados, tornando-se imutáveis após a publicação. As releases atuais publicadas (`superlogica-erp-v0.11.1`, `google-contatos-v2.2.3` e `whatsapp-v0.7.2`, publicadas em `2026-12-18`) já incluem os atestados de proveniência.
+As releases nascem como rascunho e só são publicadas depois que as imagens e todos os arquivos foram anexados, tornando-se imutáveis após a publicação. As releases publicadas desde `2026-12-18` (a partir de `superlogica-erp-v0.11.1`, `google-contatos-v2.2.3` e `whatsapp-v0.7.2`, e todas as do `scaza`) incluem os atestados de proveniência.
 
 As imagens Docker do GHCR também têm atestado Sigstore de proveniência, gravado no registro e ligado ao digest da imagem. O `gh` resolve a tag para o digest da imagem e confere o atestado desse digest:
 
 ```bash
-gh attestation verify oci://ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-imobiliarias \
-  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml
+gh attestation verify oci://ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-superlogica-imobiliarias \
+  --signer-workflow danielsdian/mcp-superlogica-imobiliarias/.github/workflows/docker.yml
 ```
 
 A proveniência SLSA Build Level 3 das imagens vem do `generator_container_slsa3`, também fora do job que compila, e fica no registro ao lado da imagem:
 
 ```bash
-slsa-verifier verify-image ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp@sha256:<digest> \
-  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
+slsa-verifier verify-image ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp@sha256:<digest> \
+  --source-uri github.com/danielsdian/mcp-superlogica-imobiliarias --source-branch main
 ```
 
-O mesmo vale para `google-contatos`, `whatsapp-bridge` e `whatsapp-mcp`. Os atestados Sigstore foram adotados a partir da revisão de `2026-12-14` ([`ASSURANCE_CASE.md`](ASSURANCE_CASE.md#revisões)): as imagens geradas para as releases atuais (`superlogica-erp-v0.11.1`, `google-contatos-v2.2.3` e `whatsapp-v0.7.2`, de `2026-12-18`) já trazem esse atestado; builds ou espelhos anteriores a `2026-12-14` não o possuem. A proveniência e o SBOM do BuildKit continuam disponíveis com `docker buildx imagetools inspect <imagem> --format '{{json .Provenance}}'`.
+O mesmo vale para `google-contatos`, `whatsapp-bridge`, `whatsapp-mcp` e `scaza`. Os atestados Sigstore foram adotados a partir da revisão de `2026-12-14` ([`ASSURANCE_CASE.md`](ASSURANCE_CASE.md#revisões)): as imagens das releases desde `2026-12-18` já trazem esse atestado; builds ou espelhos anteriores a `2026-12-14` não o possuem. A proveniência e o SBOM do BuildKit continuam disponíveis com `docker buildx imagetools inspect <imagem> --format '{{json .Provenance}}'`.
 
 ---
 
@@ -187,8 +189,8 @@ Os dados **não mascarados** necessários ao dia a dia (nomes, endereços, telef
 
 **Verificações e painéis ao vivo:**
 
-- **Qualidade e SAST:** [SonarCloud (Quality Gate, confiabilidade, segurança, manutenibilidade, issues e cobertura)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias) · [CodeQL](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/codeql.yml) · [Socket Security](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/socket.yml) · [REUSE 3.3 (via CI)](https://github.com/danielsdian/mcp-imobiliarias/actions/workflows/ci.yml)
-- **Conformidade e supply chain:** [OpenSSF Baseline](https://www.bestpractices.dev/projects/18159/baseline) · [SLSA Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) · [Atestados Sigstore](https://github.com/danielsdian/mcp-imobiliarias/attestations) · [SBOM CycloneDX (releases)](https://github.com/danielsdian/mcp-imobiliarias/releases) · [OpenVEX v0.2.0](.openvex.json) · [Builds reproduzíveis SHA-256](scripts/conferir-build-repetivel.sh) · [Dependabot](.github/dependabot.yml) · [Auth OAuth 2.1 | PKCE](DOCKER.md#oauth-21-recomendado)
+- **Qualidade e SAST:** [SonarCloud (Quality Gate, confiabilidade, segurança, manutenibilidade, issues e cobertura)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-imobiliarias) · [CodeQL](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/codeql.yml) · [Socket Security](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/socket.yml) · [REUSE 3.3 (via CI)](https://github.com/danielsdian/mcp-superlogica-imobiliarias/actions/workflows/ci.yml)
+- **Conformidade e supply chain:** [OpenSSF Baseline](https://www.bestpractices.dev/projects/18159/baseline) · [SLSA Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) · [Atestados Sigstore](https://github.com/danielsdian/mcp-superlogica-imobiliarias/attestations) · [SBOM CycloneDX (releases)](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) · [OpenVEX v0.2.0](.openvex.json) · [Builds reproduzíveis SHA-256](scripts/conferir-build-repetivel.sh) · [Dependabot](.github/dependabot.yml) · [Auth OAuth 2.1 | PKCE](DOCKER.md#oauth-21-recomendado)
 
 Detalhes no [caso de segurança](ASSURANCE_CASE.md) e na [política de segurança](SECURITY.md).
 
@@ -200,6 +202,7 @@ Detalhes no [caso de segurança](ASSURANCE_CASE.md) e na [política de seguranç
 - **"Erro de configuração: faltam as variáveis…":** faltou alguma variável no bloco `env` daquele servidor.
 - **HTTP 401 ou 403:** token inválido, expirado ou sem permissão.
 - **"Resposta truncada":** peça ao Claude para filtrar mais (status, imóvel, período) ou paginar.
+- **Container `unhealthy` no `docker compose ps`:** o `HEALTHCHECK` da imagem falhou; o que cada imagem confere está em [DOCKER.md](DOCKER.md#operação). A ponte do WhatsApp fica `unhealthy` antes do primeiro vínculo e depois de 3 minutos sem conexão.
 
 ---
 
@@ -219,7 +222,7 @@ npx @modelcontextprotocol/inspector node --env-file=.env connectors/superlogica-
 | :---- | :---- |
 | `packages/core/` | Núcleo compartilhado (`@mcp-imobiliarias/core`): `http.ts` (GET, timeout, erros sem vazar tokens), `mask.ts` (LGPD), `config.ts`, `server.ts` (fábrica MCP), `entrada.ts` (stdio ou HTTP), `oauth.ts`, `escrita.ts` (prévia e auditoria) |
 | `connectors/<conector>/` | Um conector: `src/` (cliente, ferramentas, configuração e entrada), `test/` (com `fetch` simulado) e `README.md` |
-| `scripts/` | `empacotar-mcpb.mjs` (gera as extensões `.mcpb`, com esbuild nos conectores Node, `uv.lock` conferido contra os hashes no WhatsApp e teste de fumaça) e `conferir-build-repetivel.sh` (confere builds reproduzíveis) |
+| `scripts/` | `empacotar-mcpb.mjs` (gera as extensões `.mcpb`, com esbuild nos conectores Node, `uv.lock` conferido contra os hashes no WhatsApp e teste de fumaça), `conferir-build-repetivel.sh` (confere builds reproduzíveis), `gerar-interfaces.mjs` (gera o [`docs/INTERFACES.md`](docs/INTERFACES.md); o CI confere), `exportar-tools.mjs` (exporta as definições das ferramentas e, com `--tdqs`, roda a [avaliação TDQS](CONTRIBUTING.md#avaliação-tdqs-das-definições)) e `conferir-dco.sh` (sign-off DCO) |
 | `test-utils/` | Utilidades de teste compartilhadas (`fetch` simulado) |
 | `docker/` e Dockerfiles do WhatsApp | `docker/node.Dockerfile` (imagem dos conectores Node, via `--build-arg CONNECTOR=<conector>`) e Dockerfiles de ponte/MCP em `connectors/whatsapp/` |
 | `docs/ARQUITETURA.md` | Arquitetura, decisões e fases futuras |
@@ -232,9 +235,9 @@ Para criar um conector novo, veja [CONTRIBUTING.md](CONTRIBUTING.md#novo-conecto
 
 ## 🤝 Comunidade, segurança e contribuição
 
-[![Good First Issues](https://img.shields.io/github/issues/danielsdian/mcp-imobiliarias/good%20first%20issue?label=good%20first%20issues&color=2E7D32)](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue)
+[![Good First Issues](https://img.shields.io/github/issues/danielsdian/mcp-superlogica-imobiliarias/good%20first%20issue?label=good%20first%20issues&color=2E7D32)](https://github.com/danielsdian/mcp-superlogica-imobiliarias/labels/good%20first%20issue)
 
-O projeto tem um único mantenedor e procura mais gente. Para começar, escolha uma das issues marcadas [`good first issue`](https://github.com/danielsdian/mcp-imobiliarias/labels/good%20first%20issue) (testes, exemplos de uso nos READMEs e instalação do zero). Leia o [guia de contribuição](CONTRIBUTING.md) (inclusive o sign-off DCO em todo commit) e abra o PR; o CI confere o resto. Outros sistemas usados por imobiliárias também são bem-vindos como conectores novos.
+O projeto tem um único mantenedor e procura mais gente. Para começar, escolha uma das issues marcadas [`good first issue`](https://github.com/danielsdian/mcp-superlogica-imobiliarias/labels/good%20first%20issue) (testes, exemplos de uso nos READMEs e instalação do zero). Leia o [guia de contribuição](CONTRIBUTING.md) (inclusive o sign-off DCO em todo commit) e abra o PR; o CI confere o resto. Outros sistemas usados por imobiliárias também são bem-vindos como conectores novos.
 
 - **Dúvidas e suporte:** veja [SUPPORT.md](.github/SUPPORT.md).
 - **Contribuir:** leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
@@ -242,4 +245,4 @@ O projeto tem um único mantenedor e procura mais gente. Para começar, escolha 
 - **Governança e roadmap:** [GOVERNANCE.md](GOVERNANCE.md) e [ROADMAP.md](ROADMAP.md). Mudanças em [CHANGELOG.md](CHANGELOG.md).
 - **Licença:** [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`). Você pode usar, estudar, modificar e redistribuir o código, inclusive comercialmente, desde que mantenha a mesma licença e publique o código-fonte das suas modificações, **também quando oferecer o software pela rede** (por exemplo, como serviço). Para usar sem essas obrigações, por exemplo num produto fechado, fale com o mantenedor sobre uma licença comercial.
 
-Este projeto é independente e não tem vínculo com a Superlógica, o Google, a Meta (WhatsApp) ou a Anthropic. Os nomes são usados só para identificar os sistemas com que ele se integra.
+Este projeto é independente e não tem vínculo com a Superlógica, o Google, a Meta (WhatsApp), a Scaza ou a Anthropic. Os nomes são usados só para identificar os sistemas com que ele se integra.

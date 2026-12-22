@@ -8,14 +8,14 @@ Este documento explica por que os conectores Node (`superlogica-erp` e `google-c
 | :---- | :---- | :---- |
 | Usuário da imobiliária | Pergunta ao Claude e aprova cada escrita | Confiável (decide) |
 | Claude (cliente MCP) | Chama as ferramentas | Não confiável: pode ser induzido por texto de terceiros |
-| Servidor MCP (`superlogica-erp`, `google-contatos`, `whatsapp`) | Valida, chama a API em rotas fixas, mascara | Confiável |
+| Servidor MCP (`superlogica-erp`, `google-contatos`, `whatsapp`, `scaza`) | Valida, chama a API em rotas fixas, mascara | Confiável |
 | Provedor OAuth (remoto) | Emite o JWT do usuário | Confiável quanto à assinatura |
-| APIs Superlógica e Google, ponte do WhatsApp | Fonte dos dados | Autenticação confiável; conteúdo não |
+| APIs Superlógica, Google e Scaza, ponte do WhatsApp | Fonte dos dados | Autenticação confiável; conteúdo não |
 | Mantenedor | Revisa e publica código e imagens | Confiável |
 
 | Fluxo | Caminho | Proteção |
 | :---- | :---- | :---- |
-| Leitura | Claude → MCP (stdio ou HTTPS + OAuth) → GET em rota fixa → máscara → Claude | zod, rotas fixas, máscara LGPD, corte da resposta |
+| Leitura | Claude → MCP (stdio ou HTTPS + OAuth) → GET em rota fixa (na Scaza, também os três `POST` de leitura da [ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)) → máscara → Claude | zod, rotas fixas, máscara LGPD, corte da resposta |
 | Escrita | Claude → prévia (só leitura) → usuário aprova → `confirmar` + `idPrevia` → POST/PUT/PATCH fixo → auditoria | HMAC de uso único, anotações MCP, auditoria |
 | WhatsApp | Ponte grava mensagens no volume local → MCP lê o SQLite só para leitura | Banco montado `ro`, sem envio |
 | Credenciais | Variáveis de ambiente ou cofre do SO (`.mcpb`) → processo do conector | Nunca no repositório, logs ou respostas |
@@ -41,12 +41,12 @@ flowchart LR
   C["Cliente/LLM Claude"]
   O["Provedor OAuth/JWKS"]
   M["Conectores MCP"]
-  E["APIs ERP e Google"]
+  E["APIs ERP, Google e Scaza"]
   W["Ponte WhatsApp"]
   DB[("SQLite local")]
   C -->|"1 argumentos Zod; stdio ou HTTPS"| M
   C -. "2 autenticação Bearer/OIDC" .-> O
-  M -->|"GET em rotas fixas (POST/PUT/PATCH só com confirmação)"| E
+  M -->|"GET em rotas fixas (POST de leitura fixo só na Scaza; POST/PUT/PATCH de escrita só com confirmação)"| E
   W -->|"Grava mensagens"| DB
   M <-->|"Somente leitura; volume :ro"| DB
   M -->|"Mascaramento LGPD"| C
@@ -76,13 +76,13 @@ sequenceDiagram
 
 ## Argumentos de segurança
 
-1. **Não há como escrever com a configuração padrão.** O cliente de leitura não tem método diferente de GET (`getJson()` em `packages/core/src/http.ts`). As ferramentas de escrita só são registradas com `SUPERLOGICA_ESCRITA`; sem ela, mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` verifica que toda chamada é GET; `escrita.test.ts` verifica que, sem a variável, todas as ferramentas são somente leitura. No Google, o único POST de leitura é a troca do refresh token numa URL fixa do OAuth; `google.test.ts` e `comparacao.test.ts` verificam que as chamadas de dados são GET. Na Scaza (em teste, [ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)), login, débitos e inconsistências só existem por POST: o cliente aceita só essas três rotas fixas, sem redirecionamento, e não tem PUT, PATCH nem DELETE; `arquitetura.test.ts` e `scaza.test.ts` verificam isso, e os logins dos portais (`login1` a `login4`) são mascarados.
+1. **Não há como escrever com a configuração padrão.** O cliente de leitura não tem método diferente de GET (`getJson()` em `packages/core/src/http.ts`). As ferramentas de escrita só são registradas com `SUPERLOGICA_ESCRITA`; sem ela, mesmo um token com permissão de escrita não consegue alterar nada por este servidor. Teste: `client.test.ts` verifica que `SuperlogicaClient` só expõe `get`; `server.test.ts` verifica que toda chamada é GET; `escrita.test.ts` verifica que, sem a variável, todas as ferramentas são somente leitura. No Google, o único POST de leitura é a troca do refresh token numa URL fixa do OAuth; `google.test.ts` e `comparacao.test.ts` verificam que as chamadas de dados são GET. Na Scaza ([ADR 0005](docs/adr/0005-scaza-post-de-leitura-em-rotas-fixas.md)), login, débitos e inconsistências só existem por POST: o cliente aceita só essas três rotas fixas, sem redirecionamento, e não tem PUT, PATCH nem DELETE; `arquitetura.test.ts` e `scaza.test.ts` verificam isso, e os logins dos portais (`login1` a `login4`) são mascarados.
 2. **Não há como escolher a rota.** As rotas do ERP vêm de listas fixas (`READ_ONLY_PATHS` e `FINANCEIRO_PATHS`). Identificadores que entram no caminho são validados por expressão regular; o resto vai na query string, codificado. Teste: ids como `../leads` são recusados sem chamar a rede.
 3. **Dados sensíveis são mascarados antes de sair.** `maskSensitive()` age por nome de campo (CPF, CNPJ, RG, agência, conta, PIX, linha digitável, senha, token) e por conteúdo (CPF/CNPJ em texto livre, com dígito verificador para não esconder telefones). Teste: `mask.test.ts`.
 4. **Tokens não vazam.** Mensagens de erro incluem só o status e um trecho do corpo da resposta, nunca os headers enviados. Teste: `client.test.ts` confere que o token não aparece no erro.
-5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. A única gravação em disco possível é o arquivo opcional de auditoria da escrita, com IDs, códigos e hashes, sem texto livre. O único estado em memória é o access token temporário do Google; a comparação com o ERP lê a agenda a cada chamada e descarta tudo ao responder.
+5. **Nada é armazenado.** Não há banco, cache em disco nem log de respostas. A única gravação em disco possível é o arquivo opcional de auditoria da escrita, com IDs, códigos e hashes, sem texto livre. O único estado em memória são os tokens temporários do Google (access token) e da Scaza (token do login, refeito uma vez em 401/403); a comparação com o ERP lê a agenda a cada chamada e descarta tudo ao responder.
 6. **Entradas limitadas.** Todos os argumentos têm esquema zod com tipos e limites (tamanho de texto, `perPage` máximo, formatos de data), e respostas grandes são truncadas (o texto e, nas ferramentas com `outputSchema`, o `structuredContent`, cortado nos mesmos registros).
-7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP e o escopo `contacts.readonly` no Google.
+7. **Menor privilégio nas credenciais.** A documentação orienta usuários dedicados e só de leitura no ERP, o escopo `contacts.readonly` no Google e um usuário dedicado à integração na Scaza.
 8. **Isolamento entre sistemas.** Cada servidor roda em processo (ou container) próprio e recebe só as credenciais do seu sistema. Um problema num deles não expõe os tokens dos outros.
 9. **Cadeia de suprimentos.** Poucas dependências de produção (`@modelcontextprotocol/server`, `zod` e `jose`), lockfile versionado, GitHub Actions fixadas por SHA, Dependabot semanal e imagem Docker com usuário sem privilégios.
 
@@ -129,10 +129,10 @@ Os artefatos não são mutáveis após a publicação da release; podem ser conf
 ```bash
 slsa-verifier verify-artifact superlogica-erp-<versão>.mcpb \
   --provenance-path superlogica-erp-v<versão>.intoto.jsonl \
-  --source-uri github.com/danielsdian/mcp-imobiliarias --source-branch main
+  --source-uri github.com/danielsdian/mcp-superlogica-imobiliarias --source-branch main
 gh attestation verify superlogica-erp-<versão>.mcpb \
-  --repo danielsdian/mcp-imobiliarias \
-  --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/release.yml
+  --repo danielsdian/mcp-superlogica-imobiliarias \
+  --signer-workflow danielsdian/mcp-superlogica-imobiliarias/.github/workflows/release.yml
 ```
 
 As propriedades do nível 3 (build isolado e proveniência não adulterável pelo build) dependem ainda da integridade do GitHub Actions e do Sigstore, das regras de branch e da revisão humana da publicação. `packages/core/test/arquitetura.test.ts` confere que nenhum job de build recebe permissão de assinatura.
@@ -244,3 +244,4 @@ Registro da revisão humana de segurança: cada linha abaixo é revisada e aprov
 | 2026-12-19 | Whisper: imagem própria compilada no GitHub Actions no lugar da imagem oficial | `docker/whisper.Dockerfile` volta com ffmpeg mínimo e estático e `whisper-server` com todas as variantes de CPU, sem root; publicado em `ghcr.io/danielsdian/mcp-imobiliarias/whisper` (amd64 e arm64, runners nativos) pelo workflow `whisper.yml`, com teste de ponta a ponta, Trivy, SBOM e atestado Sigstore. Tags do upstream conferidas contra o commit resolvido no workflow; recompilação diária quando sai versão nova do whisper.cpp ou do FFmpeg e semanal para as correções do Debian. Substitui o risco aceito em 2026-12-16 |
 | 2026-12-21 | Avaliação TDQS no `exportar-tools.mjs` (`--tdqs`) e workflow `tdqs.yml` com o secret `TDQS_API_KEY` | Seção [Cadeia de suprimentos](#cadeia-de-suprimentos): CLI fixado e executado sem shell, chave só pelo ambiente, sem `pull_request`, erros redigidos; só definições públicas saem do repositório |
 | 2026-12-22 | `HEALTHCHECK` nas imagens do WhatsApp e do whisper | `GET /healthz` do MCP sem autenticação, só com `ok` e sem ler o banco; a ponte grava em `<data>/saude` só a hora da última conexão e não abre porta; o whisper usa o `/health` do próprio servidor. Testes em `test_saude.py`, `saude_test.go` e no e2e do `whisper.yml` |
+| 2026-12-22 | Repositório renomeado de `mcp-imobiliarias` para `mcp-superlogica-imobiliarias` | O `docker.yml` publica em `ghcr.io/${{ github.repository }}/<conector>`, então `nightly` e as releases novas saem em `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/<conector>`; o caminho antigo fica nas tags até `superlogica-erp` 0.13.0, `google-contatos` 2.3.2, `whatsapp` 0.7.5 e `scaza` 1.0.2 e não recebe mais correções, por isso [DOCKER.md](DOCKER.md) pede a troca do `image:`. Atestados e proveniência guardam o nome da época do build: os antigos se conferem com `danielsdian/mcp-imobiliarias` em `--repo`, `--signer-workflow` e `--source-uri` ([README](README.md#verify-releases)) |

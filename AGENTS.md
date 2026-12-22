@@ -54,6 +54,7 @@ Siga o `AGENTS.md` do conector. Em todos: nome em português `verbo_objeto[_font
 npm run check && npm run build   # typecheck, testes e markdown; por conector: npm run test:erp|test:google|test:core
 ```
 
+- Mudou descrição ou esquema de ferramenta: rode `npm run interfaces` (o CI confere o [`docs/INTERFACES.md`](docs/INTERFACES.md)). A nota TDQS sai do `tdqs.yml` na `main` ou, com `TDQS_API_KEY`, de `node scripts/exportar-tools.mjs <conector> --tdqs` ([CONTRIBUTING.md](CONTRIBUTING.md#avaliação-tdqs-das-definições)).
 - Conventional Commits no título do PR, com o conector no escopo (`feat(erp):`, `fix(whatsapp):`, `docs:`, `ci:`, `deps:`). Merge por squash: o título vira o commit que o release-please lê.
 - Um assunto por PR, com o modelo de PR. Agentes nunca fazem merge.
 <!-- REUSE-IgnoreStart -->

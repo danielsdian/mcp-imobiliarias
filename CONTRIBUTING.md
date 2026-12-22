@@ -97,7 +97,7 @@ node scripts/exportar-tools.mjs google-contatos --tdqs --tdqs-comparar=.tdqs/goo
 
 Os resultados ficam em `.tdqs/` (fora do git): um JSON por conector, com o recorte nos metadados (conector, modo `read-only` ou `com-escrita`, total de ferramentas, data e versão do `mcp-tdqs`), mais as definições avaliadas e um resumo em Markdown. A comparação só aceita um arquivo do mesmo recorte. Se um conector falhar (rede, cota, chave ou ambiente), os outros são avaliados e o script termina com código 1.
 
-No GitHub, o workflow [`tdqs.yml`](.github/workflows/tdqs.yml) usa o secret `TDQS_API_KEY`: roda no push na `main` só para os conectores cujas definições mudaram, ou sob demanda, e publica o resumo na execução e os arquivos como artifact.
+No GitHub, o workflow [`tdqs.yml`](.github/workflows/tdqs.yml) usa o secret `TDQS_API_KEY`: roda no push na `main` só para os conectores cujas definições mudaram, ou sob demanda, e publica o resumo na execução e os arquivos como artifact. O exportador e o workflow cobrem `superlogica-erp`, `google-contatos` e `whatsapp`; o `scaza` ainda não tem exportador.
 
 ```bash
 gh workflow run tdqs.yml -f conector=whatsapp -f com_escrita=true
@@ -154,8 +154,8 @@ O projeto tem um **mantenedor único**, [@danielsdian](https://github.com/daniel
 
 ## Reportar bugs e sugerir melhorias
 
-- **Bugs:** abra uma issue com o modelo [Relatar bug](https://github.com/danielsdian/mcp-imobiliarias/issues/new?template=bug_report.yml). Inclua a versão, a ferramenta e a mensagem de erro, **sem tokens nem dados pessoais**.
-- **Ideias e novas ferramentas:** use o modelo [Sugerir melhoria](https://github.com/danielsdian/mcp-imobiliarias/issues/new?template=feature_request.yml).
+- **Bugs:** abra uma issue com o modelo [Relatar bug](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/new?template=bug_report.yml). Inclua a versão, a ferramenta e a mensagem de erro, **sem tokens nem dados pessoais**.
+- **Ideias e novas ferramentas:** use o modelo [Sugerir melhoria](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/new?template=feature_request.yml).
 - **Falhas de segurança:** não abra issue pública; siga a [Política de Segurança](SECURITY.md).
 
 ## Código de conduta
