@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.1](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.16.0...superlogica-erp-v0.16.1) (2026-12-22)
+
+
+### Corrigido
+
+* **erp:** frases inteiras e comportamento nas descrições (rodada 3 do Glama) ([#239](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/239)) ([e256117](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/e256117d52ad56cbfb82ee3e497e4cb3ab66c7ffa42585c0b9f8ffe83968a547))
+* **erp:** frases inteiras e comportamento nas descrições, pela avaliação do Glama ([e256117](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/e256117d52ad56cbfb82ee3e497e4cb3ab66c7ffa42585c0b9f8ffe83968a547))
+
 ## [0.16.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.15.1...superlogica-erp-v0.16.0) (2026-12-22)
 
 
