@@ -149,7 +149,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_cidades_bairros",
     title: "Listar cidades ou bairros",
     description:
-      "Lista as cidades ou os bairros que têm imóveis cadastrados, numa só resposta, sem paginação, sem ordem garantida e como a API devolve, sem tratamento. Use só para montar filtros geográficos; os imóveis em si vêm de listar_imoveis.",
+      "Lista as cidades (tipo=cidades) ou os bairros (tipo=bairros) que têm imóveis cadastrados, cada tipo numa rota própria da API, numa só resposta, sem paginação nem ordem garantida e sem tratamento do conector. Use só para montar filtros geográficos; os imóveis em si vêm de listar_imoveis, que busca pelo endereço. Se a Superlógica barrar uma rajada de chamadas, o conector espera e repete a consulta até duas vezes.",
     outputShape: { data: z.array(z.unknown()).optional().describe("Cidades ou bairros.") },
     path: "/imoveis/cidades",
     pathFor: (a) => (a.tipo === "bairros" ? "/imoveis/bairros" : "/imoveis/cidades"),
@@ -179,7 +179,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_manutencoes",
     title: "Listar manutenções",
     description:
-      "Lista chamados de manutenção (descrição, categoria, prioridade, situação, datas, imóvel). O conector busca até 500, filtra por id, idImovel e idContrato e pagina (itensPorPagina padrão 20, com total e totalDePaginas); status vai à API. Eventos, prestadores e orçamentos: detalhar_manutencao; vistorias: listar_vistorias.",
+      "Lista chamados de manutenção com descrição, categoria, prioridade, situação, datas e imóvel. O conector pede à API só a primeira página, com até 500 chamados; id, idImovel, idContrato e status vão à API, e o conector confere os três primeiros de novo na resposta. Depois divide em páginas de 20 por padrão, com total e totalDePaginas. Para eventos, prestadores e orçamentos de um chamado, use detalhar_manutencao; para vistorias, listar_vistorias.",
     path: "/manutencoes",
     outputShape: SAIDA_PAGINADA_LOCAL,
     inputShape: {
@@ -239,7 +239,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "detalhar_manutencao",
     title: "Detalhes de manutenções",
     description:
-      "Consulta os eventos (historico), os prestadores (fornecedores) ou os orçamentos (orcamentos) das manutenções, paginados pelo conector (padrão 50, com total e totalDePaginas). Sem idManutencao vêm os de todos os chamados. O ID e os dados gerais vêm de listar_manutencoes; vistorias: detalhar_vistoria.",
+      "Consulta os eventos (dado=historico), os prestadores (dado=fornecedores) ou os orçamentos (dado=orcamentos) das manutenções. Com idManutencao, de listar_manutencoes, vêm só os daquele chamado; sem ele, os de todos. A API devolve tudo de uma vez e o conector divide em páginas de 50 por padrão, com total e totalDePaginas: avance pagina até totalDePaginas. Os dados gerais do chamado ficam em listar_manutencoes; as vistorias, em detalhar_vistoria.",
     path: "/manutencoes/historico",
     outputShape: SAIDA_PAGINADA_LOCAL,
     inputShape: {
@@ -300,7 +300,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_despesas_imoveis_vagos",
     title: "Listar despesas de imóveis vagos",
     description:
-      "Lista despesas lançadas em imóveis desocupados, sem total. idImovel (de listar_imoveis), id, o período e a página vão juntos à API. Com detalhado=true, a consulta usa outra rota, com mais campos por lançamento, e deixa id de fora. Nomes de proprietários vêm ocultos. Contratos: listar_despesas_contrato; contas da imobiliária: listar_contas_a_pagar.",
+      "Lista despesas lançadas em imóveis desocupados, sem total. idImovel (de listar_imoveis), id, o período e a página vão juntos à API. Com detalhado=true, a consulta usa outra rota, que traz mais campos por lançamento e não aceita id. Os nomes de proprietários vêm ocultos. Para despesas lançadas em contratos, use listar_despesas_contrato; para as contas da própria imobiliária, listar_contas_a_pagar.",
     outputShape: saidaImobiliaria("Despesas dos imóveis vagos."),
     path: "/imoveisdespesa",
     pathFor: (a) => (a.detalhado === true ? "/imoveisdespesa/listar" : "/imoveisdespesa"),
