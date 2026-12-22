@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.15.0...superlogica-erp-v0.15.1) (2026-12-22)
+
+
+### Corrigido
+
+* **erp:** descrições e desambiguação revisadas pela avaliação do Glama ([#232](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/232)) ([a3da460](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/a3da4605c0a7675727ac4b4a761883831806688056d3a8343d020a207151463d))
+
 ## [0.15.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.14.1...superlogica-erp-v0.15.0) (2026-12-22)
 
 
