@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.16.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.15.1...superlogica-erp-v0.16.0) (2026-12-22)
+
+
+### Adicionado
+
+* **erp:** ícone da extensão .mcpb e banner de social preview ([#236](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/236)) ([080ca3e](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/080ca3ea08d9d84d9d413e999e263ba47c4942c3ea0c766d9fb8a35693ee3aef))
+* **erp:** ritmo e nova tentativa nas rajadas barradas pela Superlógica ([#235](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/235)) ([c229c7b](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/c229c7b5bf33ac5a89e664ac4db0052c7262faffb824005966a7fadf99ac4a9e))
+* ícone da extensão .mcpb e banner de social preview ([080ca3e](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/080ca3ea08d9d84d9d413e999e263ba47c4942c3ea0c766d9fb8a35693ee3aef))
+
+
+### Corrigido
+
+* **erp:** limite de 450 e parâmetros explicados nas descrições ([#234](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/234)) ([0d5ed09](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/0d5ed097e3a05e6f6654245743cd665691d8494142ff7027687dee046f54d7ba))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @mcp-imobiliarias/core bumped from 0.10.0 to 0.11.0
+
 ## [0.15.1](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.15.0...superlogica-erp-v0.15.1) (2026-12-22)
 
 

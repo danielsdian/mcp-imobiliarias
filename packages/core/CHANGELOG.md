@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.10.0...core-v0.11.0) (2026-12-22)
+
+
+### Adicionado
+
+* **erp:** ritmo e nova tentativa nas rajadas barradas pela Superlógica ([#235](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/235)) ([c229c7b](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/c229c7b5bf33ac5a89e664ac4db0052c7262faffb824005966a7fadf99ac4a9e))
+
+
+### Corrigido
+
+* **erp:** limite de 450 e parâmetros explicados nas descrições ([#234](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/234)) ([0d5ed09](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/0d5ed097e3a05e6f6654245743cd665691d8494142ff7027687dee046f54d7ba))
+
 ## [0.10.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.9.1...core-v0.10.0) (2026-12-22)
 
 
