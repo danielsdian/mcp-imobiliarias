@@ -16,6 +16,8 @@ export interface Preparado {
   /** Cria um servidor MCP. No HTTP é chamado a cada requisição; prepare clientes e prévias fora dele. */
   criar: () => McpServer;
   summary: string;
+  /** Versão do conector para o log de inicialização. Sem ela, vai a do núcleo. */
+  versao?: string;
 }
 
 export type Transporte = "stdio" | "http";
@@ -37,13 +39,13 @@ export function iniciar(nome: string, preparar: () => Preparado, env: Env = proc
   if (transporte === "stdio") {
     runStdio(nome, () => {
       const p = preparar();
-      return { server: p.criar(), summary: p.summary };
+      return { server: p.criar(), summary: p.summary, versao: p.versao };
     });
     return;
   }
   (async () => {
     const http = loadHttpConfig(env);
-    const { criar, summary } = preparar();
+    const { criar, summary, versao } = preparar();
     const servidor = await escutar(
       { nome, criar, oauth: http.oauth, limitePorMinuto: http.limitePorMinuto },
       http.porta,
@@ -53,7 +55,7 @@ export function iniciar(nome: string, preparar: () => Preparado, env: Env = proc
     const acesso = http.oauth
       ? "OAuth ligado."
       : "ATENÇÃO: sem OAuth; proteja o acesso no proxy (veja DOCKER.md) ou defina MCP_OAUTH_EMISSOR.";
-    console.error(`${nome} v${VERSION} pronto (http, porta ${port}). ${summary} ${acesso}`);
+    console.error(`${nome} v${versao ?? VERSION} pronto (http, porta ${port}). ${summary} ${acesso}`);
     const parar = () => servidor.close(() => process.exit(0));
     process.once("SIGTERM", parar);
     process.once("SIGINT", parar);

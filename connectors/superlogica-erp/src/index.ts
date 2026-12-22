@@ -4,8 +4,9 @@
 import { iniciar } from "@mcp-imobiliarias/core/entrada.js";
 import { loadErpConfig } from "./config.js";
 import { ERP_SERVER_NAME, fabricaErp, resumoErp } from "./server.js";
+import { VERSAO } from "./versao.js";
 
 iniciar(ERP_SERVER_NAME, () => {
   const config = loadErpConfig();
-  return { criar: fabricaErp(config), summary: resumoErp(config) };
+  return { criar: fabricaErp(config), summary: resumoErp(config), versao: VERSAO };
 });

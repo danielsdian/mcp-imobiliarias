@@ -202,12 +202,17 @@ export function makeHandler(tool: ToolDefinition, config: CommonConfig) {
 
 export interface ServerSpec {
   name: string;
+  /** Versão do conector, anunciada no handshake MCP (serverInfo.version). Sem ela, vai a do núcleo. */
+  version?: string;
   instructions: string;
   tools: ToolDefinition[];
 }
 
 export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServer {
-  const server = new McpServer({ name: spec.name, version: VERSION }, { instructions: spec.instructions });
+  const server = new McpServer(
+    { name: spec.name, version: spec.version ?? VERSION },
+    { instructions: spec.instructions },
+  );
 
   for (const tool of spec.tools) {
     server.registerTool(

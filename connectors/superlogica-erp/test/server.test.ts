@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 
+import { readFileSync } from "node:fs";
 import { AVISO_FORA_DO_FORMATO, formatResult } from "@mcp-imobiliarias/core/server.js";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
@@ -23,6 +24,13 @@ function text(result: Awaited<ReturnType<Client["callTool"]>>): string {
 }
 
 describe("servidor MCP", () => {
+  it("anuncia no handshake a versão do conector, a do package.json", async () => {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    const client = await connect(mockFetch([]));
+    expect(client.getServerVersion()).toMatchObject({ name: "superlogica-erp", version: pkg.version });
+    await client.close();
+  });
+
   it("lista todas as ferramentas, todas somente leitura", async () => {
     const client = await connect(mockFetch([]));
     const { tools } = await client.listTools();
