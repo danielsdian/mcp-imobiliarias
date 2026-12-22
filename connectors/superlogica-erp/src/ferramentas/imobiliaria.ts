@@ -81,7 +81,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_contratos",
     title: "Listar contratos de locação",
     description:
-      'Lista contratos de locação, sem total e sem ordem garantida. Cada um tem mais de 160 campos, e os incluir* somam pessoas e imóveis: acima do limite, a resposta corta em contratos inteiros com o aviso "n de m registros"; repita com itensPorPagina até n e avance pagina. Eventos: historico_contrato; um imóvel: situacao_imovel.',
+      'Lista contratos de locação, sem total e sem ordem garantida. status, inquilinos e proprietarios (id_pessoa_pes de listar_pessoas) e imoveis vão juntos à API. Cada contrato tem mais de 160 campos, e os incluir* somam pessoas e imóveis: acima do limite, a resposta corta em contratos inteiros com o aviso "n de m registros"; repita com itensPorPagina até n e avance pagina. Eventos: historico_contrato; um imóvel: situacao_imovel.',
     outputShape: saidaImobiliaria(
       "Contratos: id_contrato_con, codigo_contrato, id_imovel_imo, dt_inicio_con, dt_fim_con, vl_aluguel_con, fl_status_con; inquilinos e proprietarios_beneficiarios se pedidos.",
     ),
@@ -125,7 +125,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_imoveis",
     title: "Listar imóveis",
     description:
-      "Lista imóveis da carteira com o cadastro completo, sem ordem garantida. pesquisa busca pelo endereço ou pelo código (ex.: AP0038). pagina e itensPorPagina vão à API, que não informa o total: avance até a página vir vazia. Para um imóvel com contrato e pendências, use situacao_imovel; para encargos, listar_encargos_imovel.",
+      "Lista imóveis da carteira com o cadastro completo, sem ordem garantida. pesquisa busca pelo endereço ou pelo código (ex.: AP0038); proprietarios (id_pessoa_pes de listar_pessoas), status e id vão juntos à API. pagina e itensPorPagina também vão à API, que não informa o total: avance até a página vir vazia. Para um imóvel com contrato e pendências, use situacao_imovel; para encargos, listar_encargos_imovel.",
     outputShape: saidaImobiliaria(
       "Imóveis: id_imovel_imo, st_identificador_imo, endereço, vl_aluguel_imo, fl_status_imo, proprietarios_beneficiarios e o resto do cadastro.",
     ),
@@ -170,7 +170,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_lancamentos_iptu",
     title: "Listar lançamentos de IPTU",
     description:
-      "Lista os lançamentos de IPTU de toda a imobiliária, página a página, sem total e sem ordem garantida; a página vazia vem sem data. A API não filtra por imóvel, então cada página mistura imóveis. Para um imóvel, use listar_encargos_imovel (configuração do encargo) ou situacao_imovel.",
+      "Lista os lançamentos de IPTU de toda a imobiliária, sem total e sem ordem garantida. pagina e itensPorPagina vão à API: avance pagina até vir uma página vazia, que chega sem a chave data. A API não filtra por imóvel, então cada página mistura imóveis. Para um imóvel, use listar_encargos_imovel (configuração do encargo) ou situacao_imovel.",
     outputShape: saidaImobiliaria("Lançamentos de IPTU."),
     path: "/imoveis/lancamentosiptu",
     inputShape: { ...pagination },
@@ -278,7 +278,7 @@ export const FERRAMENTAS_IMOBILIARIA: SuperlogicaToolSpec[] = [
     name: "listar_despesas_contrato",
     title: "Listar despesas de contrato",
     description:
-      "Lista despesas lançadas em contratos de locação, sem total nem ordem garantida. Os filtros vão à API como na spec (id_contrato_con, dtInicio, dtFim), que não diz qual data o período usa nem o que vem sem filtro. Imóveis desocupados: listar_despesas_imoveis_vagos; contas da imobiliária com fornecedores: listar_contas_a_pagar.",
+      "Lista despesas lançadas em contratos de locação, sem total nem ordem garantida. idContrato (id_contrato_con de listar_contratos), id e o período dataInicio e dataFim (DD/MM/AAAA ou AAAA-MM-DD) vão à API como na spec, que não diz qual data o período usa nem o que vem sem filtro: passe ao menos idContrato ou um período. Imóveis desocupados: listar_despesas_imoveis_vagos; contas da imobiliária a fornecedores: listar_contas_a_pagar.",
     outputShape: saidaImobiliaria("Despesas dos contratos."),
     path: "/despesas",
     inputShape: {

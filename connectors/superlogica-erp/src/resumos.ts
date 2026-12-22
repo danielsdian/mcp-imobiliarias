@@ -452,7 +452,7 @@ export function resumoTools(client: SuperlogicaClient, baseUrl: string): ToolDef
       name: "situacao_pessoa",
       title: "Situação de uma pessoa",
       description:
-        "Resume uma pessoa numa chamada: contatos, contratos como inquilino e como proprietário, imóveis, cobranças e repasses pendentes. Procura por id, senão cpfCnpj, senão nome; com vários nomes iguais devolve até 10 candidatos para repetir com o id. Buscas amplas: listar_pessoas.",
+        "Resume uma pessoa numa chamada: contatos, contratos como inquilino e como proprietário, imóveis, cobranças e repasses pendentes. Procura por id, senão cpfCnpj, senão nome; com vários nomes iguais devolve até 10 candidatos para repetir com o id. maxItens limita cada lista, mas o total de cada parte vem sempre; incluirEncerrados soma os contratos encerrados. Buscas amplas: listar_pessoas.",
       inputShape: {
         nome: z.string().min(2).max(200).optional().describe("Nome ou parte."),
         cpfCnpj: z
