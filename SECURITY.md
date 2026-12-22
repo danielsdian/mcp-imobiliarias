@@ -56,7 +56,7 @@ Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** 
 | CodeQL (*code scanning*; TypeScript e Actions; `codeql.yml`, sem filtro de caminho) | Todo PR, push e semanal | **Bloqueia o merge** (ruleset da `main`) de PR que introduza alerta de segurança de gravidade média (CVSS ≥ 4.0) ou maior, ou qualquer alerta de nível erro; os demais seguem os prazos acima |
 | Socket Security (`socket.yml`) | Todo PR e push | Analisa dependências e licenças da cadeia npm |
 | OpenSSF Scorecard | Push e semanal | Alertas abertos são tratados nos prazos acima |
-| Varredura das imagens (Trivy ou similar) | Antes de cada release e após alertas | Pacotes do sistema atualizados no build (`apt-get upgrade`, `apk upgrade`) |
+| Trivy (`docker.yml`) | Todo build de imagem | Pacotes do sistema atualizados no build (`apk upgrade`) |
 
 Antes de uma release: nenhum alerta de SCA ou SAST com CVSS ≥ 4.0 aberto sem correção ou justificativa registrada (falso positivo, não explorável ou sem correção do fornecedor, com data de revisão). Achados aceitos ficam no aviso de segurança ou no PR que os justifica.
 
@@ -78,7 +78,7 @@ As declarações ativas ficam em [`.openvex.json`](.openvex.json); inicialmente 
 
 - **Onde ficam:** só em variáveis de ambiente de quem roda o servidor (configuração do Claude Desktop, `.env` com permissão `600` no servidor, ou secrets do orquestrador). Nunca em arquivos versionados, issues, PRs ou logs. O `.gitignore` ignora `.env`.
 - **URL do conector remoto:** quando o conector roda num servidor com um segredo no caminho da URL, **a URL inteira é uma credencial**. Ela fica só nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, PRs, capturas de tela, documentos ou projetos compartilhados. Se vazar, troque o segredo (veja [DOCKER.md](DOCKER.md#operação)).
-- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos de contratos e manutenções.
+- **Menor privilégio:** gere os tokens do ERP com um **usuário dedicado, só de leitura**. Se for ligar a escrita, use outro usuário só para ela (`SUPERLOGICA_ESCRITA_ACCESS_TOKEN`), com permissão apenas nos módulos das operações que ligar.
 - **Rotação:** troque os tokens ao suspeitar de vazamento, quando alguém com acesso sair da equipe e, no mínimo, uma vez por ano.
 - **Credenciais do projeto:** o workflow de release usa a GitHub App dedicada (`RELEASE_PLEASE_APP_ID` e `RELEASE_PLEASE_APP_PRIVATE_KEY`) para emitir tokens de curta duração; o segredo `RELEASE_PLEASE_TOKEN` (*fine-grained*, só deste repositório, com validade de no máximo um ano) pode ser mantido apenas nos fluxos que ainda dependem dele. Publicação de imagens e atestados usa o `GITHUB_TOKEN` efêmero e OIDC (sem chaves guardadas). Só o mantenedor administra secrets.
 - **Repositório:** ative o *secret scanning* com *push protection* nas configurações do GitHub.

@@ -218,14 +218,14 @@ Os nomes antigos `SUPERLOGICA_TIMEOUT_MS`, `SUPERLOGICA_MAX_RESPONSE_CHARS` e `S
 
 ## 💻 Claude Desktop
 
-Mais simples: instale a extensão `superlogica-erp-<versão>.mcpb` das [releases](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) (dois cliques). Os campos do formulário são as variáveis acima, e os tokens ficam no cofre do sistema. Ou configure à mão:
+Mais simples: instale a extensão `superlogica-erp-<versão>.mcpb` das [releases](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) (dois cliques). O formulário pede os tokens e as opções de escrita, e os tokens ficam no cofre do sistema. Ou configure à mão:
 
 ```json
 {
   "mcpServers": {
     "superlogica-erp": {
       "command": "node",
-      "args": ["C:\\Users\\voce\\mcp-imobiliarias\\connectors\\superlogica-erp\\dist\\index.js"],
+      "args": ["C:\\Users\\voce\\mcp-superlogica-imobiliarias\\connectors\\superlogica-erp\\dist\\index.js"],
       "env": {
         "SUPERLOGICA_APP_TOKEN": "...",
         "SUPERLOGICA_ACCESS_TOKEN": "..."
@@ -243,7 +243,7 @@ Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-superlogica-imobilia
 
 - `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão>`
 
-A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
+A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore existe nas imagens das releases desde 18/12/2026.
 
 ## 🔒 Segurança
 

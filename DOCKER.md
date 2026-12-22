@@ -22,13 +22,13 @@ Publicadas pelo workflow [`docker.yml`](.github/workflows/docker.yml):
 
 | Tag | Quando muda | Uso |
 | :---- | :---- | :---- |
-| `X.Y.Z` (ex.: `0.13.0`) | Nunca: aponta sempre para a mesma release | **Recomendado no servidor:** você escolhe quando atualizar |
-| `X.Y` e `X` (ex.: `0.13`, `0`) | A cada release compatível daquela linha | Recebe correções sem trocar a tag |
+| `X.Y.Z` (ex.: `0.17.0`) | Nunca: aponta sempre para a mesma release | **Recomendado no servidor:** você escolhe quando atualizar |
+| `X.Y` e `X` (ex.: `0.17`, `0`) | A cada release compatível daquela linha | Recebe correções sem trocar a tag |
 | `latest` | A cada release do conector | Sempre a última release estável |
 | `nightly` | A cada merge na `main` | Testar o que ainda não foi lançado |
 | `sha-<commit>` | A cada merge na `main` | Fixar exatamente um commit, ou voltar atrás |
 
-O conector tem versão e changelog próprios ([`CHANGELOG.md`](connectors/superlogica-erp/CHANGELOG.md)), e as releases aparecem na página **Releases** do GitHub com tags como `superlogica-erp-v0.13.0`.
+O conector tem versão e changelog próprios ([`CHANGELOG.md`](connectors/superlogica-erp/CHANGELOG.md)), e as releases aparecem na página **Releases** do GitHub com tags como `superlogica-erp-v0.17.0`.
 
 ### Fixar uma versão
 
@@ -65,7 +65,7 @@ Um arquivo, com permissão `600` (modelo de todas as variáveis em [`.env.exampl
 
 | Arquivo | Servidor | Variáveis |
 | :---- | :---- | :---- |
-| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` (opcional: `SUPERLOGICA_FINANCEIRO_BASE_URL`; e, só se for ligar a escrita, `SUPERLOGICA_ESCRITA`, `SUPERLOGICA_ESCRITA_FINANCEIRA`, `SUPERLOGICA_ESCRITA_VALOR_MAXIMO`, `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, `SUPERLOGICA_ESCRITA_SEGREDO`, `SUPERLOGICA_AUDITORIA_ARQUIVO` e `SUPERLOGICA_ESCRITA_OPERADOR`) |
+| `env/erp.env` | `superlogica-erp` | `SUPERLOGICA_APP_TOKEN`, `SUPERLOGICA_ACCESS_TOKEN` (opcional: `SUPERLOGICA_FINANCEIRO_BASE_URL`; e, só se for ligar a escrita, `SUPERLOGICA_ESCRITA`, `SUPERLOGICA_ESCRITA_FINANCEIRA`, `SUPERLOGICA_ESCRITA_VALOR_MAXIMO`, `SUPERLOGICA_ESCRITA_ACCESS_TOKEN`, `SUPERLOGICA_ESCRITA_APP_TOKEN`, `SUPERLOGICA_ESCRITA_SEGREDO`, `SUPERLOGICA_ESCRITA_VALIDADE_MIN`, `SUPERLOGICA_AUDITORIA_ARQUIVO` e `SUPERLOGICA_ESCRITA_OPERADOR`) |
 
 **Escrita no ERP:** desligada por padrão. Para ligar, siga o [README do conector](connectors/superlogica-erp/README.md#-escrita-opcional-desligada-por-padrão). Para guardar a auditoria, monte um volume gravável pelo usuário do container (ex.: `./auditoria:/auditoria`) e use `SUPERLOGICA_AUDITORIA_ARQUIVO=/auditoria/erp-escrita.jsonl`. O log de inicialização diz se a escrita está ligada e quais operações.
 
@@ -164,7 +164,7 @@ Um usuário fora de `MCP_OAUTH_USUARIOS` recebe `403`; token vencido, de outro e
 
 ## Segurança
 
-- **Verifique a proveniência das imagens** antes de subir em produção: confira o atestado Sigstore com `gh attestation verify oci://ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão>` ([passo a passo no README](README.md#verify-releases)).
+- **Verifique a proveniência das imagens** antes de subir em produção: confira o atestado Sigstore com `gh attestation verify oci://ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão> --repo danielsdian/mcp-superlogica-imobiliarias --signer-workflow danielsdian/mcp-superlogica-imobiliarias/.github/workflows/docker.yml` ([passo a passo no README](README.md#verify-releases)).
 - **Prefira OAuth** ([acima](#oauth-21-recomendado)): o acesso passa a depender de login e da lista de usuários, e a URL deixa de ser segredo.
 - **Sem OAuth, a URL do conector é uma credencial.** Com o segredo no caminho, quem tiver a URL acessa os dados. Ela fica **só** nas configurações de conectores do Claude e no `.env` do servidor: nunca no repositório, em issues, em capturas de tela, em documentos ou em projetos compartilhados. Troque o segredo periodicamente e desligue o log de acesso do proxy (a URL com o segredo apareceria nele).
 - **Restrinja a origem** quando possível, por exemplo com uma allowlist de IPs no proxy liberando só os endereços de saída da Anthropic documentados para conectores.

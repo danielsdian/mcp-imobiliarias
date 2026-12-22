@@ -4,11 +4,11 @@ Intenções para os próximos 12 meses (até dezembro de 2027). É uma declaraç
 
 ## Metas para 12 meses
 
-| Meta | Indicador | Situação (18/12/2026) |
+| Meta | Indicador | Situação (22/12/2026) |
 | :---- | :---- | :---- |
 | Selo OpenSSF Best Practices | [Projeto 18159](https://www.bestpractices.dev/projects/18159) ([JSON](https://www.bestpractices.dev/projects/18159.json)) | Em 14/12/2026: *Passing* e *Silver* conquistados, *Baseline* 1 e 2 conquistados, *Gold* em 87% e *Baseline* 3 em 95%. Faltam só critérios que dependem de um segundo colaborador (abaixo) |
 | OpenSSF Scorecard ≥ 8 | Badge do README | ✅ Feito: nota ≥ 8 alcançada (badge no README) |
-| SLSA Build Level 3 | Proveniência verificável (`slsa-verifier` e `gh attestation verify`) e rulesets íntegros | Em andamento: proveniência pelos geradores isolados do `slsa-github-generator` (build sem permissão de assinar), SBOM e `SHA256SUMS.txt`; falta conferir a primeira release com `slsa-verifier` e revisar as regras |
+| SLSA Build Level 3 | Proveniência verificável (`slsa-verifier` e `gh attestation verify`) e rulesets íntegros | Em andamento: as releases saem com a proveniência dos geradores isolados do `slsa-github-generator` (build sem permissão de assinar), SBOM e `SHA256SUMS.txt`, e a `main` e as tags têm ruleset; falta registrar a conferência de uma release com `slsa-verifier` |
 | Escrita do ERP validada com a API real | Operações conferidas listadas no README do conector | Implementada (44 operações, desligadas por padrão); validação em andamento |
 | Servidor remoto com OAuth em produção | Guia do provedor em [DOCKER.md](DOCKER.md) | Código pronto (HTTP sem estado, OAuth 2.1, limite por usuário); falta escolher o provedor e ligar |
 | Releases reprodutíveis e verificáveis | SBOM, `SHA256SUMS.txt` e atestado em toda release | ✅ Feito: releases por conector, `.mcpb`, SBOM, `SHA256SUMS.txt` e atestado |

@@ -8,7 +8,7 @@ O repositório é um **monorepo** (npm workspaces + TypeScript project reference
 
 ```text
 packages/
-  core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), entrada.ts (stdio ou HTTP), http-server.ts, oauth.ts, escrita.ts, tool.ts
+  core/                  @mcp-imobiliarias/core: http.ts (GET), mask.ts (LGPD), config.ts, server.ts (fábrica MCP), entrada.ts (stdio ou HTTP), stdio.ts, http-server.ts, oauth.ts, escrita.ts, tool.ts, telefone.ts, extensao.ts
 connectors/
   superlogica-erp/       → API Superlógica Imobiliárias
 docker/
