@@ -141,3 +141,85 @@ describe("buildQuery", () => {
     expect(buildQuery({})).toBe("");
   });
 });
+
+describe("getJson com nova tentativa em bloqueio de rajada", () => {
+  const RETRY = { tentativas: 3, esperaBaseMs: 500, esperaMaximaMs: 5_000 };
+  const URL_API = "https://api.exemplo.com.br/x";
+
+  function sequencia(...respostas: Array<() => Response>) {
+    let i = 0;
+    return vi.fn(async (_u: string, _i?: RequestInit) => respostas[Math.min(i++, respostas.length - 1)]());
+  }
+
+  it("repete após 429 com espera exponencial e devolve o JSON", async () => {
+    const esperas: number[] = [];
+    const fetchImpl = sequencia(
+      () => new Response("slow down", { status: 429 }),
+      () => new Response("slow down", { status: 429 }),
+      () => new Response('{"ok":true}'),
+    );
+    const esperar = async (ms: number) => {
+      esperas.push(ms);
+    };
+    await expect(getJson(URL_API, {}, { ...opts(fetchImpl), retry: { ...RETRY, esperar } })).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(esperas).toEqual([500, 1000]);
+  });
+
+  it("respeita o Retry-After, limitado ao teto", async () => {
+    const esperas: number[] = [];
+    const fetchImpl = sequencia(
+      () => new Response("", { status: 429, headers: { "retry-after": "2" } }),
+      () => new Response("", { status: 429, headers: { "retry-after": "60" } }),
+      () => new Response("[]"),
+    );
+    await getJson(
+      URL_API,
+      {},
+      { ...opts(fetchImpl), retry: { ...RETRY, esperar: async (ms) => void esperas.push(ms) } },
+    );
+    expect(esperas).toEqual([2000, 5000]);
+  });
+
+  it("repete 403 do Cloudflare e desiste no limite com dica de rajada", async () => {
+    const fetchImpl = sequencia(
+      () =>
+        new Response("<html>Attention Required! | Cloudflare</html>", {
+          status: 403,
+          headers: { server: "cloudflare" },
+        }),
+    );
+    const err = await getJson(URL_API, {}, { ...opts(fetchImpl), retry: { ...RETRY, esperar: async () => {} } }).then(
+      naoDeveResolver,
+      (e: ApiError) => e,
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(err.status).toBe(403);
+    expect(err.message).toContain("rajada");
+    expect(err.message).not.toContain("token");
+  });
+
+  it("não repete 403 da aplicação (token) nem outros erros", async () => {
+    const f403 = sequencia(() => new Response('{"msg":"sem permissão"}', { status: 403 }));
+    const err = await getJson(URL_API, {}, { ...opts(f403), retry: { ...RETRY, esperar: async () => {} } }).then(
+      naoDeveResolver,
+      (e: ApiError) => e,
+    );
+    expect(f403).toHaveBeenCalledTimes(1);
+    expect(err.message).toContain("permissões");
+
+    const f500 = sequencia(() => new Response("erro", { status: 500 }));
+    await expect(getJson(URL_API, {}, { ...opts(f500), retry: { ...RETRY, esperar: async () => {} } })).rejects.toThrow(
+      "HTTP 500",
+    );
+    expect(f500).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem retry, 429 falha na primeira resposta", async () => {
+    const fetchImpl = sequencia(() => new Response("", { status: 429 }));
+    await expect(getJson(URL_API, {}, opts(fetchImpl))).rejects.toThrow("rajada");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});

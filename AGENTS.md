@@ -32,7 +32,7 @@ O conector tem `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index
 
 ## 3. APIs (consulte, não adivinhe)
 
-- ERP: [SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) e API Financeiro (`api.superlogica.net/v2/financeiro`, mesmos tokens). Armadilhas em [`connectors/superlogica-erp/AGENTS.md`](connectors/superlogica-erp/AGENTS.md).
+- ERP: [SwaggerHub](https://portal.swaggerhub.com/apis/superlogicaimobi/superlogica-imobiliarias-api/1.0.0) e API Financeiro (`api.superlogica.net/v2/financeiro`, mesmos tokens; [documentação](https://apiassinaturas.superlogica.com/)). O Apiary antigo foi revogado (suporte da Superlógica, 22/12/2026): não o use como fonte. Armadilhas em [`connectors/superlogica-erp/AGENTS.md`](connectors/superlogica-erp/AGENTS.md).
 - MCP: [modelcontextprotocol.io](https://modelcontextprotocol.io).
 
 ## 4. Nova ferramenta

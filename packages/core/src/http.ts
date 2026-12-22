@@ -48,15 +48,77 @@ export function buildQuery(params: QueryParams): string {
   return qs ? `?${qs}` : "";
 }
 
+export interface RetryOptions {
+  /** Total de tentativas, contando a primeira (2 = uma nova tentativa). */
+  tentativas: number;
+  /** Espera antes da primeira nova tentativa; dobra a cada uma. */
+  esperaBaseMs: number;
+  /** Teto de cada espera, inclusive a pedida pelo Retry-After. */
+  esperaMaximaMs: number;
+  /** Troca a espera real (testes). */
+  esperar?: (ms: number) => Promise<void>;
+}
+
 export interface RequestOptions {
   /** Nome do sistema, usado nas mensagens de erro ("A Superlógica"...). */
   service: string;
   timeoutMs: number;
   fetchImpl: FetchLike;
+  /**
+   * Repete o GET quando a infraestrutura do sistema barra uma rajada (HTTP 429, ou 403 vindo do
+   * Cloudflare). Sem isso, o erro sobe na primeira resposta. 403 da própria aplicação não é repetido.
+   */
+  retry?: RetryOptions;
 }
 
-/** Faz um GET e devolve o JSON. */
+const dormir = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** 403 do Cloudflare/WAF (bloqueio de rajada), não da aplicação (token ou permissão). */
+export function bloqueioDeInfraestrutura(response: Response, body: string): boolean {
+  if (response.status === 429) return true;
+  if (response.status !== 403) return false;
+  if (response.headers.get("cf-mitigated")) return true;
+  const servidor = response.headers.get("server") ?? "";
+  const tipo = response.headers.get("content-type") ?? "";
+  if (/cloudflare/i.test(servidor) && !/json/i.test(tipo)) return true;
+  return /<html/i.test(body) && /cloudflare/i.test(body);
+}
+
+/** Espera do Retry-After (segundos ou data HTTP), se vier e for válida. */
+function retryAfterMs(response: Response): number | undefined {
+  const valor = response.headers.get("retry-after")?.trim();
+  if (!valor) return undefined;
+  if (/^\d+$/.test(valor)) return Number(valor) * 1000;
+  const data = Date.parse(valor);
+  return Number.isNaN(data) ? undefined : Math.max(0, data - Date.now());
+}
+
+function esperaDaTentativa(response: Response, tentativa: number, retry: RetryOptions): number {
+  const pedida = retryAfterMs(response);
+  const calculada = retry.esperaBaseMs * 2 ** (tentativa - 1);
+  return Math.min(pedida ?? calculada, retry.esperaMaximaMs);
+}
+
+/** Faz um GET e devolve o JSON. Com `retry`, repete quando a infraestrutura barra uma rajada. */
 export async function getJson(url: string, headers: Record<string, string>, opts: RequestOptions): Promise<unknown> {
+  const tentativas = Math.max(1, opts.retry?.tentativas ?? 1);
+  for (let tentativa = 1; ; tentativa++) {
+    const { response, body } = await umGet(url, headers, opts);
+    if (response.ok) return lerJson(body, response.status, opts.service);
+    const bloqueio = bloqueioDeInfraestrutura(response, body);
+    if (bloqueio && opts.retry && tentativa < tentativas) {
+      await (opts.retry.esperar ?? dormir)(esperaDaTentativa(response, tentativa, opts.retry));
+      continue;
+    }
+    throw erroHttp(response.status, body, bloqueio, opts.service);
+  }
+}
+
+async function umGet(
+  url: string,
+  headers: Record<string, string>,
+  opts: RequestOptions,
+): Promise<{ response: Response; body: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
 
@@ -80,23 +142,26 @@ export async function getJson(url: string, headers: Record<string, string>, opts
     clearTimeout(timer);
   }
 
-  const body = await response.text();
+  return { response, body: await response.text() };
+}
 
-  if (!response.ok) {
-    const hint =
-      response.status === 401 || response.status === 403
-        ? " Verifique o token e as permissões do usuário que o gerou."
-        : "";
-    throw new ApiError(
-      `${opts.service} respondeu HTTP ${response.status}.${hint} Detalhe: ${redactSecrets(body.slice(0, 300))}`,
-      response.status,
-    );
-  }
+function erroHttp(status: number, body: string, bloqueio: boolean, service: string): ApiError {
+  const hint = bloqueio
+    ? " Limite de requisições em rajada: aguarde alguns segundos e repita, ou reduza o período consultado."
+    : status === 401 || status === 403
+      ? " Verifique o token e as permissões do usuário que o gerou."
+      : "";
+  return new ApiError(
+    `${service} respondeu HTTP ${status}.${hint} Detalhe: ${redactSecrets(body.slice(0, 300))}`,
+    status,
+  );
+}
 
+function lerJson(body: string, status: number, service: string): unknown {
   if (body.trim() === "") return [];
   try {
     return JSON.parse(body);
   } catch {
-    throw new ApiError(`${opts.service} devolveu uma resposta que não é JSON.`, response.status);
+    throw new ApiError(`${service} devolveu uma resposta que não é JSON.`, status);
   }
 }

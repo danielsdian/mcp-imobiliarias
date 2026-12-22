@@ -15,8 +15,9 @@ import {
   type FetchLike,
   getJson,
   type QueryParams,
+  type RetryOptions,
 } from "@mcp-imobiliarias/core/http.js";
-import type { SuperlogicaConfig } from "./config.js";
+import type { RitmoConfig, SuperlogicaConfig } from "./config.js";
 
 export {
   ApiError as SuperlogicaApiError,
@@ -80,11 +81,98 @@ export const FINANCEIRO_PATHS = [
 
 export type FinanceiroPath = (typeof FINANCEIRO_PATHS)[number];
 
+/**
+ * Nova tentativa quando o Cloudflare/WAF da Superlógica barra uma rajada (HTTP 429 ou 403 dele).
+ * O suporte (dez/2026) não informa um limite fixo; o Retry-After, quando vier, manda na espera.
+ */
+export const RETRY_SUPERLOGICA: RetryOptions = { tentativas: 3, esperaBaseMs: 500, esperaMaximaMs: 5_000 };
+
+const dormir = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Limita as chamadas simultâneas e espaça o início de cada uma. A Superlógica recomenda de 5 a 10
+ * requisições simultâneas, com 200 a 500 ms entre elas, nas rotinas em lote (paginação, relatórios,
+ * resumos). Compartilhado por processo (ver limitadorDoProcesso), porque o limite é da licença.
+ */
+export class Limitador {
+  private ativos = 0;
+  private readonly fila: Array<() => void> = [];
+  private proximoInicio = 0;
+
+  constructor(
+    private readonly ritmo: RitmoConfig,
+    private readonly esperar: (ms: number) => Promise<void> = dormir,
+    private readonly agora: () => number = Date.now,
+  ) {}
+
+  async executar<T>(fn: () => Promise<T>): Promise<T> {
+    await this.vaga();
+    try {
+      const espera = this.reservarInicio();
+      if (espera > 0) await this.esperar(espera);
+      return await fn();
+    } finally {
+      this.liberar();
+    }
+  }
+
+  private vaga(): Promise<void> {
+    if (this.ativos < this.ritmo.concorrencia) {
+      this.ativos++;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) =>
+      this.fila.push(() => {
+        this.ativos++;
+        resolve();
+      }),
+    );
+  }
+
+  private liberar(): void {
+    this.ativos--;
+    this.fila.shift()?.();
+  }
+
+  /** Reserva o próximo horário de início e devolve quanto esperar até ele. */
+  private reservarInicio(): number {
+    const t = this.agora();
+    const inicio = Math.max(t, this.proximoInicio);
+    this.proximoInicio = inicio + this.ritmo.intervaloMs;
+    return inicio - t;
+  }
+}
+
+const limitadores = new Map<string, Limitador>();
+
+/** Um limitador por ritmo no processo: as sessões do servidor remoto dividem o mesmo. */
+export function limitadorDoProcesso(ritmo: RitmoConfig): Limitador {
+  const chave = `${ritmo.concorrencia}|${ritmo.intervaloMs}`;
+  let limitador = limitadores.get(chave);
+  if (!limitador) {
+    limitador = new Limitador(ritmo);
+    limitadores.set(chave, limitador);
+  }
+  return limitador;
+}
+
+export interface OpcoesCliente {
+  /** Troca o limitador do processo (testes). */
+  limitador?: Limitador;
+  /** Troca a espera real entre novas tentativas (testes). */
+  esperar?: (ms: number) => Promise<void>;
+}
+
 export class SuperlogicaClient {
+  private readonly limitador?: Limitador;
+
   constructor(
     private readonly config: SuperlogicaConfig & { timeoutMs: number },
     private readonly fetchImpl: FetchLike = defaultFetch,
-  ) {}
+    private readonly opcoes: OpcoesCliente = {},
+  ) {
+    this.limitador = opcoes.limitador ?? (config.ritmo ? limitadorDoProcesso(config.ritmo) : undefined);
+  }
 
   /** GET na API Imobiliárias. */
   async get(path: ReadOnlyPath, params: QueryParams = {}): Promise<unknown> {
@@ -103,10 +191,17 @@ export class SuperlogicaClient {
   }
 
   private request(base: string, path: string, params: QueryParams, service: string): Promise<unknown> {
-    return getJson(
-      `${base}${path}${buildQuery(params)}`,
-      { app_token: this.config.appToken, access_token: this.config.accessToken },
-      { service, timeoutMs: this.config.timeoutMs, fetchImpl: this.fetchImpl },
-    );
+    const chamada = () =>
+      getJson(
+        `${base}${path}${buildQuery(params)}`,
+        { app_token: this.config.appToken, access_token: this.config.accessToken },
+        {
+          service,
+          timeoutMs: this.config.timeoutMs,
+          fetchImpl: this.fetchImpl,
+          retry: { ...RETRY_SUPERLOGICA, esperar: this.opcoes.esperar },
+        },
+      );
+    return this.limitador ? this.limitador.executar(chamada) : chamada();
   }
 }
