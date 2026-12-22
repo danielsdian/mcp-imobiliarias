@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
-/** Casos de borda de situacao_imovel e situacao_pessoa: buscas ambíguas, formatos e partes que falham. */
+/** Casos de borda de consultar_situacao_imovel e consultar_situacao_pessoa: buscas ambíguas, formatos e partes que falham. */
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
@@ -34,7 +34,7 @@ describe("lista e escalares", () => {
   });
 });
 
-describe("situacao_pessoa", () => {
+describe("consultar_situacao_pessoa", () => {
   const PESSOA = { id_pessoa_pes: "35", st_nome_pes: "Fulana Exemplo", id_sacado_sac: "0" };
 
   it("pelo ID: sem cadastro de cliente, não busca cobranças; contratos sem lista de pessoas valem", async () => {
@@ -44,7 +44,7 @@ describe("situacao_pessoa", () => {
       [/\/imoveis\?/, embrulhar([{ id_imovel_imo: "5", st_identificador_imo: "CA0005" }])],
       [/\/imoveisdespesa\?/, embrulhar([{ id_proprietariodebito_imod: "35", vl_valor_imod: "-10" }])],
     ]);
-    const r = await chamar(fetch, "situacao_pessoa", { id: 35 });
+    const r = await chamar(fetch, "consultar_situacao_pessoa", { id: 35 });
     expect(r.pessoa).toMatchObject({ id_pessoa_pes: "35", link_erp: expect.stringContaining("/pessoas/id/35") });
     expect(r.cobrancasPendentes).toEqual({ total: 0, aviso: "pessoa sem cadastro de cliente (id_sacado_sac) no ERP" });
     expect(r.contratosComoInquilino.total).toBe(1);
@@ -55,35 +55,37 @@ describe("situacao_pessoa", () => {
 
   it("pelo ID que não existe: pessoa não encontrada", async () => {
     const fetch = routeFetch([[/\/pessoas\?/, embrulhar([])]]);
-    expect(await chamar(fetch, "situacao_pessoa", { id: 1 })).toEqual({ erro: "Pessoa não encontrada." });
+    expect(await chamar(fetch, "consultar_situacao_pessoa", { id: 1 })).toEqual({ erro: "Pessoa não encontrada." });
   });
 
   it("pelo nome com um só resultado, usa esse mesmo sem nome igual", async () => {
     const fetch = routeFetch([[/\/pessoas\?/, embrulhar([PESSOA])]]);
-    const r = await chamar(fetch, "situacao_pessoa", { nome: "fulana" });
+    const r = await chamar(fetch, "consultar_situacao_pessoa", { nome: "fulana" });
     expect(r.pessoa.id_pessoa_pes).toBe("35");
   });
 
   it("pelo nome com vários resultados: escolhe o nome exato ou devolve candidatos", async () => {
     const varios = [PESSOA, { id_pessoa_pes: "36", st_nome_pes: "Fulana Exemplo Filha" }, { id_pessoa_pes: "37" }];
     const fetch = routeFetch([[/\/pessoas\?/, embrulhar(varios)]]);
-    expect((await chamar(fetch, "situacao_pessoa", { nome: " fulana exemplo " })).pessoa.id_pessoa_pes).toBe("35");
-    const ambiguo = await chamar(fetch, "situacao_pessoa", { nome: "Fulana" });
+    expect((await chamar(fetch, "consultar_situacao_pessoa", { nome: " fulana exemplo " })).pessoa.id_pessoa_pes).toBe(
+      "35",
+    );
+    const ambiguo = await chamar(fetch, "consultar_situacao_pessoa", { nome: "Fulana" });
     expect(ambiguo.erro).toBe("Mais de uma pessoa encontrada.");
     expect(ambiguo.candidatos).toHaveLength(3);
   });
 });
 
-describe("situacao_imovel", () => {
+describe("consultar_situacao_imovel", () => {
   const IMOVEL = { id_imovel_imo: "183", st_identificador_imo: "AP0038" };
 
   it("pelo código sem resultado: não encontrado e sem lista de parecidos", async () => {
     const fetch = routeFetch([[/\/imoveis\?/, embrulhar([{ id_imovel_imo: "1" }])]]);
-    const r = await chamar(fetch, "situacao_imovel", { codigo: "XX9999" });
+    const r = await chamar(fetch, "consultar_situacao_imovel", { codigo: "XX9999" });
     expect(r.erro).toBe("Imóvel não encontrado com esse código ou ID.");
     expect(r.parecidos).toEqual([{ id_imovel_imo: "1" }]);
     const vazio = routeFetch([[/\/imoveis\?/, embrulhar([])]]);
-    expect(await chamar(vazio, "situacao_imovel", { codigo: "XX9999" })).toEqual({
+    expect(await chamar(vazio, "consultar_situacao_imovel", { codigo: "XX9999" })).toEqual({
       erro: "Imóvel não encontrado com esse código ou ID.",
     });
   });
@@ -103,7 +105,7 @@ describe("situacao_imovel", () => {
       [/\/vistorias\?/, embrulhar([{ id_vistoria_vis: "3", id_imovel_imo: "183", dt_vistoria_vis: "01/02/2026" }])],
       [/\/cobrancas\?/, embrulhar([])],
     ]);
-    const r = await chamar(fetch, "situacao_imovel", { id: 183 });
+    const r = await chamar(fetch, "consultar_situacao_imovel", { id: 183 });
     expect(r.proprietarios).toBeUndefined();
     expect(r.contratoAtivo).toMatchObject({ id_contrato_con: "1" });
     expect(r.contratoAtivo.inquilinos).toBeUndefined();
@@ -121,13 +123,13 @@ describe("situacao_imovel", () => {
       [/\/manutencoes\?/, embrulhar([])],
       [/\/vistorias\?/, embrulhar([])],
     ]);
-    const r = await chamar(semContrato, "situacao_imovel", { codigo: "ap0038" });
+    const r = await chamar(semContrato, "consultar_situacao_imovel", { codigo: "ap0038" });
     expect(r.contratoAtivo).toBe("nenhum contrato ativo");
     expect(r.cobrancasPendentes).toEqual({ total: 0 });
     expect(r.ultimaVistoria).toBe("nenhuma vistoria encontrada");
 
     const falhando = routeFetch([[/\/imoveis\?/, embrulhar([IMOVEL])]]);
-    const f = await chamar(falhando, "situacao_imovel", { id: 183 });
+    const f = await chamar(falhando, "consultar_situacao_imovel", { id: 183 });
     expect(f.contratoAtivo).toEqual({ erro: expect.any(String) });
     expect(f.outrosContratosAtivos).toBeUndefined();
     expect(f.cobrancasPendentes).toEqual({ total: 0 });

@@ -19,8 +19,11 @@ export const ERP_SERVER_NAME = "superlogica-erp";
 
 const INSTRUCOES_LEITURA =
   "ERP Superlógica Imobiliárias (contratos, imóveis, cobranças, repasses, pessoas) e financeiro. Para um imóvel ou " +
-  "uma pessoa, comece por situacao_imovel ou situacao_pessoa. Código do imóvel (ex.: AP0038) = st_identificador_imo. " +
-  "CPF/CNPJ e dados bancários vêm mascarados. Respostas longas são cortadas: filtre e pagine.";
+  "uma pessoa, comece por consultar_situacao_imovel ou consultar_situacao_pessoa. Código do imóvel (ex.: AP0038) = st_identificador_imo. " +
+  "CPF/CNPJ e dados bancários vêm mascarados. Respostas longas são cortadas: filtre e pagine. No financeiro: o que o " +
+  "inquilino paga é listar_cobrancas; o que vai ao proprietário, listar_repasses; despesas lançadas em contrato, " +
+  "listar_despesas_contrato, e em imóvel vago, listar_despesas_imoveis_vagos; contas da própria imobiliária, " +
+  "listar_contas_a_pagar; receitas fora do aluguel, listar_receitas_avulsas.";
 
 const INSTRUCOES_ESCRITA =
   " Ferramentas '(escrita)' gravam no ERP em 2 etapas: sem confirmar devolvem a prévia; mostre ao usuário e só " +

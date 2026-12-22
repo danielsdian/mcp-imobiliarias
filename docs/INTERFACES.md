@@ -14,7 +14,7 @@ Referência das interfaces do conector: ferramentas MCP, rotas HTTP e variáveis
 | Ferramenta | Modo | Parâmetros (`?` = opcional) |
 | :---- | :---- | :---- |
 | `listar_contratos` | leitura | `id?`, `status?`, `incluirProprietarios?`, `incluirInquilinos?`, `incluirImoveis?`, `inquilinos?`, `proprietarios?`, `imoveis?`, `pagina?`, `itensPorPagina?` |
-| `historico_contrato` | leitura | `id` |
+| `listar_historico_contrato` | leitura | `id` |
 | `listar_imoveis` | leitura | `id?`, `pesquisa?`, `proprietarios?`, `status?`, `pagina?`, `itensPorPagina?` |
 | `listar_cidades_bairros` | leitura | `tipo` |
 | `listar_encargos_imovel` | leitura | `idImovel` |
@@ -42,8 +42,8 @@ Referência das interfaces do conector: ferramentas MCP, rotas HTTP e variáveis
 | `listar_receitas_avulsas` | leitura | `apenasForaDeCobranca?`, `clientes?`, `completo?`, `pagina?`, `itensPorPagina?` |
 | `listar_notas_fiscais` | leitura | `dataInicio?`, `dataFim?`, `status?`, `clientes?`, `completo?`, `pagina?`, `itensPorPagina?` |
 | `listar_formas_pagamento` | leitura | - |
-| `situacao_imovel` | leitura | `codigo?`, `id?`, `maxItens?` |
-| `situacao_pessoa` | leitura | `nome?`, `cpfCnpj?`, `id?`, `incluirEncerrados?`, `maxItens?` |
+| `consultar_situacao_imovel` | leitura | `codigo?`, `id?`, `maxItens?` |
+| `consultar_situacao_pessoa` | leitura | `nome?`, `cpfCnpj?`, `id?`, `incluirEncerrados?`, `maxItens?` |
 | `calcular_dre` | leitura | `dataInicio`, `dataFim`, `regime?`, `nivel?`, `idPlano?`, `idConta?` |
 | `calcular_fluxo_caixa` | leitura | `dataInicio`, `dataFim`, `agruparPor?`, `idConta?` |
 | `adicionar_historico_contrato` | escrita | `idContrato`, `texto`, `confirmar?`, `idPrevia?` |

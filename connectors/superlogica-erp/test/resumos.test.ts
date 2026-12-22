@@ -133,11 +133,11 @@ function rotasImovel() {
   ]);
 }
 
-describe("situacao_imovel", () => {
+describe("consultar_situacao_imovel", () => {
   it("acha o imóvel pelo código exato e junta contrato, cobranças, repasses, manutenções e vistoria", async () => {
     const fetch = rotasImovel();
     const client = await connect(fetch);
-    const r = await client.callTool({ name: "situacao_imovel", arguments: { codigo: "ap0038" } });
+    const r = await client.callTool({ name: "consultar_situacao_imovel", arguments: { codigo: "ap0038" } });
     expect(r.isError).toBeFalsy();
     const s = json(r);
 
@@ -190,7 +190,7 @@ describe("situacao_imovel", () => {
 
   it("devolve parecidos quando o código não bate exatamente", async () => {
     const client = await connect(rotasImovel());
-    const s = json(await client.callTool({ name: "situacao_imovel", arguments: { codigo: "AP003" } }));
+    const s = json(await client.callTool({ name: "consultar_situacao_imovel", arguments: { codigo: "AP003" } }));
     expect(s.erro).toMatch(/não encontrado/);
     expect(s.parecidos).toHaveLength(2);
   });
@@ -203,7 +203,7 @@ describe("situacao_imovel", () => {
       [/\/vistorias\?/, embrulhar([])],
     ]);
     const client = await connect(fetch);
-    const s = json(await client.callTool({ name: "situacao_imovel", arguments: { id: 183 } }));
+    const s = json(await client.callTool({ name: "consultar_situacao_imovel", arguments: { id: 183 } }));
     expect(s.imovel.id_imovel_imo).toBe("183");
     expect(s.manutencoes.erro).toMatch(/404/);
     expect(s.contratoAtivo).toBe("nenhum contrato ativo");
@@ -214,15 +214,15 @@ describe("situacao_imovel", () => {
   it("exige código ou ID e rejeita código com caracteres estranhos", async () => {
     const fetch = rotasImovel();
     const client = await connect(fetch);
-    expect((await client.callTool({ name: "situacao_imovel", arguments: {} })).isError).toBe(true);
-    expect((await client.callTool({ name: "situacao_imovel", arguments: { codigo: "AP0038&x=1" } })).isError).toBe(
-      true,
-    );
+    expect((await client.callTool({ name: "consultar_situacao_imovel", arguments: {} })).isError).toBe(true);
+    expect(
+      (await client.callTool({ name: "consultar_situacao_imovel", arguments: { codigo: "AP0038&x=1" } })).isError,
+    ).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
 });
 
-describe("situacao_pessoa", () => {
+describe("consultar_situacao_pessoa", () => {
   const PESSOA = {
     id_pessoa_pes: "35",
     id_sacado_sac: "40",
@@ -251,7 +251,7 @@ describe("situacao_pessoa", () => {
   it("acha pelo CPF (só dígitos) sem devolver o CPF e junta contratos, imóveis, cobranças e repasses", async () => {
     const fetch = rotasPessoa();
     const client = await connect(fetch);
-    const r = await client.callTool({ name: "situacao_pessoa", arguments: { cpfCnpj: "529.982.247-25" } });
+    const r = await client.callTool({ name: "consultar_situacao_pessoa", arguments: { cpfCnpj: "529.982.247-25" } });
     const s = json(r);
     expect(s.pessoa).toMatchObject({
       id_pessoa_pes: "35",
@@ -282,7 +282,7 @@ describe("situacao_pessoa", () => {
     const client = await connect(
       rotasPessoa([PESSOA, { ...PESSOA, id_pessoa_pes: "36", st_nome_pes: "Proprietária Exemplo Filha" }]),
     );
-    const s = json(await client.callTool({ name: "situacao_pessoa", arguments: { nome: "Proprietária" } }));
+    const s = json(await client.callTool({ name: "consultar_situacao_pessoa", arguments: { nome: "Proprietária" } }));
     expect(s.erro).toMatch(/Mais de uma/);
     expect(s.candidatos).toHaveLength(2);
     expect(JSON.stringify(s)).not.toContain(CPF);
@@ -293,7 +293,7 @@ describe("situacao_pessoa", () => {
     const client = await connect(fetch);
     const s = json(
       await client.callTool({
-        name: "situacao_pessoa",
+        name: "consultar_situacao_pessoa",
         arguments: { nome: "proprietária exemplo", incluirEncerrados: true },
       }),
     );
@@ -305,8 +305,10 @@ describe("situacao_pessoa", () => {
   it("exige nome, CPF/CNPJ ou ID", async () => {
     const fetch = rotasPessoa();
     const client = await connect(fetch);
-    expect((await client.callTool({ name: "situacao_pessoa", arguments: {} })).isError).toBe(true);
-    expect((await client.callTool({ name: "situacao_pessoa", arguments: { cpfCnpj: "abc" } })).isError).toBe(true);
+    expect((await client.callTool({ name: "consultar_situacao_pessoa", arguments: {} })).isError).toBe(true);
+    expect((await client.callTool({ name: "consultar_situacao_pessoa", arguments: { cpfCnpj: "abc" } })).isError).toBe(
+      true,
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 });
