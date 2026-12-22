@@ -169,6 +169,14 @@ describe("hardening dos Dockerfiles", () => {
     }
   });
 
+  it.each(DOCKERFILES)("%s: tem HEALTHCHECK, com intervalo e timeout, sem curl", (f) => {
+    const checks = instrucoes(f).filter((l) => /^HEALTHCHECK\s/i.test(l));
+    expect(checks, `${f}: sem HEALTHCHECK`).toHaveLength(1);
+    expect(checks[0]).toMatch(/--interval=\S+/);
+    expect(checks[0]).toMatch(/--timeout=\S+/);
+    expect(checks[0]).not.toMatch(/\bcurl\b/);
+  });
+
   it("a imagem final do Python aplica as correções do Debian e limpa o cache do APT", () => {
     const run = instrucoes("connectors/whatsapp/mcp/Dockerfile").join("\n");
     expect(run).toContain("apt-get upgrade -y --no-install-recommends");
