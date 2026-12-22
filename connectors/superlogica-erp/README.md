@@ -18,7 +18,7 @@ Servidor MCP **somente leitura por padrão** (com [escrita opcional e desligada]
 | `listar_lancamentos_iptu` | Lançamentos de IPTU | `GET /imoveis/lancamentosiptu` |
 | `listar_manutencoes` | Chamados de manutenção, com colunas principais por padrão (filtrados e paginados pelo conector, 20 por página) | `GET /manutencoes` |
 | `detalhar_manutencao` | Histórico, fornecedores ou orçamentos das manutenções (filtrados pelo ID no conector) | `GET /manutencoes/historico`, `/fornecedores`, `/orcamentos` |
-| `listar_vistorias` | Vistorias de entrada, saída ou periódicas | `GET /vistorias` |
+| `listar_vistorias` | Vistorias de entrada, saída ou periódicas (com `idImovel`, filtradas e paginadas pelo conector, 20 por página) | `GET /vistorias` |
 | `detalhar_vistoria` | Histórico ou modelos das vistorias | `GET /vistorias/historico`, `/modelos` |
 | `listar_despesas_contrato` | Despesas de contratos por período | `GET /despesas` |
 | `listar_despesas_imoveis_vagos` | Despesas de imóveis desocupados; `detalhado: true` usa a listagem com mais campos | `GET /imoveisdespesa`, `/imoveisdespesa/listar` |
@@ -52,7 +52,7 @@ Rotas de cadastro que não estão no SwaggerHub, mas usam os mesmos tokens, reun
 
 | Ferramenta | O que faz | Rota da API |
 | :---- | :---- | :---- |
-| `listar_inadimplencia` | Devedores em atraso, cada um com as cobranças vencidas (valor, multa, juros, segunda via) | `GET /inadimplencia` |
+| `listar_inadimplencia` | Devedores em atraso, cada um com as cobranças vencidas (valor, multa, juros, segunda via), paginados (padrão: página 1 com 50) | `GET /inadimplencia` |
 | `consultar_extrato_caixa` | Lançamentos do caixa num período (obrigatório), créditos e/ou débitos, por conta. Paginado pelo conector | `GET /caixa` |
 | `consultar_saldo_caixa` | Saldo atual, geral ou de uma conta | `GET /caixa/saldo` |
 | `listar_contas_bancarias` | Contas bancárias e de caixa, com os IDs usados nos filtros (agência e conta mascaradas) | `GET /contabancos` |
@@ -218,7 +218,7 @@ Os nomes antigos `SUPERLOGICA_TIMEOUT_MS`, `SUPERLOGICA_MAX_RESPONSE_CHARS` e `S
 
 ## 💻 Claude Desktop
 
-Mais simples: instale a extensão `superlogica-erp-<versão>.mcpb` das [releases](https://github.com/danielsdian/mcp-imobiliarias/releases) (dois cliques). Os campos do formulário são as variáveis acima, e os tokens ficam no cofre do sistema. Ou configure à mão:
+Mais simples: instale a extensão `superlogica-erp-<versão>.mcpb` das [releases](https://github.com/danielsdian/mcp-superlogica-imobiliarias/releases) (dois cliques). Os campos do formulário são as variáveis acima, e os tokens ficam no cofre do sistema. Ou configure à mão:
 
 ```json
 {
@@ -237,13 +237,13 @@ Mais simples: instale a extensão `superlogica-erp-<versão>.mcpb` das [releases
 
 ## 🌐 Servidor remoto
 
-Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão>` (ou `latest`, a última release). Mudanças por versão no [CHANGELOG do conector](CHANGELOG.md). Exemplo de `compose.yaml` e regras de exposição em [DOCKER.md](../../DOCKER.md).
+Imagem pronta, para amd64 e arm64: `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão>` (ou `latest`, a última release). Mudanças por versão no [CHANGELOG do conector](CHANGELOG.md). Exemplo de `compose.yaml` e regras de exposição em [DOCKER.md](../../DOCKER.md).
 
-**Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-imobiliarias --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
+**Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-superlogica-imobiliarias --signer-workflow danielsdian/mcp-superlogica-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
 
-- `ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão>`
+- `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão>`
 
-A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-imobiliarias/superlogica-erp:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
+A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
 
 ## 🔒 Segurança
 
