@@ -9,7 +9,7 @@ import { type ErpConfig, loadErpConfig } from "../src/config.js";
 import { Auditoria, resumirCorpo } from "../src/escrita/auditoria.js";
 import { SuperlogicaEscritaClient } from "../src/escrita/cliente.js";
 import { type EscritaConfig, loadEscritaConfig } from "../src/escrita/config.js";
-import { erroNoCorpo, ferramentasEscrita, valoresAcimaDoTeto } from "../src/escrita/ferramentas.js";
+import { decimalDaApi, erroNoCorpo, ferramentasEscrita, valoresAcimaDoTeto } from "../src/escrita/ferramentas.js";
 import { fabricaErp, resumoErp } from "../src/server.js";
 import { ERP_CONFIG } from "./fixtures.js";
 
@@ -177,6 +177,26 @@ describe("montagem dos corpos", () => {
       FL_B: 0,
       ITENS: [{ DT_ITEM: "12/14/2026", FL_C: 0 }],
     });
+  });
+
+  it("valores em formato brasileiro viram decimal com ponto (padrão da API)", async () => {
+    const { tool } = montar();
+    const r = (await tool("adicionar_item_vistoria").run({
+      campos: { ID_VISTORIA_VIS: 1, VL_ITEM: "1.850,00", ITENS: [{ VL_X: "12,5", VALOR: "99.90", ST_Y: "1,5" }] },
+    })) as { enviaria: Record<string, unknown> };
+    expect(r.enviaria).toEqual({
+      ID_VISTORIA_VIS: 1,
+      VL_ITEM: "1850.00",
+      ITENS: [{ VL_X: "12.5", VALOR: "99.90", ST_Y: "1,5" }],
+    });
+  });
+
+  it("decimalDaApi só converte o que é claramente formato brasileiro", () => {
+    expect(decimalDaApi("1.234.567,89")).toBe("1234567.89");
+    expect(decimalDaApi("-871,20")).toBe("-871.20");
+    expect(decimalDaApi("1850.00")).toBe("1850.00");
+    expect(decimalDaApi("1.850")).toBe("1.850");
+    expect(decimalDaApi("abc")).toBe("abc");
   });
 
   it("mesclar exige o ID numérico e um registro que exista", async () => {

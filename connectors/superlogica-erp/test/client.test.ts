@@ -2,7 +2,15 @@
 // Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 import { describe, expect, it, vi } from "vitest";
 import { mockFetch } from "../../../test-utils/helpers.js";
-import { buildQuery, READ_ONLY_PATHS, SuperlogicaApiError, SuperlogicaClient } from "../src/client.js";
+import {
+  buildQuery,
+  Limitador,
+  limitadorDoProcesso,
+  READ_ONLY_PATHS,
+  SuperlogicaApiError,
+  SuperlogicaClient,
+} from "../src/client.js";
+import { loadErpConfig, RITMO_PADRAO } from "../src/config.js";
 import { SL } from "./fixtures.js";
 
 const CFG = { ...SL, timeoutMs: 1_000 };
@@ -75,5 +83,49 @@ describe("SuperlogicaClient", () => {
       throw new Error("ECONNREFUSED");
     });
     await expect(new SuperlogicaClient(CFG, broken).get("/imoveis")).rejects.toThrow("ECONNREFUSED");
+  });
+});
+
+describe("ritmo das chamadas (recomendação da Superlógica)", () => {
+  it("repete GET barrado por rajada (429) antes de falhar", async () => {
+    let n = 0;
+    const fetch = vi.fn(async () => (n++ === 0 ? new Response("", { status: 429 }) : new Response("[]")));
+    const client = new SuperlogicaClient(CFG, fetch, { esperar: async () => {} });
+    expect(await client.get("/imoveis")).toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("limita as chamadas simultâneas e espaça o início de cada uma", async () => {
+    let relogio = 0;
+    const esperas: number[] = [];
+    const limitador = new Limitador(
+      { concorrencia: 2, intervaloMs: 250 },
+      async (ms) => {
+        esperas.push(ms);
+        relogio += ms;
+      },
+      () => relogio,
+    );
+    let ativos = 0;
+    let pico = 0;
+    const fetch = vi.fn(async () => {
+      ativos++;
+      pico = Math.max(pico, ativos);
+      await new Promise((r) => setTimeout(r, 5));
+      ativos--;
+      return new Response("[]");
+    });
+    const client = new SuperlogicaClient(CFG, fetch, { limitador });
+    await Promise.all(Array.from({ length: 5 }, () => client.getFinanceiro("/caixa")));
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(pico).toBeLessThanOrEqual(2);
+    expect(relogio).toBe(1000); // 5 inícios, 250 ms entre eles
+    expect(esperas.every((ms) => ms > 0)).toBe(true);
+  });
+
+  it("loadErpConfig liga o ritmo padrão (4 simultâneas, 250 ms)", () => {
+    expect(RITMO_PADRAO).toEqual({ concorrencia: 4, intervaloMs: 250 });
+    expect(loadErpConfig({ SUPERLOGICA_APP_TOKEN: "a", SUPERLOGICA_ACCESS_TOKEN: "b" }).ritmo).toEqual(RITMO_PADRAO);
+    expect(limitadorDoProcesso(RITMO_PADRAO)).toBe(limitadorDoProcesso({ ...RITMO_PADRAO }));
   });
 });

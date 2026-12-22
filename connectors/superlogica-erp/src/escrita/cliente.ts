@@ -7,7 +7,7 @@
  * Só é instanciado quando SUPERLOGICA_ESCRITA está ligada.
  */
 
-import { ApiError, defaultFetch, type FetchLike } from "@mcp-imobiliarias/core/http.js";
+import { ApiError, bloqueioDeInfraestrutura, defaultFetch, type FetchLike } from "@mcp-imobiliarias/core/http.js";
 import { CATALOGO } from "./catalogo.js";
 
 export type MetodoEscrita = "POST" | "PUT";
@@ -18,7 +18,8 @@ export interface RotaEscrita {
 
 /**
  * Pares (método, rota) permitidos: os das operações básicas e os do catálogo, todos da especificação
- * do SwaggerHub v1.0.0. Não há DELETE (a API nem oferece) e nenhuma rota vem do modelo.
+ * do SwaggerHub v1.0.0. A spec tem DELETE em vários módulos, mas o conector não usa nenhum (exige
+ * decisão do mantenedor) e nenhuma rota vem do modelo.
  */
 export const ROTAS_ESCRITA: readonly RotaEscrita[] = [
   { metodo: "POST", rota: "/contratos/historico" },
@@ -83,8 +84,10 @@ export class SuperlogicaEscritaClient {
 
     const texto = await response.text();
     if (!response.ok) {
-      const dica =
-        response.status === 401 || response.status === 403
+      // Sem nova tentativa automática: um POST repetido poderia gravar duas vezes.
+      const dica = bloqueioDeInfraestrutura(response, texto)
+        ? " Limite de requisições em rajada: aguarde alguns segundos e confira no ERP se a gravação aconteceu antes de repetir."
+        : response.status === 401 || response.status === 403
           ? " Verifique o token de escrita e as permissões do usuário."
           : "";
       throw new ApiError(

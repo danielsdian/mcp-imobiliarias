@@ -279,13 +279,24 @@ function shapeCatalogo(op: OperacaoCatalogo): z.ZodRawShape {
   };
 }
 
-/** Datas informadas pelo usuário viram MM/DD/AAAA; booleanos viram 0/1. */
+/**
+ * Valor em formato brasileiro ("1.850,00", "1850,5") vira o decimal com ponto que a API exige
+ * ("1850.00"). Sem vírgula, o texto vai como veio: "1.850" pode ser mil e oitocentos ou 1,85.
+ */
+export function decimalDaApi(valor: string): string {
+  const v = valor.trim();
+  if (/^-?\d{1,3}(\.\d{3})+,\d+$|^-?\d+,\d+$/.test(v)) return v.replace(/\./g, "").replace(",", ".");
+  return valor;
+}
+
+/** Datas informadas pelo usuário viram MM/DD/AAAA; valores, decimal com ponto; booleanos viram 0/1. */
 function normalizarCampos(campos: Record<string, unknown>): CorpoEscrita {
   const valor = (k: string, v: unknown): ValorEscrita => {
     if (typeof v === "boolean") return v ? 1 : 0;
     if (typeof v === "string" && /^(DT_|VENCIMENTO)/i.test(k) && /^\d{2}\/\d{2}\/\d{4}$|^\d{4}-\d{2}-\d{2}$/.test(v)) {
       return toSuperlogicaDate(v) as string;
     }
+    if (typeof v === "string" && /^(VL_|VALOR$)/i.test(k)) return decimalDaApi(v);
     return v as ValorEscrita;
   };
   const out: CorpoEscrita = {};

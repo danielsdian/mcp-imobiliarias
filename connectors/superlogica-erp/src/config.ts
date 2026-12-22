@@ -7,11 +7,25 @@ export const DEFAULT_BASE_URL = "https://apps.superlogica.net/imobiliaria/api";
 /** API Financeiro da Superlógica: mesma licença e mesmos tokens do ERP. */
 export const DEFAULT_FINANCEIRO_BASE_URL = "https://api.superlogica.net/v2/financeiro";
 
+/** Chamadas simultâneas e intervalo mínimo entre o início de cada uma. */
+export interface RitmoConfig {
+  concorrencia: number;
+  intervaloMs: number;
+}
+
+/**
+ * Recomendação do suporte da Superlógica (dez/2026) para rotinas em lote: de 5 a 10 requisições
+ * simultâneas, com 200 a 500 ms entre elas. Ficamos abaixo do mínimo de simultâneas.
+ */
+export const RITMO_PADRAO: RitmoConfig = { concorrencia: 4, intervaloMs: 250 };
+
 export interface SuperlogicaConfig {
   appToken: string;
   accessToken: string;
   baseUrl: string;
   financeiroBaseUrl: string;
+  /** Ausente: sem limitador (testes). loadErpConfig sempre preenche com RITMO_PADRAO. */
+  ritmo?: RitmoConfig;
 }
 
 export type ErpConfig = CommonConfig &
@@ -35,6 +49,7 @@ export function loadErpConfig(env: Env = process.env): ErpConfig {
       env.SUPERLOGICA_FINANCEIRO_BASE_URL,
       DEFAULT_FINANCEIRO_BASE_URL,
     ),
+    ritmo: RITMO_PADRAO,
     escrita: loadEscritaConfig(env, { appToken, accessToken }),
   };
 }

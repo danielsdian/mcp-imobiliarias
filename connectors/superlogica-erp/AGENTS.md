@@ -11,6 +11,8 @@ Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita se
 ## Armadilhas conhecidas
 
 - **Datas:** a API só aceita **MM/DD/AAAA**; DD/MM dá erro 500. As ferramentas recebem DD/MM/AAAA ou AAAA-MM-DD e convertem com `toSuperlogicaDate()`.
+- **Decimais:** a API usa ponto (`1850.00`). A escrita converte valores `VL_*`/`VALOR` com vírgula (`1.850,00`) com `decimalDaApi()`; a leitura aceita os dois com `valorNumerico()`.
+- **Limite de requisições:** sem limite fixo por rota, mas o Cloudflare/WAF da Superlógica responde 429 ou 403 em rajadas, e o suporte recomenda de 5 a 10 chamadas simultâneas com 200 a 500 ms entre elas (22/12/2026). O cliente de leitura passa tudo pelo `Limitador` (`RITMO_PADRAO`: 4 simultâneas, 250 ms) e repete o GET barrado (`RETRY_SUPERLOGICA`, respeita `Retry-After`). Rotina em lote nova não precisa de pausa própria; não troque o cliente por `fetch` direto. A escrita não repete sozinha.
 - **Formato:** a API Imobiliárias embrulha as listas em `{ status, session, data: [...] }`; a Financeiro devolve a lista direto. Todo `transform` deve usar `naLista()` para funcionar nos dois.
 - **Paginação:** `pagina` e `itensPorPagina` não estão na spec, e algumas rotas os ignoram (ex.: `/caixa`). Nesses casos (inclusive `/manutencoes`), pagine no conector com `transform: paginarLocalmente`. `/manutencoes` respeita `pagina` mas não `itensPorPagina` nem os filtros de imóvel e contrato: peça `pagina=1&itensPorPagina=500` e filtre e pagine no conector. As rotas de detalhes de manutenção ignoram o `id`: filtre com `filtrarPor()`.
 - **Tamanho:** cada contrato tem mais de 160 campos. Mantenha `comDadosDos*=0` por padrão e `apenasColunasPrincipais=1` onde a rota aceitar.
