@@ -111,7 +111,7 @@ jobs:
       - run: npm run mcpb -- superlogica-erp
       - name: SBOM e SHA256SUMS
         run: |
-          npm sbom --sbom-format cyclonedx --omit dev --workspace connectors/superlogica-erp > dist-mcpb/superlogica-erp-sbom.cdx.json
+          node scripts/gerar-sbom.mjs connectors/superlogica-erp > dist-mcpb/superlogica-erp-sbom.cdx.json
           cp .openvex.json dist-mcpb/openvex.json
           cd dist-mcpb && sha256sum *.mcpb *-sbom.cdx.json openvex.json > SHA256SUMS.txt
       # Sujeitos da proveniência SLSA: tudo que está no SHA256SUMS.txt e o próprio SHA256SUMS.txt.
@@ -223,7 +223,7 @@ jobs:
       - name: Empacotar, SBOM e SHA256SUMS
         run: |
           mkdir dist-core
-          npm sbom --sbom-format cyclonedx --omit dev --workspace packages/core > dist-core/core-sbom.cdx.json
+          node scripts/gerar-sbom.mjs packages/core > dist-core/core-sbom.cdx.json
           (cd packages/core && npm pkg set name=@danielsdian/mcp-core && npm pack --pack-destination "$GITHUB_WORKSPACE/dist-core")
           cp .openvex.json dist-core/openvex.json
           cd dist-core && sha256sum *.tgz *-sbom.cdx.json openvex.json > SHA256SUMS.txt
