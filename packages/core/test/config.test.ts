@@ -16,6 +16,11 @@ describe("configuração comum", () => {
     );
   });
 
+  it("lê MCP_NOME sem espaços nas pontas e ignora vazio", () => {
+    expect(loadCommonConfig({ MCP_NOME: "  Contatos Pessoal " }).nomeExibicao).toBe("Contatos Pessoal");
+    expect(loadCommonConfig({ MCP_NOME: "  " }).nomeExibicao).toBeUndefined();
+  });
+
   it("recusa números inválidos", () => {
     expect(() => loadCommonConfig({ MCP_TIMEOUT_MS: "abc" })).toThrow(ConfigError);
   });

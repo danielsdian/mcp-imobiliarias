@@ -9,6 +9,8 @@ export interface CommonConfig {
   timeoutMs: number;
   maxResponseChars: number;
   maskSensitive: boolean;
+  /** Nome do conector no cliente (MCP_NOME), para distinguir instâncias da mesma imagem. */
+  nomeExibicao?: string;
 }
 
 export class ConfigError extends Error {
@@ -41,6 +43,7 @@ export function loadCommonConfig(env: Env): CommonConfig {
     timeoutMs: parsePositiveInt("MCP_TIMEOUT_MS", pick("TIMEOUT_MS"), 20_000),
     maxResponseChars: parsePositiveInt("MCP_MAX_RESPONSE_CHARS", pick("MAX_RESPONSE_CHARS"), 40_000),
     maskSensitive: parseBool(pick("MASK_SENSITIVE"), true),
+    nomeExibicao: env.MCP_NOME?.trim() || undefined,
   };
 }
 
