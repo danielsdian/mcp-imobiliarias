@@ -96,6 +96,27 @@ describe("mascaramento em texto livre", () => {
   });
 });
 
+describe("código de unidade consumidora de energia", () => {
+  // Fictícios. O final do primeiro não é um CPF válido; o do segundo é o CPF de teste.
+  const CODIGO = "4.001.234.567-89";
+  const CODIGO_COM_DV = `1.${CPF}`;
+
+  it("não mascara o código no campo do imóvel, mesmo que o final pareça um CPF válido", () => {
+    expect(maskSensitive({ st_codenergia_imo: CODIGO })).toEqual({ st_codenergia_imo: CODIGO });
+    expect(maskSensitive({ st_codenergia_imo: CODIGO_COM_DV })).toEqual({ st_codenergia_imo: CODIGO_COM_DV });
+  });
+
+  it("não mascara o código citado em texto livre", () => {
+    expect(maskDocumentsInText(`UC ${CODIGO} da CPFL`)).toBe(`UC ${CODIGO} da CPFL`);
+  });
+
+  it("continua mascarando CPF válido colado a ponto ou item de lista", () => {
+    expect(maskDocumentsInText(`CPF no.${CPF}`)).toBe("CPF no.***.982.247-**");
+    expect(maskDocumentsInText(`lista 1.${CPF}`)).toBe("lista 1.***.982.247-**");
+    expect(maskSensitive({ st_cpf_pes: CODIGO_COM_DV })).toEqual({ st_cpf_pes: MASK });
+  });
+});
+
 describe("maskSensitive", () => {
   it("mascara recursivamente sem alterar o original", () => {
     const original = {
