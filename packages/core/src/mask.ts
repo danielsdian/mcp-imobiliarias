@@ -140,12 +140,26 @@ const FORMATTED_CNPJ = /(?<![0-9A-Z])[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}\/[0-9
 const RAW_14 = /(?<![0-9A-Z])[0-9A-Z]{12}\d{2}(?![0-9A-Z])/g;
 const RAW_11 = /(?<!\d)\d{11}(?!\d)/g;
 
+// Código de unidade consumidora de energia (N.NNN.NNN.NNN-NN, ex.: st_codenergia_imo): o final tem o formato de um CPF.
+const CODIGO_ENERGIA = /^\s*\d\.\d{3}\.\d{3}\.\d{3}-\d{2}\s*$/;
+
+/**
+ * CPF formatado colado a "dígito." faz parte de um número maior. No meio de um texto, só fica sem
+ * máscara se não for um CPF válido, para não deixar passar um CPF escrito depois de um item de lista.
+ */
+function maskFormattedCpf(match: string, offset: number, text: string): string {
+  const numeroMaior = /\d\.$/.test(text.slice(Math.max(0, offset - 2), offset));
+  return numeroMaior && !isValidCpf(match) ? match : maskCpf(match);
+}
+
 /** Mascara CPFs e CNPJs encontrados em qualquer texto livre. */
 export function maskDocumentsInText(text: string): string {
+  // O valor inteiro é um código de energia: nenhum CPF é escrito assim.
+  if (CODIGO_ENERGIA.test(text)) return text;
   return (
     text
       .replace(FORMATTED_CNPJ, (m) => maskCnpj(m))
-      .replace(FORMATTED_CPF, (m) => maskCpf(m))
+      .replace(FORMATTED_CPF, maskFormattedCpf)
       // Sem pontuação, só mascara se o dígito verificador bater, para não esconder telefones.
       .replace(RAW_14, (m) => (isValidCnpj(m) ? maskCnpj(m) : m))
       .replace(RAW_11, (m) => (isValidCpf(m) ? maskCpf(m) : m))
