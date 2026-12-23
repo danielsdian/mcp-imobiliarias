@@ -6,9 +6,9 @@ O conector tem uma **imagem pronta**, publicada automaticamente no GitHub Contai
 | :---- | :---- |
 | `superlogica-erp` | `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp:latest` |
 
-> **Outros conectores:** desde dezembro de 2026, as imagens novas do WhatsApp, do Google Contatos e da Scaza saem pelos repositórios de cada um ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)): `ghcr.io/danielsdian/mcp-whatsapp/{bridge,mcp,whisper}`, `ghcr.io/danielsdian/mcp-google-contatos` e `ghcr.io/danielsdian/mcp-scaza`, com o `DOCKER.md` de cada repositório. As tags antigas desses conectores continuam publicadas nos caminhos deste repositório, sem atualizações.
+> **Outros conectores:** desde dezembro de 2026, as imagens novas do WhatsApp, do Google Contatos e da Scaza saem pelos repositórios de cada um ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)): `ghcr.io/danielsdian/mcp-whatsapp/{bridge,mcp,whisper}`, `ghcr.io/danielsdian/mcp-google-contatos` e `ghcr.io/danielsdian/mcp-scaza`, com o `DOCKER.md` de cada repositório.
 >
-> **Caminho antigo das imagens:** o repositório se chamava `mcp-imobiliarias`, e o workflow publica em `ghcr.io/<dono>/<repositório>/<conector>`. Desde a troca de nome, em dezembro de 2026, `nightly` e as releases novas saem em `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/`. As tags até `superlogica-erp` 0.13.0, `google-contatos` 2.3.2, `whatsapp` 0.7.5 e `scaza` 1.0.2 continuam em `ghcr.io/danielsdian/mcp-imobiliarias/<conector>`, mas esse caminho não recebe mais atualizações: troque o `image:` do `compose.yaml` para o caminho novo.
+> **Caminho antigo das imagens:** o repositório se chamava `mcp-imobiliarias`. As imagens em `ghcr.io/danielsdian/mcp-imobiliarias/` foram removidas em dezembro de 2026: no `compose.yaml`, use `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/superlogica-erp`.
 
 No servidor não é preciso clonar o repositório nem fazer build: o `docker compose` só baixa as imagens. Para compilar uma imagem localmente, use o [`docker/node.Dockerfile`](docker/node.Dockerfile) com `--build-arg CONNECTOR=superlogica-erp`. A imagem liga a entrada HTTP nativa do núcleo (`MCP_TRANSPORTE=http`): **Streamable HTTP** sem estado na porta `8080`, com [OAuth 2.1](#oauth-21-recomendado) opcional. Assim o Claude (web, desktop e celular) pode usar o conector como **conector personalizado**.
 
@@ -44,7 +44,7 @@ Para atualizar, leia o CHANGELOG do conector, troque a versão e rode `docker co
 
 ## Acesso às imagens
 
-O repositório é público, mas o GHCR cria cada pacote como **privado** na primeira publicação. Para dispensar login no servidor, deixe o pacote público uma vez em **Packages > mcp-superlogica-imobiliarias/<conector> > Package settings > Change visibility** (os pacotes do caminho antigo, `mcp-imobiliarias/<conector>`, têm a visibilidade própria).
+O repositório é público, mas o GHCR cria cada pacote como **privado** na primeira publicação. Para dispensar login no servidor, deixe o pacote público uma vez em **Packages > mcp-superlogica-imobiliarias/<conector> > Package settings > Change visibility**.
 
 Se preferir manter o pacote privado, o servidor precisa fazer login uma vez:
 
