@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.17.0...superlogica-erp-v0.18.0) (2026-12-23)
+
+
+### Adicionado
+
+* **core:** anuncia um nome legível no handshake e aceita MCP_NOME ([#244](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/244)) ([60883c7](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/60883c76c5983b3ecb938123fa31e512539fde58383a391ffca5e2a2c6f17316))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @mcp-imobiliarias/core bumped from 0.11.0 to 0.12.0
+
 ## [0.17.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/superlogica-erp-v0.16.1...superlogica-erp-v0.17.0) (2026-12-22)
 
 

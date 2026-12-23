@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.11.0...core-v0.12.0) (2026-12-23)
+
+
+### Adicionado
+
+* **core:** anuncia um nome legível no handshake e aceita MCP_NOME ([#244](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/244)) ([60883c7](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/60883c76c5983b3ecb938123fa31e512539fde58383a391ffca5e2a2c6f17316))
+
+
+### Corrigido
+
+* **core:** não mascara o código de energia do imóvel como CPF ([#247](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/247)) ([80ad77c](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/80ad77c015aa6d32d74af508132e3f7aae1b558fb7054e853a953ba1435e22ed))
+
 ## [0.11.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/core-v0.10.0...core-v0.11.0) (2026-12-22)
 
 
