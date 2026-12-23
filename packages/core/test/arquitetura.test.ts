@@ -275,8 +275,11 @@ describe("VEX (OpenVEX)", () => {
     const wf = ler(".github/workflows/release.yml");
     expect(
       wf.match(/provenance-name: \$\{\{ needs\.release-please\.outputs\.\w+_tag \}\}\.intoto\.jsonl/g)?.length,
-    ).toBe(1);
+    ).toBe(2);
     expect(wf.match(/dist-mcpb\/\*\.intoto\.jsonl/g)?.length).toBe(1);
+    expect(wf.match(/dist-core\/\*\.intoto\.jsonl/g)?.length).toBe(1);
+    expect(wf).toMatch(/publicar-core:\n(?:.*\n)*?    needs: \[release-please, npm-core, anexar-core\]/);
+    expect(job(wf, "publicar-core")).toContain("--draft=false --latest=false");
     for (const c of ["erp"]) {
       expect(wf).toMatch(
         new RegExp(`publicar-${c}:\\n(?:.*\\n)*?    needs: \\[release-please, imagens-${c}, anexar-${c}\\]`),
@@ -309,6 +312,15 @@ describe("SLSA Build Level 3: quem compila não assina", () => {
     expect(build).not.toMatch(/id-token|attestations|attest-build-provenance/);
     expect(job(release, `proveniencia-${c}`).match(gerador)?.[1]).toBe("generator_generic_slsa3");
     expect(job(release, `anexar-${c}`)).toMatch(/base64 -d \| sha256sum -c --strict/);
+  });
+
+  it("release: o núcleo é empacotado sem permissão de assinar e o mesmo .tgz vai para o npm e a release", () => {
+    const pacote = job(release, "pacote-core");
+    expect(pacote).toMatch(/permissions:\n {6}contents: read\n {4}outputs:/);
+    expect(pacote).not.toMatch(/id-token|attestations|attest-build-provenance/);
+    expect(job(release, "npm-core")).toContain("npm publish ./dist-core/*.tgz --provenance --access public");
+    expect(job(release, "proveniencia-core").match(gerador)?.[1]).toBe("generator_generic_slsa3");
+    expect(job(release, "anexar-core")).toMatch(/base64 -d \| sha256sum -c --strict/);
   });
 
   it("docker: o job image não assina; a proveniência sai do generator_container_slsa3", () => {
