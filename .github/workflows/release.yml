@@ -7,8 +7,9 @@ name: Releases
 #      releases no GitHub, publica as imagens com as tags de versão e `latest` e
 #      anexa a extensão .mcpb do Claude Desktop às releases, com VEX (OpenVEX), SBOM (CycloneDX),
 #      SHA256SUMS.txt e proveniência SLSA Build Level 3. O núcleo (packages/core) sai no npm como
-#      @danielsdian/mcp-core, com proveniência do próprio npm (trusted publishing).
-#   SLSA Build Level 3: quem compila não assina. Os jobs de build (mcpb-*) só têm `contents: read`
+#      @danielsdian/mcp-core, com proveniência do próprio npm (trusted publishing), e o mesmo .tgz
+#      vai para a release core-vX.Y.Z com SBOM, VEX, SHA256SUMS.txt e proveniência.
+#   SLSA Build Level 3: quem compila não assina. Os jobs de build (mcpb-*, pacote-core) só têm `contents: read`
 #      e entregam os arquivos e os hashes; a proveniência sai dos geradores oficiais e isolados do
 #      slsa-framework/slsa-github-generator (workflows reutilizáveis, referenciados por tag, como o
 #      projeto exige, já que o gerador confere a própria ref; o Scorecard aceita essa exceção):
@@ -189,17 +190,16 @@ jobs:
           shopt -s extglob
           gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt dist-mcpb/*.intoto.jsonl dist-mcpb/*.sigstore.json --repo "$GITHUB_REPOSITORY" --clobber
 
-  # Publica o núcleo no npm como @danielsdian/mcp-core (os conectores dos outros repositórios o
-  # instalam por alias, com o nome @mcp-imobiliarias/core; ADR 0006). Trusted publishing (OIDC),
-  # sem token guardado; o npm assina a proveniência (Sigstore) ligada a este workflow e a esta tag.
-  npm-core:
-    name: npm @danielsdian/mcp-core
+  # Empacota o núcleo sem poder assinar nem publicar. Este .tgz é o que vai para o npm e para a release.
+  pacote-core:
+    name: pacote @danielsdian/mcp-core
     needs: release-please
     if: needs.release-please.outputs.core == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # trusted publishing e proveniência do npm
+    outputs:
+      hashes: ${{ steps.hashes.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -217,6 +217,55 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: ./node_modules/.bin/tsc -b packages/core
+      # No monorepo o pacote se chama @mcp-imobiliarias/core (nome dos imports); no npm, @danielsdian/mcp-core.
+      - name: Empacotar, SBOM e SHA256SUMS
+        run: |
+          mkdir dist-core
+          npm sbom --sbom-format cyclonedx --omit dev --workspace packages/core > dist-core/core-sbom.cdx.json
+          (cd packages/core && npm pkg set name=@danielsdian/mcp-core && npm pack --pack-destination "$GITHUB_WORKSPACE/dist-core")
+          cp .openvex.json dist-core/openvex.json
+          cd dist-core && sha256sum *.tgz *-sbom.cdx.json openvex.json > SHA256SUMS.txt
+      - id: hashes
+        name: Hashes para o gerador SLSA
+        working-directory: dist-core
+        run: echo "hashes=$({ cat SHA256SUMS.txt; sha256sum SHA256SUMS.txt; } | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-core
+          path: |
+            dist-core/*.tgz
+            dist-core/*-sbom.cdx.json
+            dist-core/openvex.json
+            dist-core/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 5
+
+  # Publica o núcleo no npm como @danielsdian/mcp-core (os conectores dos outros repositórios o
+  # instalam por alias, com o nome @mcp-imobiliarias/core; ADR 0006). Trusted publishing (OIDC),
+  # sem token guardado; o npm assina a proveniência (Sigstore) ligada a este workflow e a esta tag.
+  npm-core:
+    name: npm @danielsdian/mcp-core
+    needs: [release-please, pacote-core]
+    if: needs.release-please.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # trusted publishing e proveniência do npm
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-core
+          path: dist-core
+      - name: Conferir os hashes do pacote
+        working-directory: dist-core
+        env:
+          HASHES: ${{ needs.pacote-core.outputs.hashes }}
+        run: echo "$HASHES" | base64 -d | sha256sum -c --strict
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
           registry-url: https://registry.npmjs.org
       # Trusted publishing (OIDC) exige npm >= 11.5.1; falha cedo em vez de cair num token inexistente.
       - name: Conferir versão do npm
@@ -226,14 +275,79 @@ jobs:
             echo "::error::npm $v; trusted publishing exige 11.5.1 ou mais novo." >&2
             exit 1
           fi
-      - run: npm ci --ignore-scripts
-      - run: ./node_modules/.bin/tsc -b packages/core
-      # No monorepo o pacote se chama @mcp-imobiliarias/core (nome dos imports); no npm, @danielsdian/mcp-core.
       - name: Publicar
-        working-directory: packages/core
+        run: npm publish ./dist-core/*.tgz --provenance --access public
+
+  proveniencia-core:
+    name: proveniência SLSA núcleo
+    needs: [release-please, pacote-core]
+    if: needs.release-please.outputs.core == 'true'
+    permissions:
+      actions: read # o gerador lê os dados da execução
+      id-token: write # assinatura sem chave (Sigstore), só dentro do gerador
+      contents: write # pedida pelo job upload-assets do gerador (desligado aqui: anexar-core anexa)
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses] (o gerador SLSA só aceita ref por tag)
+    with:
+      base64-subjects: ${{ needs.pacote-core.outputs.hashes }}
+      provenance-name: ${{ needs.release-please.outputs.core_tag }}.intoto.jsonl
+      upload-assets: false
+
+  # Não compila: baixa, confere os hashes assinados, atesta (GitHub) e anexa ao rascunho.
+  anexar-core:
+    name: anexar arquivos núcleo
+    needs: [release-please, pacote-core, proveniencia-core]
+    if: needs.release-please.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-core
+          path: dist-core
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.proveniencia-core.outputs.provenance-name }}
+          path: dist-core
+      - name: Conferir os hashes assinados
+        working-directory: dist-core
+        env:
+          HASHES: ${{ needs.pacote-core.outputs.hashes }}
         run: |
-          npm pkg set name=@danielsdian/mcp-core
-          npm publish --provenance --access public
+          echo "$HASHES" | base64 -d | sha256sum -c --strict
+          sha256sum -c --strict SHA256SUMS.txt
+      - id: atestado
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist-core/SHA256SUMS.txt
+      - name: Pacote Sigstore do atestado (.sigstore.json)
+        env:
+          TAG: ${{ needs.release-please.outputs.core_tag }}
+          PACOTE: ${{ steps.atestado.outputs.bundle-path }}
+        run: cp "$PACOTE" "dist-core/$TAG.sigstore.json"
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.core_tag }}
+        run: gh release upload "$TAG" dist-core/*.tgz dist-core/*-sbom.cdx.json dist-core/openvex.json dist-core/SHA256SUMS.txt dist-core/*.intoto.jsonl dist-core/*.sigstore.json --repo "$GITHUB_REPOSITORY" --clobber
+
+  publicar-core:
+    name: publicar release núcleo
+    needs: [release-please, npm-core, anexar-core]
+    if: needs.release-please.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Só chega aqui com o pacote no npm e os arquivos anexados. --latest=false mantém a release
+      # do conector como "Latest" (é ela que o selo de release do README mostra).
+      - name: Publicar o rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.core_tag }}
+        run: gh release edit "$TAG" --draft=false --latest=false --repo "$GITHUB_REPOSITORY"
 
   publicar-erp:
     name: publicar release superlogica-erp
