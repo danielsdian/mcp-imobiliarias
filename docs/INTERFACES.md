@@ -130,3 +130,4 @@ Comentários e exemplos em [`.env.example`](../.env.example); detalhes no README
 | `MCP_TIMEOUT_MS` | Opcionais, valem para todos os conectores Node --- | não | `20000` |
 | `MCP_MAX_RESPONSE_CHARS` | Opcionais, valem para todos os conectores Node --- | não | `40000` |
 | `MCP_MASK_SENSITIVE` | Opcionais, valem para todos os conectores Node --- | não | `true` |
+| `MCP_NOME` | Opcionais, valem para todos os conectores Node --- | não | `Superlogica ERP` |

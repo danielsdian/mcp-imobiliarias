@@ -71,6 +71,8 @@ Um arquivo, com permissão `600` (modelo de todas as variáveis em [`.env.exampl
 
 O conector também aceita `MCP_HTTP_PORTA` (padrão `8080`), `MCP_LIMITE_POR_MINUTO` (chamadas por minuto por usuário, padrão `120`; `0` desliga; acima dele a resposta é `429`) e as variáveis `MCP_OAUTH_*` e `MCP_URL_PUBLICA` de [OAuth](#oauth-21-recomendado), no mesmo `env/erp.env`.
 
+Para o Claude mostrar outro nome ao adicionar o conector (útil com duas instâncias da mesma imagem), defina `MCP_NOME`. O padrão é `Superlogica ERP`.
+
 ## Exemplo com Docker Compose e Traefik
 
 [Traefik](https://doc.traefik.io/traefik/) cuidando do HTTPS (Let's Encrypt), um domínio e um **segredo no caminho da URL** como controle de acesso mínimo. Troque `mcp.exemplo.com.br` pelo seu domínio. Os conectores irmãos podem entrar no mesmo `compose.yaml`, com os exemplos dos repositórios deles.

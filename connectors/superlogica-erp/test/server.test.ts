@@ -27,7 +27,11 @@ describe("servidor MCP", () => {
   it("anuncia no handshake a versão do conector, a do package.json", async () => {
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
     const client = await connect(mockFetch([]));
-    expect(client.getServerVersion()).toMatchObject({ name: "superlogica-erp", version: pkg.version });
+    expect(client.getServerVersion()).toMatchObject({
+      name: "Superlogica ERP",
+      title: "Superlogica ERP",
+      version: pkg.version,
+    });
     await client.close();
   });
 

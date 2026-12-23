@@ -110,6 +110,24 @@ describe("createMcpServer", () => {
     });
   });
 
+  it("anuncia o nome legível: MCP_NOME, depois o title do conector, depois o name", async () => {
+    const anunciado = async (spec: { title?: string }, nomeExibicao?: string) => {
+      const server = createMcpServer(
+        { name: "teste", instructions: "x", tools: [eco], ...spec },
+        { ...CONFIG, nomeExibicao },
+      );
+      const client = new Client({ name: "cliente", version: "0" });
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      await Promise.all([server.connect(a), client.connect(b)]);
+      const info = client.getServerVersion();
+      await client.close();
+      return [info?.name, info?.title];
+    };
+    expect(await anunciado({})).toEqual(["teste", "teste"]);
+    expect(await anunciado({ title: "Teste ERP" })).toEqual(["Teste ERP", "Teste ERP"]);
+    expect(await anunciado({ title: "Teste ERP" }, "Outra conta")).toEqual(["Outra conta", "Outra conta"]);
+  });
+
   it("anuncia no handshake a versão do conector e, sem ela, a do núcleo", async () => {
     const versaoAnunciada = async (spec: { version?: string }) => {
       const server = createMcpServer({ name: "teste", instructions: "x", tools: [eco], ...spec }, CONFIG);

@@ -213,6 +213,7 @@ Gere o `app_token` e o `access_token` no Superlógica. Crie um **usuário dedica
 | `MCP_TIMEOUT_MS` | `20000` | Tempo máximo de espera por resposta |
 | `MCP_MAX_RESPONSE_CHARS` | `40000` | Tamanho máximo da resposta; acima disso é cortada em registros inteiros, com aviso |
 | `MCP_MASK_SENSITIVE` | `true` | Mascara CPF/CNPJ e dados bancários |
+| `MCP_NOME` | `Superlogica ERP` | Nome que o Claude mostra ao adicionar o conector |
 
 Os nomes antigos `SUPERLOGICA_TIMEOUT_MS`, `SUPERLOGICA_MAX_RESPONSE_CHARS` e `SUPERLOGICA_MASK_SENSITIVE` continuam aceitos.
 

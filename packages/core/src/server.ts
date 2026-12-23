@@ -202,6 +202,8 @@ export function makeHandler(tool: ToolDefinition, config: CommonConfig) {
 
 export interface ServerSpec {
   name: string;
+  /** Nome legível que o cliente mostra. MCP_NOME tem prioridade; sem os dois, vai `name`. */
+  title?: string;
   /** Versão do conector, anunciada no handshake MCP (serverInfo.version). Sem ela, vai a do núcleo. */
   version?: string;
   instructions: string;
@@ -209,8 +211,10 @@ export interface ServerSpec {
 }
 
 export function createMcpServer(spec: ServerSpec, config: CommonConfig): McpServer {
+  // O Claude preenche o nome do conector a partir do handshake: vai o legível em name e title.
+  const nome = config.nomeExibicao ?? spec.title ?? spec.name;
   const server = new McpServer(
-    { name: spec.name, version: spec.version ?? VERSION },
+    { name: nome, title: nome, version: spec.version ?? VERSION },
     { instructions: spec.instructions },
   );
 

@@ -16,6 +16,7 @@ import { superlogicaTools } from "./tools.js";
 import { VERSAO } from "./versao.js";
 
 export const ERP_SERVER_NAME = "superlogica-erp";
+export const ERP_SERVER_TITLE = "Superlogica ERP";
 
 const INSTRUCOES_LEITURA =
   "ERP Superlógica Imobiliárias (contratos, imóveis, cobranças, repasses, pessoas) e financeiro. Para um imóvel ou " +
@@ -59,6 +60,7 @@ export function createErpServer(config: ErpConfig, fetchImpl?: FetchLike, option
   return createMcpServer(
     {
       name: ERP_SERVER_NAME,
+      title: ERP_SERVER_TITLE,
       version: VERSAO,
       instructions: escrita.length > 0 ? INSTRUCOES_LEITURA + INSTRUCOES_ESCRITA : INSTRUCOES_LEITURA,
       tools: [
