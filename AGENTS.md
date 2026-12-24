@@ -23,12 +23,7 @@ O conector tem `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index
    - respostas enxutas por padrão: colunas principais, `completo: true` para o resto, paginação com padrão pequeno;
    - ferramentas desligadas não são registradas;
    - o teste de listagem do ERP tem um teto de tamanho: se precisar subir, justifique no PR.
-9. **Dependências e imagens endurecidas** (checado em `packages/core/test/arquitetura.test.ts`):
-   - lockfile sincronizado (`package-lock.json`) e na última versão estável;
-   - imagem base com tag estável (nada de `alpha`, `beta`, `rc`, `a2`) e digest;
-   - Alpine: `apk upgrade --no-cache` (com `ARG ALPINE_UPGRADE_REV`, sem misturar `edge`);
-   - imagem final enxuta: sem npm/npx/corepack/yarn (o build confere);
-   - mínimos das varreduras (14/12/2026 e 18/12/2026): `tar>=8.0.2`, `glob>=14.0.6`, `minimatch>=11.0.8` (se voltarem ao lockfile, use `overrides`) e, no Alpine 3.25 (`x86_64`), `busybox`/`ssl_client>=1.38.0-r12`.
+9. **Dependências e imagens endurecidas** (`packages/core/test/arquitetura.test.ts`): antes de mexer em `package.json`, no lockfile ou em Dockerfile, leia [`docker/AGENTS.md`](docker/AGENTS.md#dependências-e-imagens).
 
 ## 3. APIs (consulte, não adivinhe)
 
@@ -37,7 +32,7 @@ O conector tem `src/` (`client.ts`, `tools.ts`, `config.ts`, `server.ts`, `index
 
 ## 4. Nova ferramenta
 
-Siga o [`AGENTS.md`](connectors/superlogica-erp/AGENTS.md) do conector: nome em português `verbo_objeto[_fonte]`, esquema zod com limites e `describe()`, teste com `fetch` simulado (URL, parâmetros, autenticação, máscara), tabela do README do conector e contagem no [README](README.md); variável nova vai em `.env.example`, [DOCKER.md](DOCKER.md) e, se o usuário configura, no `user_config` do `manifest.json` do conector (extensão `.mcpb`). Sistema novo ganha repositório próprio, no modelo dos irmãos ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)).
+Siga [Nova ferramenta](connectors/superlogica-erp/AGENTS.md#nova-ferramenta), no `AGENTS.md` do conector. Sistema novo ganha repositório próprio ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)).
 
 ## 5. Validação, commits e PRs
 
@@ -53,7 +48,8 @@ npm run check && npm run build   # typecheck, testes e markdown; por pacote: npm
 - Sign-off DCO em todo commit. **Autorização permanente (Daniel, mantenedor, 14/12/2026; ele pode revogá-la a qualquer momento):** agentes de IA assinam o DCO em nome dele, e todo commit de agente termina com `Signed-off-by: Daniel Sterzeck Dian <danielsdian@users.noreply.github.com>`, junto de `Co-Authored-By` e `Claude-Session` no mesmo parágrafo (`git commit -s` só serve se `user.email` for o dele; senão escreva a linha). Só vale para commits de agente em PR de branch deste repositório e para quem estiver em `.github/dco-autorizados.txt`; sem autorização ali, agente não assina. Assinatura em nome da própria IA é recusada. O CI confere o PR e o commit de squash na main (`scripts/conferir-dco.sh`); ao mergear, mantenha a linha na mensagem do squash. Arquivo novo `.ts`, `.mjs` ou `.sh` começa com `SPDX-License-Identifier: AGPL-3.0-only`.
 <!-- REUSE-IgnoreEnd -->
 - Versões e changelogs são do release-please: não edite `connectors/*/CHANGELOG.md`, `.release-please-manifest.json`, nem versões em `package.json`. O release-please só vê a pasta de cada pacote: mudança em `packages/core/` gera release do núcleo (`core-vX.Y.Z`, publicada no npm) e, pelo plugin `node-workspace`, versão de correção do `superlogica-erp`; `docker/` sozinho não gera release.
-- Arquivo gerado (não edite nem leia inteiro): `package-lock.json`.
+- Arquivos gerados (não edite nem leia inteiro): `package-lock.json`, `CHANGELOG.md` e `docs/INTERFACES.md`; este último serve de índice das ferramentas, busque o trecho.
+- Grandes, busque o trecho em vez de ler inteiro: `ASSURANCE_CASE.md`, `connectors/superlogica-erp/README.md` e `connectors/superlogica-erp/test/server.test.ts`.
 
 ## 6. Domínios
 
