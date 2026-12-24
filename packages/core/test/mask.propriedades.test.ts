@@ -4,7 +4,7 @@
  * Testes de propriedade (fuzzing) da máscara LGPD com fast-check: em vez de exemplos fixos, o
  * fast-check gera milhares de CPFs, CNPJs e estruturas JSON aleatórias e procura um contraexemplo.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isValidCnpj, isValidCpf, MASK, maskDocumentsInText, maskSensitive } from "../src/mask.js";
 
@@ -48,21 +48,21 @@ const formatarCnpj = (c: string) =>
 const moldura = fc.string({ maxLength: 40 }).map((s) => s.replace(/[0-9A-Za-z]/g, " "));
 
 describe("máscara LGPD: propriedades", () => {
-  it("o gerador produz CPFs e CNPJs que o validador aceita", () => {
-    fc.assert(
+  it("o gerador produz CPFs e CNPJs que o validador aceita", async () => {
+    await fc.assert(
       fc.property(cpfValido, (c) => {
         expect(isValidCpf(c)).toBe(true);
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(cnpjValido, (c) => {
         expect(isValidCnpj(c)).toBe(true);
       }),
     );
   });
 
-  it("nenhum CPF válido sobra inteiro num texto livre, com ou sem pontuação", () => {
-    fc.assert(
+  it("nenhum CPF válido sobra inteiro num texto livre, com ou sem pontuação", async () => {
+    await fc.assert(
       fc.property(cpfValido, moldura, moldura, fc.boolean(), (cpf, antes, depois, formatado) => {
         const saida = maskDocumentsInText(`${antes}${formatado ? formatarCpf(cpf) : cpf}${depois}`);
         expect(saida.replace(/\D/g, "")).not.toContain(cpf);
@@ -71,8 +71,8 @@ describe("máscara LGPD: propriedades", () => {
     );
   });
 
-  it("nenhum CNPJ válido sobra inteiro num texto livre, com ou sem pontuação", () => {
-    fc.assert(
+  it("nenhum CNPJ válido sobra inteiro num texto livre, com ou sem pontuação", async () => {
+    await fc.assert(
       fc.property(cnpjValido, moldura, moldura, fc.boolean(), (cnpj, antes, depois, formatado) => {
         const saida = maskDocumentsInText(`${antes}${formatado ? formatarCnpj(cnpj) : cnpj}${depois}`);
         expect(saida.replace(/\D/g, "")).not.toContain(cnpj);
@@ -81,9 +81,9 @@ describe("máscara LGPD: propriedades", () => {
     );
   });
 
-  it("valor de campo de segredo nunca aparece na saída, em qualquer profundidade", () => {
+  it("valor de campo de segredo nunca aparece na saída, em qualquer profundidade", async () => {
     const chave = fc.constantFrom("senha", "password", "token", "st_token", "apiKey", "client_secret");
-    fc.assert(
+    await fc.assert(
       fc.property(chave, fc.string({ minLength: 1 }), fc.integer({ min: 0, max: 3 }), (k, segredo, nivel) => {
         let dado: unknown = { [k]: segredo };
         for (let i = 0; i < nivel; i++) dado = { dados: [dado] };
@@ -95,8 +95,8 @@ describe("máscara LGPD: propriedades", () => {
     );
   });
 
-  it("qualquer JSON é aceito sem erro e sem mutar a entrada", () => {
-    fc.assert(
+  it("qualquer JSON é aceito sem erro e sem mutar a entrada", async () => {
+    await fc.assert(
       fc.property(fc.jsonValue(), (dado) => {
         const copia = structuredClone(dado);
         expect(() => maskSensitive(dado)).not.toThrow();
