@@ -2,6 +2,16 @@
 
 Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita separadas, máscara, sem segredos) estão no [`AGENTS.md`](../../AGENTS.md) da raiz.
 
+## Onde está
+
+| Caminho em `src/` | O que tem |
+| :---- | :---- |
+| `tools.ts`, `ferramentas/` | ferramentas de leitura (`imobiliaria.ts`, `financeiro.ts`; comuns em `comum.ts`, campos em `campos.ts`) |
+| `client.ts` | rotas permitidas e cliente só de leitura |
+| `relatorios/` | DRE e fluxo de caixa |
+| `resumos.ts` | situação de imóvel e de pessoa |
+| `escrita/` | escrita (`ferramentas.ts`, `catalogo.ts`) |
+
 ## APIs
 
 - Duas APIs, os mesmos tokens (`app_token` e `access_token` no header): **Imobiliárias** (`https://apps.superlogica.net/imobiliaria/api`) e **Financeiro** (`https://api.superlogica.net/v2/financeiro`).
@@ -44,3 +54,7 @@ Valem para todos os arquivos desta pasta. As regras gerais (leitura e escrita se
 ```bash
 npm run typecheck && npx vitest run connectors/superlogica-erp && npm run build
 ```
+
+## Nova ferramenta
+
+Além do que está em [Ferramentas](#ferramentas): nome `verbo_objeto[_fonte]`, teste também de autenticação, e contagem no [README](../../README.md) da raiz. Variável nova vai em `.env.example`, [DOCKER.md](../../DOCKER.md) e, se o usuário configura, no `user_config` do `manifest.json` do conector (extensão `.mcpb`).
